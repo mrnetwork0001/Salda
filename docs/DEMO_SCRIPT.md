@@ -1,22 +1,38 @@
-# Salda — 2.5-Minute Hackathon Video Demo Script
+# Salda — 2.5-minute demo video script
 
-## 0:00 – 0:25 | The Hook (Founder-Market Fit)
-- **Visual:** Clean Salda dashboard (`LIVE FIBER` badge green in header) + brief split-screen of Milan ↔ Lagos channel status.
-- **Voiceover:** "I live in Italy and have family back home in Nigeria. Every time I send money home — whether it's €5 for electricity, €300 for a contractor, or contributing to a family Ajo savings circle — traditional rails eat 5% in fees, take hours, and offer zero protection. That's why I built **Salda** on **Nervos Fiber Network**."
+Record with **live nodes** (`LIVE FIBER` badge visible) and a phone beside the laptop for the vendor view. Run `node scripts/fiber/smoke-test.mjs` first. If you have to record in simulated mode, say so on camera.
 
-## 0:25 – 0:55 | Pillar 1: Instant Micro-Support & Direct Biller
-- **Action:** Click **Direct & Drip** tab -> select **IKEDC Electricity (€4.00 / ₦6,800)** -> click **Settle via Fiber**.
-- **Visual:** Show `<80ms` settlement toast, live Fiber channel balance updating immediately, and open the **Fiber Inspector** briefly to show the real `new_invoice` + `send_payment` JSON-RPC hash.
-- **Voiceover:** "Sending €4 on Wise costs almost €4 in fees. On Salda, it settles over a Fiber payment channel in milliseconds for fractions of a cent — and I can also turn on a €5/day auto-drip so family support lasts all month."
+## 0:00 – 0:20 · The problem
+- **Screen:** landing page hero.
+- **Voice:** "I live in Italy and my family is in Nigeria. Sending money home costs around six percent on average, and when I pay a builder back home I just have to hope the work gets done. Salda fixes both, on Fiber Network."
+- Click **Launch app**.
 
-## 0:55 – 1:40 | Pillar 2: Trustless Milestone Escrow (HTLC Hold Invoice)
-- **Action:** Click **Milestone Escrow** tab -> create a **€150 Roofing Materials Milestone** -> click **Lock HTLC**.
-- **Visual:** Status shows `HELD (HTLC Locked)` with the `payment_hash`. Switch to vendor view -> click **Submit Proof** -> back to sender -> click **Approve & Release**.
-- **Voiceover:** "Paying a contractor back home shouldn't require blind trust. Salda uses **Fiber Hold Invoices** to lock the funds off-chain. The vendor sees guaranteed funds, submits proof, and the second I tap Release, Salda reveals the preimage via `settle_invoice` and pays them atomically."
+## 0:20 – 0:45 · Send (instant payment)
+- **Action:** Send tab → Electricity → €4 → **Send**.
+- **Screen:** "€4.00 arrived in N ms", balance drops.
+- **Voice:** "Four euros for the electricity meter, there in a fraction of a second. The fee is a fraction of a cent."
+- Open the **Inspector**, expand the action: point at `new_invoice`, `send_payment` and the balance before/after.
 
-## 1:40 – 2:10 | Pillar 3: Cross-Border Ajo / Esusu Circle
-- **Action:** Click **Ajo Circles** tab -> show a 4-member Milan/London/Lagos circle -> trigger final member contribution -> watch the pot settle atomically to Week 1's recipient.
-- **Voiceover:** "Finally, millions in Nigeria — and in Indonesia as *Arisan* — save together in rotating circles. Salda lets diaspora and home-country friends run Ajo circles with atomic Fiber settlement and zero bank fees."
+## 0:45 – 1:35 · Protected payment (the centrepiece)
+- **Action:** Protected tab → create the roof job (2-minute window) → **Set aside €150**.
+- **Phone:** open the vendor link. "₦256,500 guaranteed and waiting for you."
+- **Voice:** "The builder sees the money is real before starting, but can't touch it. This is a Fiber hold invoice."
+- **Phone:** take a photo → **Send proof**.
+- **Laptop:** photo appears → **Approve and pay**. Phone shows "Paid".
+- **Voice:** "I approve, the secret is revealed, and he is paid instantly."
+- **Action:** set aside stage 2 and let the countdown run out (cut ahead). It flips to **Returned**.
+- **Voice:** "And if I don't approve in time, it comes back to me automatically."
 
-## 2:10 – 2:30 | Close & Market Vision
-- **Voiceover:** "Salda turns Fiber Network into an invisible, zero-fee financial rail for the $20B+ Europe-Nigeria corridor and beyond. Try the live app at the link below — thank you!"
+## 1:35 – 1:55 · Verifiable receipt
+- **Action:** View receipt → **Verify**.
+- **Voice:** "Every payment has a receipt anyone can check. The browser hashes the proof of payment and it matches. No need to trust us."
+
+## 1:55 – 2:15 · Daily support and the circle
+- **Action:** Start 30 days of €5 a day; squares fill in.
+- **Voice:** "Thirty separate payments. Only payment channels make that affordable."
+- **Action:** Circle tab → start round → lock in all three. Pot pays out.
+- **Voice:** "And our Ajo circle is all or nothing: the pot only pays when everyone is in."
+
+## 2:15 – 2:30 · Close
+- **Screen:** landing page "What's real" section.
+- **Voice:** "Payments, holds and receipts run on Fiber today. Cash-out to naira is the next step, with a licensed partner. That's Salda."
