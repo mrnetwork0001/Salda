@@ -1,53 +1,61 @@
-# Fiber Network Integration Guide
+# Fiber Network integration
 
-## 1. JSON-RPC Methods Used by Salda
+Field names below follow the fnn RPC reference
+(`crates/fiber-lib/src/rpc/README.md` in `nervosnetwork/fiber`, `develop` branch).
 
-Salda communicates with Fiber Network Nodes (`fnn`) via standard JSON-RPC 2.0 over HTTP (`src/lib/fiber-rpc.ts`):
+## RPC methods Salda calls
 
-| Method | Purpose in Salda |
-| :--- | :--- |
-| `node_info` | Health check, pubkey, and live network status in the UI header. |
-| `connect_peer` | Connects Node A (Milan) to Node B (Lagos). |
-| `open_channel` | Opens a CKB or UDT stablecoin payment channel between peers. |
-| `list_channels` | Displays real-time local & remote channel liquidity in EUR/CKB. |
-| `new_invoice` | Creates standard invoices (Pillar 1) and Hold Invoices with custom `payment_hash` (Pillar 2 & 3). |
-| `send_payment` | Routes instant off-chain payments across the channel. |
-| `settle_invoice` | Releases a held HTLC invoice by revealing `payment_preimage` when a milestone is approved. |
-| `cancel_invoice` | Cancels a held HTLC invoice and instantly refunds the sender. |
-| `get_invoice` | Polls invoice status (`Open`, `Received` / held, `Paid`, `Cancelled`, `Expired`). |
+| Method | Node | Used for |
+|---|---|---|
+| `node_info` | all | Inspector: identity and version |
+| `list_channels` | Milan, Lagos, hub | Balance (`local_balance − offered_tlc_balance`), before/after deltas, funding outpoint for the explorer link |
+| `new_invoice` | Lagos | With `payment_preimage`: ordinary invoice. With only `payment_hash`: hold invoice. Always `hash_algorithm: "sha256"`. |
+| `send_payment` | Milan | Pays the invoice; routing through a hub is automatic |
+| `get_payment` | Milan | Poll until `Success` or `Failed`; read `fee` |
+| `get_invoice` | Lagos | Poll until `Received` to confirm a hold is locked |
+| `settle_invoice` | Lagos | Release a hold by revealing the preimage |
+| `cancel_invoice` | Lagos | Refund a hold |
 
----
+Two details that are easy to get wrong:
 
-## 2. Running Local Fiber Nodes for the Live Demo
+- **Hash algorithm.** Fiber defaults to `ckb_hash`. Salda uses SHA-256 so receipts can be verified in a browser, and must say so on every invoice.
+- **Spendable balance.** Funds offered in a pending TLC still count in `local_balance`, so Salda subtracts `offered_tlc_balance`. This follows the reference; confirm it on your node version.
 
-### Option A: Using Fiber Forge (Fastest — 1 Command)
-Fiber Forge (winner of the *Gone in 60ms* Fiber Infrastructure Hackathon) spins up a local CKB devnet + peered Fiber nodes with pre-funded channels:
-```bash
-# Install / run fiber-forge per https://github.com/nervosnetwork/fiber
-# Map Node A RPC to :8227 and Node B RPC to :8228
-```
+## Running live nodes
 
-### Option B: Running `fnn` Binaries on CKB Testnet (Pudge)
-1. Download the latest `fnn` release from `https://github.com/nervosnetwork/fiber/releases`.
-2. Claim CKB Testnet tokens from the **Nervos Pudge Faucet**: `https://faucet.nervos.org/`.
-3. Run two nodes with separate `--dir` and RPC ports (`8227` for Milan Sender, `8228` for Lagos Receiver):
+> Not yet verified end to end by the authors of this repo. The scripts are written against the RPC reference. Treat the first run as the test.
+
+1. **Get `fnn`** from <https://github.com/nervosnetwork/fiber/releases>, along with its `config/testnet/config.yml`.
+2. **Create one directory per node** (`milan`, `lagos`, and optionally `hub`). In each: a copy of `config.yml` with unique ports, and `ckb/key` containing that node's private key. Suggested ports:
+
+   | Node | P2P | RPC |
+   |---|---|---|
+   | milan | 8228 | 8227 |
+   | hub | 8238 | 8237 |
+   | lagos | 8248 | 8247 |
+
+3. **Fund each node's address** with testnet CKB from <https://faucet.nervos.org>. The node that opens a channel needs the funding amount plus cell capacity and fees.
+4. **Start each node:**
    ```bash
-   fnn -c ./docker/node-milan.yml -d ./data/milan
-   fnn -c ./docker/node-lagos.yml -d ./data/lagos
+   FIBER_SECRET_KEY_PASSWORD='choose-one' RUST_LOG=info ./fnn -c config.yml -d .
    ```
-4. Connect peers and open a channel:
+5. **Open the channels and test them:**
    ```bash
-   curl -s http://127.0.0.1:8227 -H 'content-type: application/json' -d '{
-     "id": 1, "jsonrpc": "2.0", "method": "open_channel",
-     "params": [{"pubkey": "<LAGOS_NODE_PUBKEY>", "funding_amount": "0x174876e800", "public": true}]
-   }'
+   cp .env.example .env.local        # set the RPC URLs, uncomment FIBER_HUB_RPC_URL for three nodes
+   node scripts/fiber/open-channels.mjs 1000   # CKB per channel; waits for on-chain confirmation
+   node scripts/fiber/smoke-test.mjs           # instant payment, hold+release, hold+refund
    ```
-5. Set `SALDA_FIBER_MODE=live` in `.env.local` and restart `npm run dev`.
+6. **Switch the app over:** set `SALDA_FIBER_MODE=live` in `.env.local` and restart. The badge turns to `LIVE FIBER`, and the Inspector links each channel's funding transaction on the CKB explorer.
 
----
+Notes:
+- Payments flow Milan → Lagos, so Lagos needs inbound capacity. A channel opened by Milan gives exactly that. For refunds nothing moves, so no reverse capacity is needed.
+- With a hub, the hub needs outbound capacity toward Lagos at least as large as Milan's toward the hub.
+- The RPC has no authentication by default. Never expose it publicly; put the nodes and the app on the same private network, or set the `*_RPC_TOKEN` variables if your nodes require a bearer token.
 
-## 3. Transparency: Live vs. Simulated Mode
-Per hackathon rules (*"Submissions should explain what is fully working and identify any parts that are mocked or simulated"*):
-- **Live Mode (`SALDA_FIBER_MODE=live`):** Every invoice, payment, HTLC hold, and settlement executes against real `fnn` JSON-RPC endpoints.
-- **Simulated Mode (`SALDA_FIBER_MODE=sim`):** Used on the public hosted URL when no public LSP is attached; deterministically simulates channel balances, SHA-256 preimage locks, and sub-100ms settlement so judges can click through every flow immediately.
-- **Fiat Off-Ramp / Billers:** EUR/NGN exchange rates and Nigerian biller webhooks (IKEDC, MTN) are simulated for the hackathon MVP, with a clear post-hackathon integration path via licensed local PSPs (Paystack/Flutterwave/Yellow Card).
+## Stablecoin channels
+
+Set `SALDA_ASSET=UDT` and `SALDA_UDT_TYPE_SCRIPT` to the token's type script. Salda then passes `udt_type_script` on invoices and only counts channels funded with that token. `open-channels.mjs` opens CKB channels only; open a UDT channel by adding `funding_udt_type_script` to `open_channel`. Not tested.
+
+## The simulator
+
+[src/lib/sim-network.ts](../src/lib/sim-network.ts) implements the methods above for three nodes with a 0.1% hub routing fee, hold-invoice state (`Open` → `Received` → `Paid` / `Cancelled`), and preimage checking. It adds a 25–55 ms delay to `send_payment` and `settle_invoice` so timings are not implausibly small. Everything it produces is labelled `SIMULATED` in the UI and on receipts.
