@@ -10,28 +10,33 @@
 - **Judging Priorities:** User-facing product (NO infra-only), UX & user friendliness, real Fiber Network integration, market viability (BRI Venture & MDI Venture advisors), functional demo + hosted UI + video.
 
 ## Repository Map
-- `docs/ARCHITECTURE.md` — System design & payment flows for all 3 pillars.
-- `docs/FIBER_INTEGRATION.md` — Fiber Network Node (FNN) JSON-RPC methods, Hold Invoices, and local multi-node setup.
-- `docs/SUBMISSION_GTM.md` — Full CKBoost submission text, market research, unit economics, GTM, and roadmap.
-- `docs/DEMO_SCRIPT.md` — 2.5-minute 1st-place video demo script.
-- `src/lib/fiber-rpc.ts` — Typed JSON-RPC 2.0 client for Fiber Network Node (`node_info`, `list_channels`, `open_channel`, `new_invoice`, `send_payment`, `settle_invoice`, `cancel_invoice`, `get_invoice`).
-- `src/lib/salda-store.ts` — In-memory / JSON-backed state store for Salda flows (Direct Bills & Micro-Drips, HTLC Escrows, Ajo/Esusu Circles) with seamless **Live Fiber Node** vs **Local Simulation** fallback.
-- `src/app/api/fiber/route.ts` — Next.js API routes bridging the UI to the Fiber RPC nodes (Milan Sender Node + Lagos Recipient Node).
-- `src/app/page.tsx` — Consumer-facing Salda Dashboard UI (EUR / NGN display, Fiber channel status pill, and interactive tabs for all 3 pillars).
+- `docs/ARCHITECTURE.md` — System design, payment building blocks, and where trust sits.
+- `docs/FIBER_INTEGRATION.md` — fnn JSON-RPC methods used, live multi-node setup, the simulator.
+- `docs/SUBMISSION_GTM.md` — CKBoost submission text, market, unit economics, GTM, roadmap.
+- `docs/DEMO_SCRIPT.md` — 2.5-minute video demo script.
+- `src/app/page.tsx` — Marketing landing page with "Launch app".
+- `src/app/app/page.tsx` — The consumer app (Send, Protected, Circle, Activity tabs + Inspector).
+- `src/app/v/[token]/page.tsx` — Vendor's no-login page (see locked funds, upload photo proof).
+- `src/app/r/[id]/page.tsx` — Public receipt with in-browser SHA-256 verification.
+- `src/app/api/salda/route.ts` — Sender API (state + all actions). Also `api/vendor`, `api/receipt`, `api/proof`.
+- `src/lib/gateway.ts` — The only place RPC calls are made; routes to live nodes or the simulator and logs each exchange.
+- `src/lib/fiber-rpc.ts` — JSON-RPC transport and fnn result types.
+- `src/lib/sim-network.ts` — In-process simulation of three Fiber nodes behind the same RPC surface.
+- `src/lib/payments.ts` — Instant payment and hold-invoice primitives; receipts.
+- `src/lib/escrow.ts`, `drip.ts`, `circle.ts` — Protected jobs, daily stream, savings circle.
+- `src/lib/engine.ts` — Background sweeper (auto-refunds, circle payout, stream ticks).
+- `src/lib/db.ts` — JSON-file persistence in `./data` (one file per mode).
+- `src/lib/views.ts` — Sanitized views; unsettled preimages never leave the server.
+- `scripts/fiber/` — `open-channels.mjs` and `smoke-test.mjs` for live nodes.
 
 ## Environment Variables (`.env.local`)
+See `.env.example` for the full list. The essentials:
 ```env
-# Set to "live" when running local/VPS Fiber Network Nodes, or "sim" for hosted UI demo without public LSP
-SALDA_FIBER_MODE=sim
-
-# Fiber Node A (Europe / Italy Sender Node)
+SALDA_FIBER_MODE=sim                      # "live" for real fnn nodes
 FIBER_SENDER_RPC_URL=http://127.0.0.1:8227
-
-# Fiber Node B (Nigeria / Recipient & Biller Node)
-FIBER_RECEIVER_RPC_URL=http://127.0.0.1:8228
-
-# Optional: CKB Testnet RPC
-CKB_RPC_URL=https://testnet.ckb.dev/rpc
+FIBER_RECEIVER_RPC_URL=http://127.0.0.1:8247
+# FIBER_HUB_RPC_URL=http://127.0.0.1:8237 # optional routing node
+SALDA_ASSET=CKB                           # or UDT with SALDA_UDT_TYPE_SCRIPT
 ```
 
 ## Development Commands
@@ -41,20 +46,19 @@ npm run dev       # http://localhost:3000
 npm run build     # Verify TypeScript + Next.js production build
 ```
 
-## Engineering Priorities for Claude Code (To Reach 1st Place)
-1. **Wire Real Local Fiber Nodes (`SALDA_FIBER_MODE=live`):**
-   - Use `fiber-forge` or local `fnn` binaries (see `docs/FIBER_INTEGRATION.md`) to spin up Node A (Milan) and Node B (Lagos) on CKB Testnet/Devnet with an open channel.
-   - Verify `new_invoice` -> `send_payment` (Pillar 1), `new_invoice(payment_hash)` -> `send_payment` -> `settle_invoice(preimage)` / `cancel_invoice` (Pillar 2), and multi-invoice round settlement (Pillar 3).
-2. **Persist State Properly:**
-   - Upgrade `src/lib/salda-store.ts` from in-memory to SQLite (e.g., `better-sqlite3` or Prisma) or JSON file persistence so escrows, receipts, and Ajo rounds survive reloads.
-3. **Polish UX & Receipt Verification:**
-   - Add downloadable/shareable payment receipts showing real Fiber `payment_hash`, `preimage`, settlement latency (`ms`), and EUR/NGN equivalent.
-   - Add a live "Fiber Inspector Drawer" (toggleable for judges) showing the raw JSON-RPC calls & channel balance delta while keeping the default consumer UI dead-simple.
-4. **Deploy Hosted UI + Record Demo Video:**
-   - Deploy Next.js app to Vercel (with `SALDA_FIBER_MODE=sim` or connected to a VPS running `fnn`).
-   - Record the 2.5-minute video following `docs/DEMO_SCRIPT.md` showing live local Fiber node transactions.
+## Status and Remaining Priorities
+Built: all three pillars on one live/sim code path, vendor page, verifiable receipts, Inspector, landing page, JSON persistence.
+
+Remaining, in order:
+1. **Run live nodes.** Live mode is written against the fnn RPC reference but has not been run on real nodes. Follow `docs/FIBER_INTEGRATION.md`, then `node scripts/fiber/smoke-test.mjs`. Fix whatever differs from the reference.
+2. **Deploy.** Host the app next to the nodes (a VPS, not serverless, so the JSON store and the sweeper timer persist).
+3. **Record the video** following `docs/DEMO_SCRIPT.md`.
+4. **Update the submission text** with live-node status and verified market figures.
 
 ## Coding Conventions
 - Keep consumer UI clean, fintech-grade (no cluttered crypto jargon on the main screen; put technical Fiber hashes/RPC details in expandable badges or the Judge Inspector).
 - Clearly distinguish `LIVE FIBER` vs `SIMULATED` mode in the UI header badge to satisfy hackathon transparency rules.
 - Always run `npm run build` before committing or deploying.
+- Every Fiber call goes through `gateway.rpc`; never call a node directly, or the Inspector stops being truthful.
+- Main screens use plain words ("set aside", "approve and pay", "proof of payment"). Fiber terms belong in the Inspector and on the receipt's technical lines.
+- Never return an unsettled preimage from an API route.
