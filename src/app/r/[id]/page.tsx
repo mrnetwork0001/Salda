@@ -3,7 +3,8 @@
 import { use, useEffect, useState } from "react";
 import { Check, Copy, Download, MessageCircle, Printer, ShieldCheck, X } from "lucide-react";
 import { Button, buttonClass, cx, Logo, ModeBadge } from "@/components/ui";
-import { dateTime, eur, eurFee, ngn, whatsappUrl } from "@/lib/format";
+import { money } from "@/lib/corridors";
+import { dateTime, whatsappUrl } from "@/lib/format";
 import { sha256Hex } from "@/lib/sha256";
 import type { Receipt } from "@/lib/types";
 
@@ -40,8 +41,10 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
     return <main className="flex min-h-screen items-center justify-center text-sm text-ink/60">Loading…</main>;
   }
 
+  // In the currencies of the corridor it was paid in. Receipts from before corridors are Europe → Nigeria.
+  const m = money(receipt.corridor);
   const url = typeof window === "undefined" ? "" : window.location.href;
-  const shareText = `Salda receipt: ${eur(receipt.amountEur)} (${ngn(receipt.amountNgn)}) to ${receipt.counterparty}. Check it here: ${url}`;
+  const shareText = `Salda receipt: ${m.s(receipt.amountEur)} (${m.l(receipt.amountNgn)}) to ${receipt.counterparty}. Check it here: ${url}`;
 
   function verify() {
     // Runs entirely in this browser: nothing is sent to Salda.
@@ -74,16 +77,20 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
               <Check className="h-6 w-6" />
             </span>
             <p className="mt-3 text-sm text-white/70">{KIND_LABEL[receipt.kind]} · paid</p>
-            <p className="mt-1 font-display text-4xl font-semibold tabular-nums">{eur(receipt.amountEur)}</p>
-            <p className="mt-1 text-sm text-white/70">{ngn(receipt.amountNgn)} at the indicative rate</p>
+            <p className="mt-1 font-display text-4xl font-semibold tabular-nums">{m.s(receipt.amountEur)}</p>
+            <p className="mt-1 text-sm text-white/70">{m.l(receipt.amountNgn)} at the indicative rate</p>
           </div>
 
           <dl className="divide-y divide-sand-200 px-6 text-sm">
             <Line label="To" value={receipt.counterparty} />
             <Line label="For" value={receipt.title} />
             <Line label="Paid on" value={dateTime(receipt.settledAt)} />
+            <Line
+              label="Route"
+              value={`${m.corridor.sender.city} to ${m.corridor.recipient.city} (${m.send.code} to ${m.local.code})`}
+            />
             <Line label="Time to arrive" value={`${receipt.latencyMs} ms`} />
-            <Line label="Network fee" value={eurFee(receipt.feeEur)} />
+            <Line label="Network fee" value={m.fee(receipt.feeEur)} />
             <Line
               label="Network"
               value={receipt.mode === "live" ? "Fiber Network (live node)" : "Simulated, not a real payment"}

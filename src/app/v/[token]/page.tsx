@@ -4,8 +4,10 @@ import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
 import { Camera, Check, Clock, Lock, ShieldCheck } from "lucide-react";
 import { Button, Countdown, cx, Logo, ModeBadge, Pill, Toast, useServerNow } from "@/components/ui";
-import { eur, ngn } from "@/lib/format";
+import { MoneyProvider, useMoney } from "@/components/use-money";
+import { moneyOf } from "@/lib/corridors";
 import type { Milestone, VendorView } from "@/lib/types";
+import { EarlyClaim } from "./early-claim";
 
 /** Shrink a phone photo in the browser so the upload is small and fast on mobile data. */
 async function compressPhoto(file: File): Promise<string> {
@@ -50,7 +52,7 @@ export default function VendorPage({ params }: { params: Promise<{ token: string
     const paid = new Set(view.project.milestones.filter((m) => m.status === "RELEASED").map((m) => m.id));
     if (seenPaid.current) {
       const fresh = view.project.milestones.find((m) => paid.has(m.id) && !seenPaid.current!.has(m.id));
-      if (fresh) setToast({ message: `${eur(fresh.amountEur)} has been paid to you`, tone: "ok" });
+      if (fresh) setToast({ message: `${moneyOf(view).l(fresh.amountNgn)} has been paid to you`, tone: "ok" });
     }
     seenPaid.current = paid;
   }, [view]);
@@ -93,91 +95,97 @@ function VendorScreen({
   setToast: (t: { message: string; tone: "ok" | "error" }) => void;
 }) {
   const now = useServerNow(view.now);
+  // The job's corridor: naira and euros for Lagos, rupiah and ringgit for Surabaya.
+  const mo = moneyOf(view);
   const { project } = view;
   const waiting = project.milestones.filter((m) => m.status === "LOCKED" || m.status === "PROOF_SUBMITTED");
   const waitingEur = waiting.reduce((sum, m) => sum + m.amountEur, 0);
   const paidEur = project.milestones.filter((m) => m.status === "RELEASED").reduce((sum, m) => sum + m.amountEur, 0);
 
   return (
-    <div className="min-h-screen pb-12">
-      <header className="border-b border-sand-200 bg-paper">
-        <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-3">
-          <Logo />
-          <ModeBadge mode={view.mode} />
-        </div>
-      </header>
+    <MoneyProvider value={mo}>
+      <div className="min-h-screen pb-12">
+        <header className="border-b border-sand-200 bg-paper">
+          <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-3">
+            <Logo />
+            <ModeBadge mode={view.mode} />
+          </div>
+        </header>
 
-      <main className="mx-auto max-w-lg space-y-5 px-4 pt-5">
-        <div>
-          <p className="text-sm text-ink/60">Payment for</p>
-          <h1 className="font-display text-2xl font-semibold leading-tight">{project.title}</h1>
-          <p className="mt-0.5 text-sm text-ink/60">To: {project.vendor}</p>
-        </div>
+        <main className="mx-auto max-w-lg space-y-5 px-4 pt-5">
+          <div>
+            <p className="text-sm text-ink/60">Payment for</p>
+            <h1 className="font-display text-2xl font-semibold leading-tight">{project.title}</h1>
+            <p className="mt-0.5 text-sm text-ink/60">To: {project.vendor}</p>
+          </div>
 
-        <section
-          className={cx(
-            "rounded-2xl p-5 text-white shadow-lift",
-            waitingEur > 0 ? "bg-moss-700" : "bg-ink"
-          )}
-        >
-          {waitingEur > 0 ? (
-            <>
-              <p className="flex items-center gap-2 text-sm font-semibold text-moss-100">
-                <Lock className="h-4 w-4" /> Guaranteed and waiting for you
+          <section
+            className={cx(
+              "rounded-2xl p-5 text-white shadow-lift",
+              waitingEur > 0 ? "bg-moss-700" : "bg-ink"
+            )}
+          >
+            {waitingEur > 0 ? (
+              <>
+                <p className="flex items-center gap-2 text-sm font-semibold text-moss-100">
+                  <Lock className="h-4 w-4" /> Set aside and waiting for you
+                </p>
+                <p className="mt-2 font-display text-4xl font-semibold tabular-nums">{mo.lOfEur(waitingEur)}</p>
+                <p className="mt-1 text-sm text-white/70">{mo.s(waitingEur)} is set aside for this stage</p>
+                <p className="mt-3 text-sm leading-relaxed text-white/80">
+                  The money has left the customer&apos;s spending balance and is held for you, so they cannot spend it
+                  elsewhere. It is paid to you when they approve your work, or goes back to them if they cancel or the
+                  time runs out.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-white/70">Nothing is set aside right now</p>
+                <p className="mt-2 text-sm leading-relaxed text-white/80">
+                  {paidEur > 0
+                    ? "The customer has not set aside money for the next stage yet. You will see it here when they do."
+                    : "The customer has not set aside any money yet. Wait until you see it here before you start work."}
+                </p>
+              </>
+            )}
+            {paidEur > 0 && (
+              <p className="mt-4 border-t border-white/15 pt-3 text-sm text-white/80">
+                Paid to you so far: <strong className="text-white">{mo.lOfEur(paidEur)}</strong> ({mo.s(paidEur)})
               </p>
-              <p className="mt-2 font-display text-4xl font-semibold tabular-nums">{ngn(waitingEur * view.eurNgn)}</p>
-              <p className="mt-1 text-sm text-white/70">{eur(waitingEur)} is set aside for this stage</p>
-              <p className="mt-3 text-sm leading-relaxed text-white/80">
-                The money has already left the customer&apos;s balance and is locked for you. They cannot spend it
-                elsewhere. It is paid to you the moment they approve your work.
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="text-sm text-white/70">Nothing is set aside right now</p>
-              <p className="mt-2 text-sm leading-relaxed text-white/80">
-                {paidEur > 0
-                  ? "The customer has not set aside money for the next stage yet. You will see it here when they do."
-                  : "The customer has not set aside any money yet. Wait until you see it here before you start work."}
-              </p>
-            </>
-          )}
-          {paidEur > 0 && (
-            <p className="mt-4 border-t border-white/15 pt-3 text-sm text-white/80">
-              Paid to you so far: <strong className="text-white">{ngn(paidEur * view.eurNgn)}</strong> ({eur(paidEur)})
-            </p>
-          )}
-        </section>
+            )}
+          </section>
 
-        <ol className="space-y-3">
-          {project.milestones.map((m, i) => (
-            <VendorStage
-              key={m.id}
-              index={i}
-              milestone={m}
-              token={token}
-              now={now}
-              eurNgn={view.eurNgn}
-              onUpdated={setView}
-              onError={(message) => setToast({ message, tone: "error" })}
-              onSent={() => setToast({ message: "Proof sent to the customer", tone: "ok" })}
-            />
-          ))}
-        </ol>
+          <ol className="space-y-3">
+            {project.milestones.map((m, i) => (
+              <VendorStage
+                key={m.id}
+                index={i}
+                milestone={m}
+                token={token}
+                now={now}
+                eurNgn={view.eurNgn}
+                mode={view.mode}
+                onUpdated={setView}
+                onError={(message) => setToast({ message, tone: "error" })}
+                onSent={() => setToast({ message: "Proof sent to the customer", tone: "ok" })}
+              />
+            ))}
+          </ol>
 
-        <p className="flex gap-2 rounded-xl bg-sand-100 p-4 text-xs leading-relaxed text-ink/60">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-moss-600" />
-          <span>
-            Amounts in naira use an indicative rate of €1 = {ngn(view.eurNgn)}.{" "}
-            {view.mode === "sim"
-              ? "This is a demonstration running on simulated payments: no real money is involved."
-              : "This demo runs on a test network; cash-out to a bank account is not connected yet."}
-          </span>
-        </p>
-      </main>
+          <p className="flex gap-2 rounded-xl bg-sand-100 p-4 text-xs leading-relaxed text-ink/60">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-moss-600" />
+            <span>
+              Amounts in {mo.local.name} use an indicative rate of {mo.rate}.{" "}
+              {view.mode === "sim"
+                ? "This is a demonstration running on simulated payments: no real money is involved."
+                : "This demo runs on a test network; cash-out to a bank account is not connected yet."}
+            </span>
+          </p>
+        </main>
 
-      {toast && <Toast message={toast.message} tone={toast.tone} />}
-    </div>
+        {toast && <Toast message={toast.message} tone={toast.tone} />}
+      </div>
+    </MoneyProvider>
   );
 }
 
@@ -187,6 +195,7 @@ function VendorStage({
   token,
   now,
   eurNgn,
+  mode,
   onUpdated,
   onError,
   onSent,
@@ -196,10 +205,12 @@ function VendorStage({
   token: string;
   now: number;
   eurNgn: number;
+  mode: VendorView["mode"];
   onUpdated: (v: VendorView) => void;
   onError: (message: string) => void;
   onSent: () => void;
 }) {
+  const mo = useMoney();
   const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -244,7 +255,7 @@ function VendorStage({
           <p className="text-xs font-semibold uppercase tracking-wide text-ink/45">Stage {index + 1}</p>
           <p className="font-medium">{m.title}</p>
           <p className="text-sm tabular-nums text-ink/60">
-            {ngn(m.amountEur * eurNgn)} · {eur(m.amountEur)}
+            {mo.lOfEur(m.amountEur)} · {mo.s(m.amountEur)}
           </p>
         </div>
         {m.status === "PLANNED" && <Pill>Not set aside yet</Pill>}
@@ -324,6 +335,19 @@ function VendorStage({
           <Button className="w-full" disabled={sending || (!photo && !note.trim())} onClick={send}>
             {sending ? "Sending…" : "Send proof to customer"}
           </Button>
+        </div>
+      )}
+
+      {open && (
+        <div className="mt-4">
+          <EarlyClaim
+            token={token}
+            milestone={m}
+            eurNgn={eurNgn}
+            mode={mode}
+            onUpdated={onUpdated}
+            onError={onError}
+          />
         </div>
       )}
 
