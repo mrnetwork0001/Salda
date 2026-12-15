@@ -9,8 +9,11 @@
 import type { CorridorId } from "./corridors";
 
 export type Mode = "live" | "sim";
-/** Salda's Fiber nodes: sender, routing hub, recipient, and the builder's own node. */
-export type NodeKey = "milan" | "hub" | "lagos" | "chinedu";
+/**
+ * Salda's Fiber nodes: sender, routing hub, recipient, the builder's own node,
+ * and the hosted LSP that senders with their own wallet pay through.
+ */
+export type NodeKey = "milan" | "hub" | "lagos" | "chinedu" | "lsp";
 
 export interface Script {
   code_hash: string;
@@ -141,6 +144,11 @@ export interface Receipt {
   approvedBy?: string;
   /** Circle contributions: true when it was the sender's own seat (charged to their wallet). */
   fromYou?: boolean;
+  /**
+   * Paid from the sender's own wallet: a channel whose keys live in their browser
+   * (through Salda's LSP), not from Salda's channel. Not charged to the guest allowance.
+   */
+  ownWallet?: boolean;
   /** Only in API responses: what the payment became at the other end (airtime, token, bank transfer). */
   delivery?: Delivery;
 }
@@ -240,6 +248,13 @@ export interface Milestone {
   settlingSince?: string;
   /** Who approved a stage that is still confirming. */
   settlingBy?: string;
+  /**
+   * The current lock was paid from the sender's own wallet (keys in their
+   * browser, through Salda's LSP), not from Salda's channel.
+   */
+  ownWallet?: boolean;
+  /** A lock the sender's own wallet is paying right now: Salda made the hold invoice, the browser pays it. */
+  ownPending?: { paymentHash: string; at: string };
 }
 
 /**

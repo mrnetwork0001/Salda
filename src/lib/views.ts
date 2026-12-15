@@ -6,7 +6,7 @@
 import { getDb } from "./db";
 import { channelStateName, fundingTxHash } from "./fiber-rpc";
 import type { NodeInfoResult } from "./fiber-rpc";
-import { assetChannels, builderNode, hasHub, readBalance, rpc } from "./gateway";
+import { assetChannels, builderNode, hasHub, hasLsp, readBalance, rpc } from "./gateway";
 import { getCorridor } from "./corridors";
 import { currentRateInfo, fromHex, getAsset, getMode, recipientPerEur, round2, unitsToEur } from "./money";
 import { providerStates } from "./deliveries";
@@ -34,6 +34,7 @@ function nodeMeta(key: NodeKey): { label: string; role: string } {
   if (key === "milan") return { label: c.sender.city, role: "Sender node" };
   if (key === "lagos") return { label: c.recipient.city, role: "Recipient node" };
   if (key === "chinedu") return { label: `${c.people.builder.name}'s node`, role: "Builder's own node" };
+  if (key === "lsp") return { label: "Salda LSP", role: "For senders' own wallets" };
   return { label: "Salda hub", role: "Routing node" };
 }
 
@@ -58,6 +59,7 @@ async function topology(): Promise<Topology> {
 
   const keys: NodeKey[] = hasHub() ? ["milan", "hub", "lagos"] : ["milan", "lagos"];
   if (builderNode() === "chinedu") keys.push("chinedu");
+  if (hasLsp()) keys.push("lsp");
   const nodes = await Promise.all(
     keys.map(async (key): Promise<NodeView> => {
       try {
@@ -72,7 +74,8 @@ async function topology(): Promise<Topology> {
   const asset = getAsset();
   const channels: ChannelView[] = [];
   // Channels as seen from the sender, plus the hub's onward channels.
-  for (const key of keys.filter((k) => k !== "lagos" && k !== "chinedu")) {
+  // The LSP's channels are senders' own wallets; they are theirs to show, not the Inspector's.
+  for (const key of keys.filter((k) => k !== "lagos" && k !== "chinedu" && k !== "lsp")) {
     if (!nodes.find((n) => n.key === key)?.reachable) continue;
     const list = await assetChannels(key, { silent: true }).catch(() => []);
     for (const c of list) {

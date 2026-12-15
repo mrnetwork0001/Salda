@@ -61,6 +61,8 @@ const PUBKEYS: Record<NodeKey, string> = {
   lagos: fakeKey("lagos"),
   // Not simulated: in simulated mode the recipient node stands in for the builder's node.
   chinedu: fakeKey("chinedu"),
+  // Not simulated: a sender's own wallet needs live nodes.
+  lsp: fakeKey("lsp"),
 };
 
 export function freshSimState(): SimState {
