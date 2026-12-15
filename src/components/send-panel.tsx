@@ -167,7 +167,17 @@ export function SendPanel({
                     <Avatar name={recipient || corridor.people.mum} size="sm" />
                     <span>
                       {purpose.id} · {money.rate}
-                      <span className="block text-ink/40">{rateSourceLine(state.rate)}</span>
+                      <span className="block text-ink/40">
+                        {rateSourceLine(state.rate)}
+                        {state.rate?.live && state.rate.provider === "ExchangeRate-API" && (
+                          <>
+                            {" · "}
+                            <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                              Rates By Exchange Rate API
+                            </a>
+                          </>
+                        )}
+                      </span>
                     </span>
                   </span>
                 </div>
@@ -553,8 +563,9 @@ function OpenRequests({ salda, state }: { salda: Salda; state: SenderView }) {
 function LetMumAsk({ state }: { state: SenderView }) {
   const { l: local, corridor, local: localCurrency } = moneyOf(state);
   const mum = corridor.people.mum;
-  // The asking page in this corridor's world, so the link keeps its currency whichever corridor the app shows later.
-  const askPath = `/ask?corridor=${corridor.id}`;
+  // The asking page in this corridor's world, so the link keeps its currency whichever corridor the app shows
+  // later, and addressed to this wallet, so the request reaches this sender from any phone.
+  const askPath = `/ask?corridor=${corridor.id}${state.wallet ? `&to=${state.wallet.publicId}` : ""}`;
   const [copied, setCopied] = useState(false);
   const answered = (state.requests ?? []).filter((r) => r.status !== "OPEN").slice(0, 3);
 

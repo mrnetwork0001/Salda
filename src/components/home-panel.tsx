@@ -168,10 +168,19 @@ export function WalletHero({ state, onNavigate }: { state: SenderView; onNavigat
           <Stat tone="dark" icon={Gauge} label="Network fees paid" value={fee(state.receipts.reduce((s, r) => s + r.feeEur, 0))} hint="Across every payment" />
         </dl>
       </div>
-      {state.mode === "sim" && (
+      {state.mode === "sim" ? (
         <p className="relative border-t border-white/10 px-6 py-2.5 text-xs text-white/50 sm:px-8">
           Demo money. This is a simulated balance, not real funds.
+          {state.rate?.live && state.rate.provider === "ExchangeRate-API" && <RatesCredit />}
         </p>
+      ) : (
+        state.wallet && (
+          <p className="relative border-t border-white/10 px-6 py-2.5 text-xs text-white/50 sm:px-8">
+            Your own test wallet: {send(state.wallet.allowanceEur, 0)} of testnet money to try Salda with. Every payment is a
+            real Fiber Network payment; the money has no cash value.
+            {state.rate?.live && state.rate.provider === "ExchangeRate-API" && <RatesCredit />}
+          </p>
+        )
       )}
     </section>
   );
@@ -391,5 +400,17 @@ function WhereItWent({
         <Clock3 className="h-3.5 w-3.5" /> Every payment has a receipt anyone can check.
       </p>
     </Card>
+  );
+}
+
+/** The rate provider's terms ask for this credit wherever its rates are shown. */
+function RatesCredit() {
+  return (
+    <>
+      {" "}
+      <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-white/80">
+        Rates By Exchange Rate API
+      </a>
+    </>
   );
 }
