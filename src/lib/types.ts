@@ -45,8 +45,8 @@ export interface RateInfo {
 
 // ---------- Deliveries: what happens after the Fiber payment ----------
 
-/** What the money becomes at the other end: airtime, an electricity token, or money in a bank account. */
-export type DeliveryKind = "airtime" | "electricity" | "bank";
+/** What the money becomes at the other end: airtime, a data bundle, an electricity token, or money in a bank account. */
+export type DeliveryKind = "airtime" | "data" | "electricity" | "bank";
 
 export type DeliveryStatus = "queued" | "processing" | "delivered" | "failed" | "not_connected";
 
@@ -54,7 +54,7 @@ export interface Delivery {
   id: string;
   receiptId: string;
   kind: DeliveryKind;
-  /** "Reloadly", "VTpass", "Flutterwave", "Xendit". */
+  /** "ClubKonnect", "VTpass", "Reloadly", "Flutterwave", "Xendit". */
   provider: string;
   /** True when the provider ran in its test (sandbox) mode: nothing real was delivered. */
   testMode: boolean;
@@ -64,6 +64,11 @@ export interface Delivery {
   bank?: string;
   bankName?: string;
   accountName?: string;
+  /** Mobile network for airtime and data, e.g. "mtn". */
+  network?: string;
+  /** Data bundle code and name, e.g. "1GB - 30 days". */
+  plan?: string;
+  planName?: string;
   amountLocal: number;
   currency: string;
   status: DeliveryStatus;
@@ -84,6 +89,11 @@ export interface ProviderState {
   provider: string | null;
   connected: boolean;
   testMode: boolean;
+  /** Real top-ups: the largest one in local currency, and what is left today across all visitors. */
+  realUpTo?: number;
+  realLeftToday?: number;
+  /** The test-mode provider used when a top-up is outside the real limits. */
+  fallback?: string | null;
 }
 
 /** What the sender asks to be delivered with a payment. */
@@ -92,6 +102,12 @@ export interface DeliveryRequest {
   target: string;
   bank?: string;
   accountName?: string;
+  network?: string;
+  /** Data plan code. */
+  plan?: string;
+  planName?: string;
+  /** Data plan price in naira. */
+  planPrice?: number;
 }
 
 export interface Receipt {
@@ -428,7 +444,7 @@ export interface SenderView {
   /** Airtime, electricity and bank deliveries that followed payments, newest first. */
   deliveries?: Delivery[];
   /** Which delivery providers this server has, and whether they run in test mode. */
-  providers?: { airtime: ProviderState; electricity: ProviderState; bank: ProviderState };
+  providers?: { airtime: ProviderState; data: ProviderState; electricity: ProviderState; bank: ProviderState };
   inspector?: { actions: ActionTrace[]; rpcLog: RpcLogEntry[] };
   now: number;
 }

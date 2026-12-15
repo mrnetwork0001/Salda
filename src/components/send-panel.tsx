@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** One real day, the stream's normal interval. */
 const DAY_MS = 86_400_000;
@@ -9,6 +9,7 @@ import { Check, Copy, Droplets, HeartHandshake, Hourglass, Inbox, Landmark, Smar
 import { ID_CHANNELS, NG_BANKS, TEST_VALUES } from "@/lib/banks";
 import { moneyOf, rateSourceLine, type Corridor } from "@/lib/corridors";
 import { dateTime, duration } from "@/lib/format";
+import { detectNetwork, NETWORK_NAMES, ngLocal, type Network } from "@/lib/ng-networks";
 import type { DeliveryKind, Drip, ProviderState, PublicPaymentRequest, RequestView, SenderView } from "@/lib/types";
 import { DeliveryDetail } from "./delivery-status";
 import { FeeCompare } from "./fee-compare";
@@ -40,14 +41,36 @@ const KIND_OF: Record<string, DeliveryKind> = {
   "Bank account": "bank",
 };
 
+interface DataPlan {
+  code: string;
+  name: string;
+  amount: number;
+}
+
 /** The same checks the server makes, so the button only lights up when the details are complete. */
-function deliveryProblem(kind: DeliveryKind, target: string, bank: string, holder: string, needsHolder: boolean): string | null {
+function deliveryProblem(
+  kind: DeliveryKind,
+  target: string,
+  bank: string,
+  holder: string,
+  nigeria: boolean,
+  network: Network | null,
+  plan: DataPlan | undefined,
+  localAmount: number
+): string | null {
   const d = target.replace(/[\s-]/g, "");
+  if ((kind === "airtime" || kind === "data") && nigeria) {
+    if (!ngLocal(target)) return "Enter a Nigerian phone number, e.g. 0803 555 0142";
+    if (!network) return "Choose the mobile network";
+    if (kind === "data" && !plan) return "Choose a data bundle";
+    if (plan && plan.amount > localAmount + 1) return "The amount is less than the bundle's price";
+    return null;
+  }
   if (kind === "airtime") return /^\+?\d{10,14}$/.test(d) ? null : "Enter the phone number to top up";
   if (kind === "electricity") return /^\d{11,13}$/.test(d) ? null : "Enter the prepaid meter number (11 to 13 digits)";
   if (!bank) return "Choose the bank";
   if (!/^\d{6,20}$/.test(d)) return "Enter the account number";
-  if (needsHolder && !holder.trim()) return "Add the account holder's name";
+  if (!nigeria && !holder.trim()) return "Add the account holder's name";
   return null;
 }
 
@@ -68,6 +91,10 @@ export function SendPanel({
   const [recipient, setRecipient] = useState("");
   const [bank, setBank] = useState("");
   const [holder, setHolder] = useState("");
+  const [topup, setTopup] = useState<"airtime" | "data">("airtime");
+  const [networkPick, setNetworkPick] = useState<Network | "">("");
+  const [plans, setPlans] = useState<DataPlan[] | null>(null);
+  const [planCode, setPlanCode] = useState("");
   const [amount, setAmount] = useState(String(corridor.send.defaultAmount));
   const [lastId, setLastId] = useState<string | null>(null);
   const dripRef = useRef<HTMLDivElement>(null);
@@ -84,9 +111,35 @@ export function SendPanel({
   const Icon = purpose.icon;
   const nigeria = corridor.recipient.currency.code === "NGN";
   const banks = nigeria ? NG_BANKS : ID_CHANNELS;
-  const kind = KIND_OF[purpose.id] as DeliveryKind | undefined;
+  const baseKind = KIND_OF[purpose.id] as DeliveryKind | undefined;
+  const kind: DeliveryKind | undefined = baseKind === "airtime" && nigeria && topup === "data" ? "data" : baseKind;
   const provider = kind ? state.providers?.[kind] : undefined;
-  const problem = kind ? deliveryProblem(kind, recipient, bank, holder, !nigeria) : null;
+  const network: Network | null = nigeria && (kind === "airtime" || kind === "data") ? networkPick || detectNetwork(recipient) : null;
+  const plan = plans?.find((p) => p.code === planCode);
+  const localAmount = amountEur * state.eurNgn;
+  const problem = kind ? deliveryProblem(kind, recipient, bank, holder, nigeria, network, plan, localAmount) : null;
+
+  // Data bundles for the number's network, within the real top-up limit.
+  useEffect(() => {
+    if (kind !== "data" || !network) return;
+    let stale = false;
+    setPlans(null);
+    setPlanCode("");
+    fetch(`/api/plans?network=${network}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { plans?: DataPlan[] }) => !stale && setPlans(j.plans ?? []))
+      .catch(() => !stale && setPlans([]));
+    return () => {
+      stale = true;
+    };
+  }, [kind, network]);
+
+  function choosePlan(p: DataPlan) {
+    setPlanCode(p.code);
+    // Enough to cover the bundle, in the sender's currency, never under the minimum send.
+    const inSend = Math.ceil(money.toSend(p.amount / state.eurNgn) * 100) / 100;
+    setAmount(String(Math.max(corridor.send.min, inSend)));
+  }
   const lastDelivery = last ? state.deliveries?.find((d) => d.receiptId === last.id) : undefined;
 
   function fillTestValues() {
@@ -114,7 +167,16 @@ export function SendPanel({
             : /^[\d\s+()-]+$/.test(typedIn)
               ? `${mum} · ${typedIn}`
               : typedIn;
-    const deliver = kind ? { target: typedIn, bank: kind === "bank" ? bank : undefined, accountName: holder.trim() || undefined } : undefined;
+    const deliver = kind
+      ? {
+          kind,
+          target: typedIn,
+          bank: kind === "bank" ? bank : undefined,
+          accountName: holder.trim() || undefined,
+          network: networkPick || undefined,
+          plan: kind === "data" ? planCode : undefined,
+        }
+      : undefined;
     const res = await salda.act({ type: "send", amountEur, recipient: forWhom, category: purpose.id, deliver }, "Sending");
     if (res.ok) setLastId((res.result as { receiptId: string }).receiptId);
   }
@@ -262,30 +324,112 @@ export function SendPanel({
               </div>
             )}
 
-            {kind !== "bank" && (
-              <Field
-                label={
-                  kind === "airtime"
-                    ? "Phone number to top up"
-                    : kind === "electricity"
-                      ? "Prepaid meter number"
-                      : "Who or what are you paying?"
-                }
-              >
-                <div className="relative">
-                  <Icon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" />
-                  <Input
-                    value={recipient}
-                    inputMode={kind ? "tel" : undefined}
-                    onChange={(e) => setRecipient(e.target.value)}
-                    placeholder={purpose.placeholder}
-                    className="pl-10"
-                  />
-                </div>
-              </Field>
+            {baseKind === "airtime" && nigeria && (
+              <div className="inline-flex rounded-xl bg-sand-100 p-1" role="group" aria-label="Airtime or data">
+                {(["airtime", "data"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-pressed={topup === t}
+                    onClick={() => setTopup(t)}
+                    className={cx(
+                      "rounded-lg px-4 py-1.5 text-sm font-semibold transition",
+                      topup === t ? "bg-white text-ink shadow-sm" : "text-ink/55 hover:text-ink"
+                    )}
+                  >
+                    {t === "airtime" ? "Airtime" : "Data bundle"}
+                  </button>
+                ))}
+              </div>
             )}
 
-            {kind && <ProviderNote kind={kind} provider={provider} mum={corridor.people.mum} onTestValues={fillTestValues} />}
+            {kind !== "bank" && (
+              <div className={cx("grid gap-4", nigeria && (kind === "airtime" || kind === "data") ? "md:grid-cols-[minmax(0,1fr)_200px]" : "")}>
+                <Field
+                  label={
+                    kind === "airtime" || kind === "data"
+                      ? "Phone number to top up"
+                      : kind === "electricity"
+                        ? "Prepaid meter number"
+                        : "Who or what are you paying?"
+                  }
+                >
+                  <div className="relative">
+                    <Icon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" />
+                    <Input
+                      value={recipient}
+                      inputMode={kind ? "tel" : undefined}
+                      onChange={(e) => setRecipient(e.target.value)}
+                      placeholder={purpose.placeholder}
+                      className="pl-10"
+                    />
+                  </div>
+                </Field>
+                {nigeria && (kind === "airtime" || kind === "data") && (
+                  <Field label="Network">
+                    <select
+                      value={networkPick}
+                      onChange={(e) => setNetworkPick(e.target.value as Network | "")}
+                      className={inputClass}
+                    >
+                      <option value="">
+                        {detectNetwork(recipient) ? `${NETWORK_NAMES[detectNetwork(recipient)!]} · auto` : "Pick or type the number"}
+                      </option>
+                      {(Object.keys(NETWORK_NAMES) as Network[]).map((n) => (
+                        <option key={n} value={n}>
+                          {NETWORK_NAMES[n]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
+              </div>
+            )}
+
+            {kind === "data" && (
+              <div>
+                <span className="text-sm font-medium text-ink/75">Data bundle</span>
+                {!network ? (
+                  <p className="mt-1.5 text-xs text-ink/55">Enter the phone number to see bundles for its network.</p>
+                ) : plans === null ? (
+                  <p className="mt-1.5 text-xs text-ink/55">Loading {NETWORK_NAMES[network]} bundles…</p>
+                ) : plans.length === 0 ? (
+                  <p className="mt-1.5 text-xs text-ink/55">No {NETWORK_NAMES[network]} bundles are available right now.</p>
+                ) : (
+                  <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-3">
+                    {plans.map((p) => (
+                      <button
+                        key={p.code}
+                        type="button"
+                        aria-pressed={planCode === p.code}
+                        onClick={() => choosePlan(p)}
+                        className={cx(
+                          "rounded-xl border px-3 py-2.5 text-left transition",
+                          planCode === p.code
+                            ? "border-moss-500 bg-moss-50/70 shadow-ring"
+                            : "border-sand-200 bg-white hover:border-sand-300 hover:bg-sand-50"
+                        )}
+                      >
+                        <span className="block text-sm font-semibold leading-snug">{p.name}</span>
+                        <span className="block text-xs text-ink/55">{local(p.amount)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {kind && (
+              <ProviderNote
+                kind={kind}
+                provider={provider}
+                mum={corridor.people.mum}
+                localAmount={kind === "data" ? (plan?.amount ?? 0) : Math.floor(localAmount)}
+                extraLocal={kind === "data" && plan ? Math.floor(localAmount - plan.amount) : 0}
+                formatLocal={(n) => local(n)}
+                onTestValues={fillTestValues}
+              />
+            )}
 
             <div>
               <Button size="lg" className="w-full" disabled={!valid || overBalance || !!problem || !!salda.busy} onClick={sendNow}>
@@ -364,17 +508,39 @@ function ProviderNote({
   kind,
   provider,
   mum,
+  localAmount,
+  extraLocal,
+  formatLocal,
   onTestValues,
 }: {
   kind: DeliveryKind;
   provider?: ProviderState;
   mum: string;
+  /** What this payment would deliver, in the recipient's currency. */
+  localAmount: number;
+  /** For a bundle cheaper than the payment: what arrives on top of it as money. */
+  extraLocal: number;
+  formatLocal: (n: number) => string;
   onTestValues: () => void;
 }) {
-  const what = kind === "airtime" ? "the airtime" : kind === "electricity" ? "the token" : "the transfer";
-  const canFill = kind !== "airtime" && provider?.connected && provider.testMode;
+  const what =
+    kind === "airtime" ? "the airtime" : kind === "data" ? "the bundle" : kind === "electricity" ? "the token" : "the transfer";
+  const canFill = (kind === "electricity" || kind === "bank") && provider?.connected && provider.testMode;
   let text: string;
-  if (!provider?.provider) text = `This is not connected in this country yet. The money still arrives on ${mum}'s side, but nothing is delivered.`;
+  if (provider?.connected && provider.realUpTo !== undefined) {
+    // Real top-ups, within a small budget shared by everyone trying the demo.
+    const limits = `Real top-ups in this demo: up to ${formatLocal(provider.realUpTo)} each, ${formatLocal(provider.realLeftToday ?? 0)} left today for everyone.`;
+    const fits = localAmount <= provider.realUpTo && localAmount <= (provider.realLeftToday ?? 0);
+    if (kind === "data")
+      text = `Real data: ${provider.provider} sends the bundle to ${mum}'s phone a few seconds after the payment arrives.${
+        extraLocal >= 50 ? ` The other ${formatLocal(extraLocal)} of the payment arrives on ${mum}'s side as money.` : ""
+      } ${limits}`;
+    else if (fits) text = `Real airtime: ${provider.provider} tops up ${mum}'s phone a few seconds after the payment arrives. ${limits}`;
+    else
+      text = `${localAmount > provider.realUpTo ? `This is more than ${formatLocal(provider.realUpTo)}` : "Today's real budget is used up"}, so ${
+        provider.fallback ? `${provider.fallback} runs it in its test mode: nothing real is sent` : "nothing would be delivered"
+      }. ${limits}`;
+  } else if (!provider?.provider) text = `This is not connected in this country yet. The money still arrives on ${mum}'s side, but nothing is delivered.`;
   else if (!provider.connected)
     text = `${provider.provider} is not connected on this server yet. The money still arrives on ${mum}'s side, but ${what} is not delivered.`;
   else if (provider.testMode) text = `${provider.provider} delivers ${what}, in its test mode: nothing real is sent.`;

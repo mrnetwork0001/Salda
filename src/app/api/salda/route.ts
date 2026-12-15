@@ -16,7 +16,7 @@ import {
   setChecker,
 } from "@/lib/escrow";
 import { withAction } from "@/lib/gateway";
-import { checkSendAmount, getMode, worldMoney } from "@/lib/money";
+import { checkSendAmount, getMode, recipientPerEur, worldMoney } from "@/lib/money";
 import { payInstant } from "@/lib/payments";
 import { senderView } from "@/lib/views";
 import { walletOf } from "@/lib/wallet-auth";
@@ -62,8 +62,8 @@ async function handlePost(req: NextRequest) {
           const recipient = text(body.recipient, m.corridor.people.mum).slice(0, 60);
           const category = text(body.category, "Family support").slice(0, 40);
           // Airtime, electricity and bank account payments carry what to deliver; checked before any money moves.
-          const kind = deliveryKindOf(category);
-          const deliver = kind ? checkDeliveryRequest(body.deliver, kind) : null;
+          const kind = deliveryKindOf(category, body.deliver);
+          const deliver = kind ? await checkDeliveryRequest(body.deliver, kind, amountEur * recipientPerEur()) : null;
           const receipt = await withAction(`Send ${m.s(amountEur)} · ${category}`, () =>
             payInstant({ kind: "direct", title: category, counterparty: recipient, amountEur })
           );

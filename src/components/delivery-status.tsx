@@ -6,6 +6,7 @@ import { cx, Pill } from "./ui";
 
 const WHAT: Record<Delivery["kind"], string> = {
   airtime: "Airtime",
+  data: "Data bundle",
   electricity: "Electricity token",
   bank: "Bank transfer",
 };

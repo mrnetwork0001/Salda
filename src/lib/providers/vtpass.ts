@@ -1,11 +1,13 @@
-// Prepaid electricity tokens in Nigeria through VTpass.
+// Prepaid electricity tokens, and airtime in test mode, in Nigeria through VTpass.
 //
 // Sandbox by default (VTPASS_ENV=live for production). In the sandbox, meter
-// 1111111111111 succeeds and returns a test token; other numbers fail, as
-// VTpass documents. Needs VTPASS_API_KEY and VTPASS_SECRET_KEY (POST calls).
+// 1111111111111 succeeds and returns a test token, and airtime always goes to
+// VTpass's test number 08011111111, as VTpass documents. Needs VTPASS_API_KEY and
+// VTPASS_SECRET_KEY (POST calls).
 //
 // Server only.
 
+import type { Network } from "../ng-networks";
 import { callJson, digits, ProviderError } from "./common";
 
 const live = () => process.env.VTPASS_ENV === "live";
@@ -22,6 +24,9 @@ export const VTPASS_TEST_METER = "1111111111111";
 
 const headers = () => ({ "api-key": process.env.VTPASS_API_KEY!, "secret-key": process.env.VTPASS_SECRET_KEY! });
 const serviceID = () => process.env.VTPASS_ELECTRICITY_SERVICE || "ikeja-electric";
+
+/** The sandbox's documented phone number that succeeds. */
+export const VTPASS_TEST_PHONE = "08011111111";
 
 /** VTpass request ids start with the date and time in Lagos (YYYYMMDDHHmm). */
 function requestId(id: string): string {
@@ -84,10 +89,42 @@ export async function buyElectricity(input: { meter: string; amount: number; id:
   const raw = res.purchased_code || res.token || "";
   const token = raw.replace(/^Token\s*:\s*/i, "").trim() || undefined;
   return {
-    reference: res.content?.transactions?.transactionId || res.requestId || "",
+    reference: res.requestId || res.content?.transactions?.transactionId || "",
     token,
     units: res.units,
     customer: verify.content?.Customer_Name,
     status: res.content?.transactions?.status === "delivered" || token ? "delivered" : "processing",
   };
+}
+
+/** Airtime through VTpass. In the sandbox it always goes to the test number, so nothing real is sent. */
+export async function buyAirtimeVt(input: { network: Network; phone: string; amount: number; id: string }): Promise<{
+  reference: string;
+  status: "delivered" | "processing";
+}> {
+  const res = await callJson<PayResponse>(`${base()}/pay`, {
+    headers: headers(),
+    body: {
+      request_id: requestId(input.id),
+      serviceID: input.network,
+      amount: Math.round(input.amount),
+      phone: vtpassTestMode() ? VTPASS_TEST_PHONE : input.phone,
+    },
+  });
+  if (res.code !== "000" && res.code !== "099") {
+    throw new ProviderError(`The network refused it: ${res.response_description ?? `code ${res.code}`}`);
+  }
+  return {
+    reference: res.requestId || "",
+    status: res.content?.transactions?.status === "delivered" ? "delivered" : "processing",
+  };
+}
+
+/** Ask VTpass again about a purchase that was still processing. */
+export async function requeryVt(requestIdValue: string): Promise<{ status: "delivered" | "processing" | "failed"; detail?: string }> {
+  const res = await callJson<PayResponse>(`${base()}/requery`, { headers: headers(), body: { request_id: requestIdValue } });
+  const st = res.content?.transactions?.status;
+  if (st === "delivered") return { status: "delivered" };
+  if (st === "failed" || st === "reversed") return { status: "failed", detail: res.response_description };
+  return { status: "processing" };
 }
