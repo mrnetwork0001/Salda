@@ -12,14 +12,40 @@ Field names below follow the fnn RPC reference
 | `new_invoice` | Lagos | With `payment_preimage`: ordinary invoice. With only `payment_hash`: hold invoice. Always `hash_algorithm: "sha256"`. |
 | `send_payment` | Milan | Pays the invoice; routing through a hub is automatic |
 | `get_payment` | Milan | Poll until `Success` or `Failed`; read `fee` |
-| `get_invoice` | Lagos | Poll until `Received` to confirm a hold is locked |
-| `settle_invoice` | Lagos | Release a hold by revealing the preimage |
-| `cancel_invoice` | Lagos | Refund a hold |
+| `get_invoice` | Lagos | Poll until `Received` to confirm a hold is locked; read the hold back after an early-claim attempt |
+| `settle_invoice` | Lagos | Release a hold by revealing the preimage. Also the early-claim attempt, with a wrong one on purpose |
+| `cancel_invoice` | Lagos | Refund a hold; close a declined, withdrawn or expired payment request |
 
 Two details that are easy to get wrong:
 
 - **Hash algorithm.** Fiber defaults to `ckb_hash`. Salda uses SHA-256 so receipts can be verified in a browser, and must say so on every invoice.
 - **Spendable balance.** Funds offered in a pending TLC still count in `local_balance`, so Salda subtracts `offered_tlc_balance`. This follows the reference; confirm it on your node version.
+
+The node keys are fixed (`milan` sends, `lagos` receives, `hub` routes). In the Malaysia → Indonesia corridor the UI calls them Kuala Lumpur and Surabaya, but the same two nodes answer.
+
+## Which feature makes which calls
+
+Every call goes through `gateway.rpc`, so each one appears in the Inspector under the action that made it, with the channel balances before and after.
+
+| Feature | Calls, in order | Notes |
+|---|---|---|
+| Send, bills, daily support | Lagos `new_invoice` (`payment_preimage`, `expiry` 600 s) → Milan `send_payment` → Milan `get_payment` | Salda makes the preimage. It is redacted from the Inspector's `new_invoice` entry until the payment settles. |
+| Set aside a protected stage | Lagos `new_invoice` (**`payment_hash` only**) → Milan `send_payment` → Lagos `get_invoice` until `Received` | The hash comes from the sender's browser, which keeps the preimage. Salda checks it is `0x` + 64 hex and not already in use, and stores no secret. |
+| Approve and pay (sender or checker) | Lagos `settle_invoice` (`payment_hash`, `payment_preimage` = the key from the browser) → Milan `get_payment` until `Success` | The server checks `sha256(key) == payment_hash` first, so a wrong key never reaches a node. The Inspector masks the key in this call; it appears on the receipt once the payment completes. If `get_payment` times out after a successful `settle_invoice`, the stage is marked as confirming and is never refunded; the sweeper writes the receipt when it shows `Success`. |
+| Cancel, or deadline refund | Lagos `cancel_invoice` | No key needed. |
+| Builder tries to take it early | Lagos `settle_invoice` with a **random 32-byte preimage** → Lagos `get_invoice` | Expected: error code `-32000`, message `Hash mismatch`, and the invoice still `Received`. This random guess is the only preimage the Inspector logs as sent. |
+| Mum asks | Lagos `new_invoice` (`payment_preimage`, `expiry` = the request's lifetime: 24 h by default, 30 s to 3 days) | The encoded invoice is what the `/q/{id}` page pays. |
+| You pay Mum's request | Milan `send_payment` (`invoice`) → Milan `get_payment` until `Success` | The receipt uses `payment_preimage` from `get_payment` when the node returns it, otherwise the copy Salda kept. |
+| Decline, withdraw or expire a request | Lagos `cancel_invoice` | An error is ignored on purpose: a node may refuse to cancel an invoice it has already expired, and either way it can no longer be paid. |
+| Savings circle | One hold per member, as for a protected stage, but with a server-made preimage; then `settle_invoice` for each, or `cancel_invoice` for each | |
+
+### Hold invoices from a client-supplied hash
+
+`new_invoice` with `payment_hash` (and no `payment_preimage`) is the same call Salda always made for holds. What changed is where the hash comes from: the sender's browser runs `crypto.getRandomValues(32 bytes)` and SHA-256 over the raw bytes, and sends only the hash. With `hash_algorithm: "sha256"`, fnn checks a later `settle_invoice` preimage against that hash, so the node needs nothing from Salda to enforce it. If fnn rejects a duplicate `payment_hash`, that matches Salda's own check that a hash is not reused.
+
+### The early-claim attempt
+
+The point of the button is to show the node, not Salda's server, refusing. So the server deliberately sends `settle_invoice` with a key it knows is wrong. The error text was taken from the fnn source (`SettleInvoiceError::HashMismatch` in `invoice/store.rs`, returned by the RPC layer as code `-32000`). It has **not** yet been checked against a running fnn node. The vendor page shows whatever the node actually returns: it uses the key-mismatch wording only when the message contains "hash mismatch", and a neutral "the network would not release this money" otherwise. A random 32-byte guess matching a SHA-256 hash is not a realistic outcome. If a node ever accepted it, Salda would log a critical error and the page would say so.
 
 ## Running live nodes
 
@@ -50,6 +76,7 @@ Two details that are easy to get wrong:
 Notes:
 - Payments flow Milan → Lagos, so Lagos needs inbound capacity. A channel opened by Milan gives exactly that. For refunds nothing moves, so no reverse capacity is needed.
 - With a hub, the hub needs outbound capacity toward Lagos at least as large as Milan's toward the hub.
+- Both corridors use the same two nodes and the same balance in live mode. Money set aside in one corridor is not spendable in the other.
 - The RPC has no authentication by default. Never expose it publicly; put the nodes and the app on the same private network, or set the `*_RPC_TOKEN` variables if your nodes require a bearer token.
 
 ## Stablecoin channels
@@ -58,4 +85,4 @@ Set `SALDA_ASSET=UDT` and `SALDA_UDT_TYPE_SCRIPT` to the token's type script. Sa
 
 ## The simulator
 
-[src/lib/sim-network.ts](../src/lib/sim-network.ts) implements the methods above for three nodes with a 0.1% hub routing fee, hold-invoice state (`Open` → `Received` → `Paid` / `Cancelled`), and preimage checking. It adds a 25–55 ms delay to `send_payment` and `settle_invoice` so timings are not implausibly small. Everything it produces is labelled `SIMULATED` in the UI and on receipts.
+[src/lib/sim-network.ts](../src/lib/sim-network.ts) implements the methods above for three nodes with a 0.1% hub routing fee, hold-invoice state (`Open` → `Received` → `Paid` / `Cancelled`), and preimage checking. `settle_invoice` checks in the same order and returns the same messages as fnn: `Invoice not found`, then `Hash mismatch`, then the invoice status (`Invoice is still open`, `Invoice is already cancelled`, `… expired`, `… paid`), all with code `-32000`. It adds a 25–55 ms delay to `send_payment` and `settle_invoice` so timings are not implausibly small. Everything it produces is labelled `SIMULATED` in the UI and on receipts.

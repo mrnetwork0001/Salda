@@ -1,38 +1,63 @@
 # Salda — 2.5-minute demo video script
 
-Record with **live nodes** (`LIVE FIBER` badge visible) and a phone beside the laptop for the vendor view. Run `node scripts/fiber/smoke-test.mjs` first. If you have to record in simulated mode, say so on camera.
+One story: you live in Milan, your family is in Lagos. Mum needs help with bills, the family house needs a new roof, and the family saves together. Every scene is one of those three goals.
 
-## 0:00 – 0:20 · The problem
-- **Screen:** landing page hero.
-- **Voice:** "I live in Italy and my family is in Nigeria. Sending money home costs around six percent on average, and when I pay a builder back home I just have to hope the work gets done. Salda fixes both, on Fiber Network."
-- Click **Launch app**.
+## Before recording
 
-## 0:20 – 0:45 · Send (instant payment)
-- **Action:** Send tab → Electricity → €4 → **Send**.
-- **Screen:** "€4.00 arrived in N ms", balance drops.
-- **Voice:** "Four euros for the electricity meter, there in a fraction of a second. The fee is a fraction of a cent."
-- Open the **Inspector**, expand the action: point at `new_invoice`, `send_payment` and the balance before/after.
+- **Mode.** Record with live nodes (`LIVE FIBER` badge visible) if they are running: run `node scripts/fiber/smoke-test.mjs` first. If you record in simulated mode, the badge says `SIMULATED` and you say so on camera (line at 2:20).
+- **Clean data.** Open the Inspector and press **Reset the demo** once in each corridor, so test jobs from development do not show.
+- **Three screens.** The laptop is you in Milan. Phone 1 is Chinedu the builder, and Mum for the first scene. Phone 2, or a private browser window, is Amaka, your sister in Lagos. Amaka's window must not share the laptop's browser storage.
+- **Prepare the roof job** with the 1-hour window, so nothing refunds mid-take.
+- **Check the rates** in `src/lib/corridors.ts` before showing rupiah or ringgit amounts.
+- Open the app with `?inspector=1` so the Inspector is one click away.
 
-## 0:45 – 1:35 · Protected payment (the centrepiece)
-- **Action:** Protected tab → create the roof job (2-minute window) → **Set aside €150**.
-- **Phone:** open the vendor link. "₦256,500 guaranteed and waiting for you."
-- **Voice:** "The builder sees the money is real before starting, but can't touch it. This is a Fiber hold invoice."
-- **Phone:** take a photo → **Send proof**.
-- **Laptop:** photo appears → **Approve and pay**. Phone shows "Paid".
-- **Voice:** "I approve, the secret is revealed, and he is paid instantly."
-- **Action:** set aside stage 2 and let the countdown run out (cut ahead). It flips to **Returned**.
-- **Voice:** "And if I don't approve in time, it comes back to me automatically."
+## 0:00 – 0:15 · The family
+- **Screen:** landing page, then **Launch app**. Home shows the three goals.
+- **Voice:** "I live in Milan. My mum is in Lagos, we are putting a new roof on the family house, and we save together as a family. Salda handles all three, on Fiber Network."
 
-## 1:35 – 1:55 · Verifiable receipt
-- **Action:** View receipt → **Verify**.
-- **Voice:** "Every payment has a receipt anyone can check. The browser hashes the proof of payment and it matches. No need to trust us."
+## 0:15 – 0:35 · Mum asks, you pay
+- **Phone 1 (Mum):** `/ask` → Electricity → ₦20,000 → **Ask for ₦20,000**. Send it on WhatsApp, or just show the link.
+- **Laptop:** the request appears first on Home, marked **Your move**. Press **Pay €11.70**.
+- **Phone 1:** Mum's page turns to **Paid** by itself.
+- **Voice:** "Mum asks for the electricity. I pay in one tap, and it arrives in well under a second for about a cent." *(In simulated mode, say "in the demo" or quote the measured time on the receipt.)*
+- **Inspector (2 s):** the request's `new_invoice` on the Lagos node, and my node's `send_payment` paying it.
 
-## 1:55 – 2:15 · Daily support and the circle
-- **Action:** Start 30 days of €5 a day; squares fill in.
-- **Voice:** "Thirty separate payments. Only payment channels make that affordable."
-- **Action:** Circle tab → start round → lock in all three. Pot pays out.
-- **Voice:** "And our Ajo circle is all or nothing: the pot only pays when everyone is in."
+## 0:35 – 1:00 · The key stays on my phone
+- **Laptop:** Protected payments → the roof job → stage 1 "Materials delivered" → **Set aside €150**.
+- **Screen:** the badge **Release key on this device**. Press **Release key** to show it, then hide it.
+- **Voice:** "I set aside a hundred and fifty euros for the materials. The key that pays Chinedu was made here, on my device. Salda only ever sees a fingerprint of it, so Salda can't pay the builder without me. And if nobody approves in time, the money comes back to me automatically. That needs no key."
+- **Inspector (3 s):** `new_invoice` with only `payment_hash`; `get_invoice` says `Received`.
 
-## 2:15 – 2:30 · Close
-- **Screen:** landing page "What's real" section.
-- **Voice:** "Payments, holds and receipts run on Fiber today. Cash-out to naira is the next step, with a licensed partner. That's Salda."
+## 1:00 – 1:20 · The builder tries to take it early
+- **Phone 1 (Chinedu):** open the vendor link. "₦256,500 · Set aside and waiting for you."
+- **Action:** press **Try to take it now**. The page shows the guessed key against the lock, then **Refused** and "Nothing moved".
+- **Voice:** "Chinedu can see the money is real before he starts. But watch what happens if he tries to take it now. The receiving node, standing in for his, tries to claim it without my key, checks it against the lock and refuses."
+- **Inspector (3 s):** **Vendor tries to claim early · refused**: `settle_invoice` → `Hash mismatch`, and the balances unchanged.
+- **Phone 1:** take a photo of the delivered materials → **Send proof to customer**.
+
+## 1:20 – 1:50 · Amaka checks from Lagos
+- **Voice:** "I can't see the roof from Milan. So I ask my sister Amaka, who lives near the house."
+- **Laptop:** in "Ask Amaka to check", press **Copy link** and send it to Phone 2.
+- **Phone 2 (Amaka):** the page shows Chinedu's photo, the amount in naira, and **You can approve this payment**. Press **It's done, approve and pay** → **Yes, pay now** → "Thank you, Amaka".
+- **Laptop:** the stage shows **Approved by Amaka O.** and the time it took.
+- **Voice:** "The key travelled to Amaka inside the link, and only she and I had it. She approves, Chinedu is paid in milliseconds, and Salda never held the key while the money was waiting."
+
+## 1:50 – 2:05 · Proof anyone can check
+- **Laptop:** **View receipt** → **Verify**: "It matches. This payment completed."
+- **Voice:** "Every payment has a receipt anyone can check. My browser hashes the proof of payment and it matches the payment. It's the same key my phone made."
+
+## 2:05 – 2:20 · Same app, Indonesia
+- **Laptop:** switch the header control to **MYR–IDR**. Mum becomes Ibu, amounts are in ringgit and rupiah, the builder is Pak Budi in Surabaya.
+- **Action:** Circle → the **Arisan** → **Start round** → **Lock in** for each member (the demo locks in on their behalf from one node). The pot pays only when everyone is in.
+- **Voice:** "The same habits exist across Southeast Asia. Switch to Kuala Lumpur and Surabaya, and the family circle is an Arisan. All or nothing: the pot only pays when everyone is in."
+
+## 2:20 – 2:30 · Close
+- **Screen:** Home, with the mode badge in view.
+- **Voice (live):** "Payments, holds and receipts run on Fiber today. Cash-out to naira and rupiah comes next, with licensed partners. That's Salda."
+- **Voice (simulated):** "What you saw ran on our Fiber simulator, which answers the same calls as a real node. Cash-out to naira and rupiah comes next, with licensed partners. That's Salda."
+
+## If a take goes wrong
+
+- **The early claim says "Please wait"**: one try per stage every 5 seconds. Wait and press again.
+- **Amaka's page says "You can look, but not approve"**: the link was opened without its `#k=` part, or the stage was set aside again since. Copy the link again from the laptop.
+- **No "Approve and pay" on the laptop**: this browser does not hold the stage's key (storage was cleared, or a different browser). Use the window that set it aside.

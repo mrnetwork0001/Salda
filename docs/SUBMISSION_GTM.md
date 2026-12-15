@@ -1,20 +1,38 @@
 # Salda — submission and go-to-market
 
 ## 1. Summary
-**Salda** is a consumer payments app for the Europe → Nigeria corridor built on **Nervos CKB and Fiber Network**. It does three things the diaspora already does informally: sends small amounts home, pays for work back home, and runs rotating savings circles. Fiber makes the first cheap enough to do daily, and makes the second and third safe by holding money until a condition is met.
+**Send €4 home to Lagos in under a second, or set aside €150 for a builder, released only when you approve.**
+
+The release key is made on your phone, so Salda itself cannot pay the builder. A sister in Lagos can approve for you, and refunds need no key.
+
+*(Word count of the tagline: 21. "Under a second" is what Fiber channel payments are designed for; the build has measured it only in the simulator so far. Replace it with the live figure once the nodes run.)*
 
 ## 2. What is working, and what is simulated
 Required by the hackathon rules, and repeated in the app itself.
 
-- **Working:** instant payments; a 30-payment daily stream; multi-stage protected payments with vendor photo proof, approval and automatic refund; all-or-nothing savings-circle rounds; publicly verifiable receipts; a Fiber Inspector showing raw JSON-RPC and channel balance changes.
-- **Simulated:** naira cash-out, biller delivery, and exchange rates. The public demo may run on the built-in simulator; the header badge says which.
-- **Limits:** no accounts or KYC; Salda's server holds the release key for protected payments.
-
-*(Update this section with the live-node status before submitting.)*
+- **Working (tested in simulated mode):**
+  - Instant payments and a 30-payment daily stream.
+  - Multi-stage protected payments: the release key is made and kept in the sender's browser, Salda receives only its hash, and the stage refunds automatically at its deadline without the key.
+  - The builder's no-login page with photo proof, and a "Try to take it now" button where the recipient node is asked to release the money with a guessed key and refuses.
+  - A trusted checker: a relative at home approves a stage through a no-login link that carries the release key after the `#`.
+  - Payment requests: Mum asks with a link, the sender pays in one tap.
+  - All-or-nothing savings-circle rounds.
+  - Two corridors: Europe → Nigeria (*Ajo / Esusu*) and Malaysia → Indonesia (*Arisan*).
+  - Publicly verifiable receipts, a Fiber Inspector showing raw JSON-RPC and channel balance changes, and a guided tour.
+- **Not yet run on live nodes:** live mode makes the same calls over HTTP to `fnn` and is written against the fnn RPC reference, but it has not been run against real nodes. *(Update with the live-node status before submitting.)*
+- **Simulated:** cash-out to naira or rupiah, biller delivery, and exchange rates (fixed indicative figures). The public demo may run on the built-in simulator; the header badge says which.
+- **Limits:**
+  - No accounts or KYC.
+  - Salda's server runs both Fiber nodes, so the sender's unheld balance is on a node Salda controls. The release key protects money that is set aside.
+  - The savings circle, instant payments and payment requests still use secrets made by Salda's server; for the circle, Salda decides when to release the pot.
+  - The checker link works for anyone who holds it. It is shared through the phone's own share menu, so it goes to WhatsApp without passing through a web server.
+  - No sign-in in the demo: protected jobs are bound to the device that created them, but sends, the circle and request links are open to anyone who reaches the app (request payments capped at €500 a day).
+  - The release key is made by code Salda serves; a production version would keep it in an installed app or wallet.
 
 ## 3. Who it is for
 - **First users:** Nigerians in Europe supporting family and funding projects at home. Nigeria receives roughly $20B a year in remittances from all countries combined (World Bank); Europe is a share of that, led by the UK and Italy. *(Verify the current figure and, if possible, a Europe-only number before submitting.)*
-- **Next:** Southeast Asian corridors with the same habits, including rotating savings circles (*Arisan* in Indonesia, *Paluwagan* in the Philippines).
+- **Next: Indonesia, and the Arisan.** The app already runs a Malaysia → Indonesia corridor (Kuala Lumpur → Surabaya, ringgit to rupiah) in which the family circle is an *Arisan*, the rotating savings group many Indonesian families already run. Malaysia and Hong Kong are among the places many Indonesian migrant workers send money home from. *(Verify before submitting, from Bank Indonesia or World Bank data: the main sending countries, the size of Indonesia's remittance inflows, and the share from Malaysia.)* The same three habits carry over: small, frequent sends home; paying for building work back home; and saving together. Rupiah payout would need a licensed Indonesian partner.
+- **After that:** other corridors with the same habits, such as *Paluwagan* in the Philippines.
 
 ## 4. The problems
 1. **Cost.** The global average cost of sending $200 is 6.49% (World Bank Remittance Prices Worldwide, Q1 2025), and Sub-Saharan Africa is the most expensive region to send to. Specialist apps are cheaper than banks, but fixed minimums still make very small, frequent transfers impractical.
@@ -23,7 +41,7 @@ Required by the hackathon rules, and repeated in the app itself.
 
 ## 5. Why Fiber
 - **Payment channels:** sub-second payments at a fee that makes €0.50 transfers and daily streams reasonable.
-- **Hold invoices:** conditional payment without a smart contract or on-chain fee per escrow. This is the feature the product is built around.
+- **Hold invoices:** conditional payment without a smart contract or on-chain fee per escrow. This is the feature the product is built around. Because a hold invoice is created from a hash alone, the key that releases it can be made and kept on the sender's phone, and the node itself refuses anyone without it.
 - **Stablecoin (UDT) channels:** the path to settling in a dollar stablecoin rather than CKB.
 
 ## 6. Business model
@@ -37,10 +55,10 @@ Honest comparison: these sit on top of a payout partner's fee for the naira leg,
 1. **Founder-led seeding, Italy ↔ Lagos.** 50–100 users through Nigerian community associations and student groups in Milan, Rome and Bologna.
 2. **Protected payments as the wedge.** It solves a problem no remittance app addresses, and every job brings a vendor in Nigeria onto the product.
 3. **Circles as the loop.** One organiser invites the whole circle.
-4. **SEA expansion** with a licensed local payout partner, starting with Arisan in Indonesia.
+4. **SEA expansion** with a licensed local payout partner, starting with Arisan in Indonesia. The Malaysia → Indonesia corridor is already in the app.
 
 ## 8. Roadmap
-- **Month 1–2:** production hub node, stablecoin channels, release key held on the sender's device, accounts.
+- **Month 1–2:** production hub node, stablecoin channels, accounts, and moving the sender's node or wallet to the sender's side (the release key already is).
 - **Month 3–4:** licensed NGN payout partner, first biller integrations, KYC tiers.
 - **Month 5–6:** public pilot Italy/UK → Nigeria; Indonesia pilot.
 

@@ -15,17 +15,27 @@
 - `docs/SUBMISSION_GTM.md` — CKBoost submission text, market, unit economics, GTM, roadmap.
 - `docs/DEMO_SCRIPT.md` — 2.5-minute video demo script.
 - `src/app/page.tsx` — Marketing landing page with "Launch app".
-- `src/app/app/page.tsx` — The consumer app (Send, Protected, Circle, Activity tabs + Inspector).
-- `src/app/v/[token]/page.tsx` — Vendor's no-login page (see locked funds, upload photo proof).
+- `JUDGES.md` — Two-minute path through the app for judges; live vs simulated; where trust sits.
+- `src/app/app/page.tsx` — The consumer app: sidebar shell, Home, Send, Protected, Circle, Activity, Inspector, guided tour (`?tour=1`), corridor switch (`?corridor=my-id`).
+- `src/components/story.ts` — The family story: three goals and the cross-feature "what needs you" list.
+- `src/components/release-keys.ts`, `device-key.ts` — Release keys made and kept in the sender's browser; the device secret that owns a job.
+- `src/components/tour.tsx` — Guided judge tour.
+- `src/app/v/[token]/page.tsx` — Vendor's no-login page (see locked funds, upload photo proof, try to take it early).
+- `src/app/c/[token]/page.tsx` — Trusted checker's no-login page; the release key travels in the URL fragment.
+- `src/app/ask/page.tsx`, `src/app/q/[id]/page.tsx` — Mum's payment request, and the request as the sender pays it.
 - `src/app/r/[id]/page.tsx` — Public receipt with in-browser SHA-256 verification.
-- `src/app/api/salda/route.ts` — Sender API (state + all actions). Also `api/vendor`, `api/receipt`, `api/proof`.
+- `src/app/api/salda/route.ts` — Sender API (state + all actions). Also `api/vendor` (+ `/claim`), `api/checker`, `api/request`, `api/receipt`, `api/proof`.
 - `src/lib/gateway.ts` — The only place RPC calls are made; routes to live nodes or the simulator and logs each exchange.
 - `src/lib/fiber-rpc.ts` — JSON-RPC transport and fnn result types.
 - `src/lib/sim-network.ts` — In-process simulation of three Fiber nodes behind the same RPC surface.
 - `src/lib/payments.ts` — Instant payment and hold-invoice primitives; receipts.
-- `src/lib/escrow.ts`, `drip.ts`, `circle.ts` — Protected jobs, daily stream, savings circle.
+- `src/lib/escrow.ts`, `drip.ts`, `circle.ts`, `circle-rotation.ts` — Protected jobs (sender-held keys, checker), daily stream, savings circle.
+- `src/lib/claim-attempt.ts` — The vendor's early-claim attempt: a real `settle_invoice` with a wrong key, refused.
+- `src/lib/requests.ts` — Payment requests (Fiber invoice on the receiving node, paid by the sender).
+- `src/lib/corridors.ts`, `world.ts` — Europe → Nigeria and Malaysia → Indonesia corridors, one demo world (data file) each.
+- `src/lib/device.ts` — Device ownership of protected jobs (stores only a hash of the device secret).
 - `src/lib/engine.ts` — Background sweeper (auto-refunds, circle payout, stream ticks).
-- `src/lib/db.ts` — JSON-file persistence in `./data` (one file per mode).
+- `src/lib/db.ts` — JSON-file persistence in `./data` (one file per mode and corridor).
 - `src/lib/views.ts` — Sanitized views; unsettled preimages never leave the server.
 - `scripts/fiber/` — `open-channels.mjs` and `smoke-test.mjs` for live nodes.
 
