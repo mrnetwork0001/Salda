@@ -40,7 +40,7 @@ export default function Landing() {
 function Nav() {
   return (
     <header className="sticky top-0 z-40 border-b border-sand-200/70 bg-paper/85 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5">
+      <div className="mx-auto flex max-w-[calc(50%+36rem)] items-center justify-between px-5 py-3.5">
         <Logo />
         <nav className="hidden items-center gap-8 text-sm font-medium text-ink/65 md:flex" aria-label="Page sections">
           <a href="#products" className="hover:text-ink">What it does</a>
@@ -71,7 +71,7 @@ function Hero() {
         className="pointer-events-none absolute -left-32 top-72 h-[360px] w-[360px] rounded-full bg-gold-100 blur-3xl"
       />
 
-      <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-14 lg:grid-cols-[1.08fr_0.92fr] lg:pb-28 lg:pt-24">
+      <div className="relative mx-auto grid max-w-[calc(50%+36rem)] items-center gap-14 px-5 pb-20 pt-14 lg:grid-cols-[1.08fr_0.92fr] lg:pb-28 lg:pt-24">
         <div className="animate-rise">
           <p className="inline-flex items-center gap-2 rounded-full border border-sand-300 bg-white/70 px-3.5 py-1.5 text-xs font-semibold text-ink/70">
             <span className="h-1.5 w-1.5 rounded-full bg-moss-500" />
@@ -209,7 +209,7 @@ function Facts() {
   ];
   return (
     <section className="border-y border-sand-200 bg-white">
-      <div className="mx-auto grid max-w-6xl gap-px bg-sand-200 md:grid-cols-3">
+      <div className="mx-auto grid max-w-[calc(50%+36rem)] gap-px bg-sand-200 md:grid-cols-3">
         {facts.map((f) => (
           <div key={f.figure} className="bg-white px-5 py-8 md:px-8">
             <p className="font-display text-4xl font-semibold tracking-tight text-moss-700">{f.figure}</p>
@@ -255,7 +255,7 @@ function Products() {
     },
   ];
   return (
-    <section id="products" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20 lg:py-28">
+    <section id="products" className="mx-auto max-w-[calc(50%+36rem)] scroll-mt-20 px-5 py-20 lg:py-28">
       <SectionHeading
         eyebrow="What it does"
         title="Three things the diaspora already does, without the fees and the blind trust."
@@ -317,7 +317,7 @@ function Protection() {
   ];
   return (
     <section id="protection" className="scroll-mt-16 bg-moss-900 text-white">
-      <div className="mx-auto max-w-6xl px-5 py-20 lg:py-28">
+      <div className="mx-auto max-w-[calc(50%+36rem)] px-5 py-20 lg:py-28">
         <div className="max-w-2xl">
           <p className="text-sm font-semibold uppercase tracking-[0.14em] text-moss-300">Protected payments</p>
           <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight sm:text-[2.6rem]">
@@ -355,7 +355,7 @@ function Protection() {
 
 function MoreWays() {
   return (
-    <section className="mx-auto max-w-6xl px-5 py-20 lg:py-28">
+    <section className="mx-auto max-w-[calc(50%+36rem)] px-5 py-20 lg:py-28">
       <div className="grid gap-5 lg:grid-cols-2">
         <article className="rounded-3xl border border-sand-200 bg-white p-7 shadow-card sm:p-9">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-moss-50 text-moss-700">
@@ -427,7 +427,7 @@ function MoreWays() {
 function Fees() {
   return (
     <section id="fees" className="scroll-mt-16 border-y border-sand-200 bg-white">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-2 lg:py-28">
+      <div className="mx-auto grid max-w-[calc(50%+36rem)] items-center gap-12 px-5 py-20 lg:grid-cols-2 lg:py-28">
         <SectionHeading
           eyebrow="Fees"
           title="The honest comparison, footnotes included."
@@ -456,7 +456,7 @@ function Honest() {
     "Independent release: today Salda's server holds the key that releases a protected payment",
   ];
   return (
-    <section id="honest" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-20 lg:py-28">
+    <section id="honest" className="mx-auto max-w-[calc(50%+36rem)] scroll-mt-16 px-5 py-20 lg:py-28">
       <SectionHeading
         eyebrow="What's real"
         title="A working product, with the unfinished parts labelled."
@@ -499,7 +499,7 @@ function UnderTheHood() {
   ];
   return (
     <section className="bg-ink text-white">
-      <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 lg:grid-cols-[0.9fr_1.1fr] lg:py-28">
+      <div className="mx-auto grid max-w-[calc(50%+36rem)] gap-12 px-5 py-20 lg:grid-cols-[0.9fr_1.1fr] lg:py-28">
         <div>
           <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.14em] text-moss-300">
             <Terminal className="h-4 w-4" /> For judges and builders
@@ -545,7 +545,7 @@ function UnderTheHood() {
 
 function FinalCta() {
   return (
-    <section className="mx-auto max-w-6xl px-5 py-20 lg:py-28">
+    <section className="mx-auto max-w-[calc(50%+36rem)] px-5 py-20 lg:py-28">
       <div className="relative overflow-hidden rounded-[2rem] bg-moss-700 px-6 py-16 text-center text-white sm:px-12">
         <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-moss-500/40 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-gold-400/20 blur-3xl" />
@@ -569,7 +569,7 @@ function FinalCta() {
 function Footer() {
   return (
     <footer className="border-t border-sand-200">
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-sm text-ink/55 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto flex max-w-[calc(50%+36rem)] flex-col gap-4 px-5 py-8 text-sm text-ink/55 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <Logo />
           <span>From the Italian saldare, &quot;to settle&quot;.</span>
