@@ -53,6 +53,7 @@ import {
   useServerNow,
 } from "./ui";
 import { useMoney } from "./use-money";
+import { useOwnWallet } from "./use-own-wallet";
 import type { Salda } from "./use-salda";
 
 const WINDOWS = [
@@ -460,6 +461,42 @@ function StageRow({
   const key = senderKey ? releaseKeyFor(keys, m.id, m.paymentHash) : null;
   const missingKey = open && senderKey && keysReady && !key;
   const short = available !== undefined && m.amountEur > available + 1e-9;
+  const own = useOwnWallet();
+  const [ownBusy, setOwnBusy] = useState(false);
+  const ownReady = own.phase === "ready" && !!own.channel?.ready;
+  const ownAvailable = own.cfg ? Number(own.spendable) / 1e8 / own.cfg.unitsPerEur : 0;
+  const ownShort = m.amountEur > ownAvailable + 1e-9;
+
+  /**
+   * Set the stage aside from the sender's own wallet: the release key is made
+   * here as always; Salda makes the hold invoice for its hash; this browser pays
+   * it from its own channel; Salda confirms the builder's node holds it.
+   */
+  async function setAsideOwn() {
+    let made;
+    try {
+      made = await createReleaseKey();
+    } catch {
+      salda.notify("This browser could not make a release key. Try another browser.", "error");
+      return;
+    }
+    saveReleaseKey(m.id, made);
+    setOwnBusy(true);
+    try {
+      const prep = await salda.act({ type: "own_lock_prepare", ...ids, paymentHash: made.paymentHash }, "Locking");
+      if (!prep.ok) return;
+      const { invoice, amountUnits, maxFeeUnits } = prep.result as { invoice: string; amountUnits: string; maxFeeUnits: string };
+      try {
+        await own.pay(invoice, BigInt(amountUnits), BigInt(maxFeeUnits), false);
+      } catch (err) {
+        salda.notify(err instanceof Error ? err.message : "Your wallet could not set this aside.", "error");
+        return;
+      }
+      await salda.act({ type: "own_lock_confirm", ...ids }, "Locking");
+    } finally {
+      setOwnBusy(false);
+    }
+  }
 
   async function setAside() {
     let made;
@@ -515,6 +552,12 @@ function StageRow({
           </div>
           <StagePill m={m} />
         </div>
+
+        {open && m.ownWallet && (
+          <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-moss-700">
+            <KeyRound className="h-3.5 w-3.5" /> Set aside from your own wallet
+          </p>
+        )}
 
         {open && key && <ReleaseKeyBadge stageKey={key.preimage} vendor={project.vendor} salda={salda} />}
 
@@ -584,6 +627,18 @@ function StageRow({
             </Button>
             {short && (
               <p className="mt-2 text-xs text-clay-600">You have {send(available!)} available to set aside right now.</p>
+            )}
+            {ownReady && (
+              <Button
+                variant="secondary"
+                className="mt-2 w-full"
+                disabled={!!salda.busy || ownBusy || ownShort}
+                onClick={setAsideOwn}
+                title={ownShort ? `Your own wallet can send ${send(ownAvailable)} right now` : undefined}
+              >
+                <KeyRound className="h-4 w-4" />
+                {ownBusy ? "Signing in your wallet…" : "Set aside from your own wallet"}
+              </Button>
             )}
           </>
         )}

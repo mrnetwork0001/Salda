@@ -50,7 +50,7 @@ export function hashOfPreimage(preimage: string): string {
  * locks a stage has since moved on from (refunded, then set aside again), so an
  * old checker link can never be brought back to life by re-sending its hash.
  */
-function hashInUse(paymentHash: string): boolean {
+export function hashInUse(paymentHash: string): boolean {
   const uses = (db: Db) =>
     paymentHash in db.secrets ||
     (db.usedHashes ?? []).includes(paymentHash) ||
@@ -63,7 +63,7 @@ function hashInUse(paymentHash: string): boolean {
 }
 
 /** Remember a sender-made payment hash for good (see hashInUse). */
-function rememberHash(paymentHash: string): void {
+export function rememberHash(paymentHash: string): void {
   const db = getDb();
   db.usedHashes = [paymentHash, ...(db.usedHashes ?? []).filter((h) => h !== paymentHash)].slice(0, 5000);
 }
@@ -90,7 +90,7 @@ export async function assertAvailable(amountEur: number, opts: { chargeWallet?: 
   }
 }
 
-function invoiceBase(amountEur: number, description: string) {
+export function invoiceBase(amountEur: number, description: string) {
   const asset = getAsset();
   return {
     amount: toHex(eurToUnits(amountEur, asset)),
@@ -125,6 +125,7 @@ interface ReceiptInput {
   projectId?: string;
   circleId?: string;
   fromYou?: boolean;
+  ownWallet?: boolean;
 }
 
 export function addReceipt(input: ReceiptInput): Receipt {

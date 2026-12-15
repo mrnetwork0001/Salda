@@ -6,7 +6,7 @@
 import fs from "fs";
 import path from "path";
 import { dataDir, getDb, newId, saveDb } from "./db";
-import type { PaymentResult } from "./fiber-rpc";
+import type { GetInvoiceResult, PaymentResult } from "./fiber-rpc";
 import { builderNode, rpc, withAction } from "./gateway";
 import { checkSendAmount, fromHex, getMode, recipientPerEur, worldMoney } from "./money";
 import {
@@ -18,6 +18,7 @@ import {
   releaseHold,
   SettlePending,
 } from "./payments";
+import { awaitOwnHold, prepareOwnHold, releaseOwnHold } from "./own-sends";
 import type { Checker, CheckerReview, Milestone, Project } from "./types";
 import { currentCorridor } from "./world";
 
@@ -120,8 +121,80 @@ export async function lockMilestone(projectId: string, milestoneId: string, paym
     milestone.receiverNode = receiver;
     milestone.paymentHash = hold.paymentHash;
     milestone.keyHolder = "sender";
+    milestone.ownWallet = undefined;
+    milestone.ownPending = undefined;
     milestone.lockedAt = hold.lockedAt;
     milestone.expiresAt = new Date(Date.parse(hold.lockedAt) + project.windowSec * 1000).toISOString();
+    milestone.mode = getMode();
+    milestone.proof = undefined;
+    milestone.closedAt = undefined;
+    milestone.refundReason = undefined;
+    milestone.review = undefined;
+  });
+}
+
+/** The checks every set-aside makes before any node is asked for anything. */
+function assertCanLock(project: Project, milestone: Milestone, index: number): void {
+  if (milestone.status !== "PLANNED" && milestone.status !== "REFUNDED") {
+    throw new Error("This stage is already locked or paid");
+  }
+  if (project.milestones.slice(0, index).some((m) => m.status !== "RELEASED")) {
+    throw new Error("Finish the earlier stages first");
+  }
+}
+
+/**
+ * Set a stage aside from the sender's own wallet, step 1: the hold invoice on
+ * the builder's node, for the release key's hash from the sender's device. The
+ * browser pays it from its own channel, then calls confirmOwnLock.
+ */
+export async function prepareOwnLock(
+  projectId: string,
+  milestoneId: string,
+  paymentHash: unknown
+): Promise<{ invoice: string; amountUnits: string; maxFeeUnits: string }> {
+  const { project, milestone, index } = find(projectId, milestoneId);
+  assertCanLock(project, milestone, index);
+  const receiver = builderNode();
+  return withAction(`Lock "${milestone.title}" · ${worldMoney().s(milestone.amountEur)} · from your own wallet`, async () => {
+    // A lock started earlier and never paid: its invoice is cancelled before a new one.
+    if (milestone.ownPending) {
+      await rpc(receiver, "cancel_invoice", { payment_hash: milestone.ownPending.paymentHash }).catch(() => undefined);
+    }
+    const hold = await prepareOwnHold(
+      milestone.amountEur,
+      `Salda protected: ${project.title} / ${milestone.title}`,
+      project.windowSec,
+      paymentHash,
+      receiver
+    );
+    milestone.ownPending = { paymentHash: hold.paymentHash, at: new Date().toISOString() };
+    milestone.receiverNode = receiver;
+    return { invoice: hold.invoice, amountUnits: hold.amountUnits, maxFeeUnits: hold.maxFeeUnits };
+  });
+}
+
+/** Step 2: once the builder's node holds the own wallet's payment, the stage is locked. */
+export async function confirmOwnLock(projectId: string, milestoneId: string): Promise<void> {
+  const { project, milestone, index } = find(projectId, milestoneId);
+  assertCanLock(project, milestone, index);
+  const pending = milestone.ownPending;
+  if (!pending) throw new Error("This stage is not being set aside from your wallet.");
+  const receiver = milestone.receiverNode ?? builderNode();
+  await withAction(`Locked "${milestone.title}" · from your own wallet`, async () => {
+    try {
+      await awaitOwnHold(receiver, pending.paymentHash);
+    } finally {
+      milestone.ownPending = undefined;
+    }
+    const lockedAt = new Date().toISOString();
+    milestone.status = "LOCKED";
+    milestone.ownWallet = true;
+    milestone.receiverNode = receiver;
+    milestone.paymentHash = pending.paymentHash;
+    milestone.keyHolder = "sender";
+    milestone.lockedAt = lockedAt;
+    milestone.expiresAt = new Date(Date.parse(lockedAt) + project.windowSec * 1000).toISOString();
     milestone.mode = getMode();
     milestone.proof = undefined;
     milestone.closedAt = undefined;
@@ -161,7 +234,9 @@ export async function releaseMilestone(
   await withAction(`Release "${milestone.title}" · ${worldMoney().s(milestone.amountEur)}${by}`, async () => {
     let released: Awaited<ReturnType<typeof releaseHold>>;
     try {
-      released = await releaseHold(milestone.paymentHash!, provided, milestone.receiverNode ?? "lagos");
+      released = milestone.ownWallet
+        ? await releaseOwnHold(milestone.paymentHash!, provided ?? "", milestone.receiverNode ?? "lagos")
+        : await releaseHold(milestone.paymentHash!, provided, milestone.receiverNode ?? "lagos");
     } catch (err) {
       if (err instanceof SettlePending) {
         // The node took the key; only the confirmation is late. Never refund
@@ -195,6 +270,7 @@ function recordRelease(
     latencyMs: released.latencyMs,
     startedAt: milestone.lockedAt!,
     projectId: project.id,
+    ownWallet: milestone.ownWallet,
   });
   if (approvedBy) {
     receipt.approvedBy = approvedBy;
@@ -223,6 +299,17 @@ function recordRelease(
  */
 async function finishSettling(project: Project, milestone: Milestone): Promise<void> {
   const hash = milestone.paymentHash!;
+  if (milestone.ownWallet) {
+    // The sender's own wallet paid, so the builder's node is where the outcome shows.
+    const receiver = milestone.receiverNode ?? "lagos";
+    const invoice = await rpc<GetInvoiceResult>(receiver, "get_invoice", { payment_hash: hash }, { silent: true }).catch(() => null);
+    if (invoice?.status !== "Paid") return;
+    await withAction(`Release confirmed · "${milestone.title}" · ${worldMoney().s(milestone.amountEur)}`, async () => {
+      const latencyMs = Date.now() - Date.parse(milestone.settlingSince ?? milestone.lockedAt!);
+      recordRelease(project, milestone, { preimage: getDb().secrets[hash] || "", feeUnits: 0n, latencyMs }, milestone.settlingBy);
+    });
+    return;
+  }
   const payment = await rpc<PaymentResult>("milan", "get_payment", { payment_hash: hash }, { silent: true }).catch(
     () => null
   );

@@ -26,6 +26,8 @@ export function guestAllowanceEur(): number {
 
 /** Whether this receipt was paid out of the wallet whose world holds it. */
 export function paidByWallet(r: Receipt): boolean {
+  // The sender's own wallet paid it, with their own money.
+  if (r.ownWallet) return false;
   if (r.kind !== "circle") return true;
   // Circle contributions: only the sender's own seat is charged to this wallet.
   // Older receipts carry no flag; their titles say "Your contribution".
@@ -46,7 +48,8 @@ export function ledger(db: Db = getDb()): WalletLedger {
   let lockedEur = 0;
   for (const p of db.projects) {
     for (const m of p.milestones) {
-      if (m.status === "LOCKED" || m.status === "PROOF_SUBMITTED") lockedEur += m.amountEur;
+      // A stage set aside from the sender's own wallet is their own money, not the guest allowance.
+      if ((m.status === "LOCKED" || m.status === "PROOF_SUBMITTED") && !m.ownWallet) lockedEur += m.amountEur;
     }
   }
   if (db.circle.status === "COLLECTING") {

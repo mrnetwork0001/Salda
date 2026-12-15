@@ -14,10 +14,24 @@ import path from "path";
 import { CORRIDOR_IDS, DEFAULT_CORRIDOR, getCorridor, round6, type CorridorId } from "./corridors";
 import { getMode } from "./money";
 import type { SimState } from "./sim-network";
-import type { ActionTrace, Circle, Delivery, Drip, PaymentRequest, Project, Receipt, RpcLogEntry } from "./types";
+import type { ActionTrace, Circle, Delivery, DeliveryRequest, Drip, PaymentRequest, Project, Receipt, RpcLogEntry } from "./types";
 import { currentCorridor, currentWorld, dataDir, listWallets, runInWorld, walletDir, worldId, type WorldKey } from "./world";
 
 export { dataDir };
+
+/** A send the sender's own wallet is about to pay: the invoice Salda made, and what it is for. */
+export interface OwnSend {
+  id: string;
+  paymentHash: string;
+  /** The invoice's preimage, kept here until the payment settles. Never sent to a browser before then. */
+  preimage: string;
+  invoice: string;
+  amountEur: number;
+  title: string;
+  counterparty: string;
+  deliver: DeliveryRequest | null;
+  createdAt: string;
+}
 
 export interface Db {
   version: 1;
@@ -33,6 +47,8 @@ export interface Db {
   secrets: Record<string, string>;
   /** Every payment hash a sender's device has locked with. Missing in older files. */
   usedHashes?: string[];
+  /** Sends from the sender's own wallet waiting to be paid (see own-sends.ts). Server-side only. */
+  ownSends?: OwnSend[];
   actions: ActionTrace[];
   rpcLog: RpcLogEntry[];
   sim?: SimState;

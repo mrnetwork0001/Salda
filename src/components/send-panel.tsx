@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 /** One real day, the stream's normal interval. */
 const DAY_MS = 86_400_000;
-import { Check, Copy, Droplets, HeartHandshake, Hourglass, Inbox, Landmark, Smartphone, Square, Store, Zap } from "lucide-react";
+import { Check, Copy, Droplets, HeartHandshake, Hourglass, Inbox, KeyRound, Landmark, Smartphone, Square, Store, Wallet, Zap } from "lucide-react";
 import { ID_CHANNELS, NG_BANKS, TEST_VALUES } from "@/lib/banks";
 import { moneyOf, rateSourceLine, type Corridor } from "@/lib/corridors";
 import { dateTime, duration } from "@/lib/format";
@@ -16,6 +16,8 @@ import { FeeCompare } from "./fee-compare";
 import { StoryLinks } from "./story-links";
 import { openRequests, purposePhrase, REQUEST_STATUS, requestIcon, type TabId } from "./story";
 import { Avatar, Button, buttonClass, Card, cx, Field, Input, inputClass, Pill, SectionHeading, useServerNow } from "./ui";
+import { hasOwnKey } from "./own-wallet";
+import { useOwnWallet } from "./use-own-wallet";
 import type { Salda } from "./use-salda";
 
 /** What a payment can be for, with examples in the corridor's own words. */
@@ -98,12 +100,19 @@ export function SendPanel({
   const [amount, setAmount] = useState(String(corridor.send.defaultAmount));
   const [lastId, setLastId] = useState<string | null>(null);
   const dripRef = useRef<HTMLDivElement>(null);
+  const own = useOwnWallet();
+  const ownReady = own.phase === "ready" && !!own.channel?.ready;
+  const [source, setSource] = useState<"salda" | "own">("salda");
+  const fromOwn = source === "own" && ownReady;
+  const [ownBusy, setOwnBusy] = useState(false);
 
   // Typed in the sender's currency (euros or ringgit); Salda keeps the internal euro amount.
   const typed = Number(amount);
   const valid = typed >= corridor.send.min && typed <= corridor.send.max;
   const amountEur = valid ? money.fromSend(typed) : 0;
-  const available = state.balance?.availableEur;
+  // Paying from the own wallet, what its channel can send limits the amount instead of the guest balance.
+  const ownAvailable = own.cfg ? Number(own.spendable) / 1e8 / own.cfg.unitsPerEur : 0;
+  const available = fromOwn ? ownAvailable : state.balance?.availableEur;
   const overBalance = valid && available !== undefined && amountEur > available + 1e-9;
   const last = state.receipts.find((r) => r.id === lastId);
   const measured = state.receipts.find((r) => r.amountEur > 0);
@@ -177,8 +186,43 @@ export function SendPanel({
           plan: kind === "data" ? planCode : undefined,
         }
       : undefined;
+    if (fromOwn) return sendFromOwn({ amountEur, recipient: forWhom, category: purpose.id, deliver });
     const res = await salda.act({ type: "send", amountEur, recipient: forWhom, category: purpose.id, deliver }, "Sending");
     if (res.ok) setLastId((res.result as { receiptId: string }).receiptId);
+  }
+
+  /** Salda makes the invoice, this browser pays it from its own channel, Salda confirms it arrived. */
+  async function sendFromOwn(payload: Record<string, unknown>) {
+    setOwnBusy(true);
+    try {
+      const prep = await salda.act({ type: "own_send_prepare", ...payload }, "Sending");
+      if (!prep.ok) return;
+      const { id, invoice, amountUnits, maxFeeUnits } = prep.result as {
+        id: string;
+        invoice: string;
+        amountUnits: string;
+        maxFeeUnits: string;
+      };
+      const t0 = performance.now();
+      let paid;
+      try {
+        paid = await own.pay(invoice, BigInt(amountUnits), BigInt(maxFeeUnits), true);
+      } catch (err) {
+        salda.notify(err instanceof Error ? err.message : "Your wallet could not pay, so nothing was sent.", "error");
+        return;
+      }
+      if (paid.status !== "Success") {
+        salda.notify("The payment did not go through, so nothing was sent. Your money is still in your wallet.", "error");
+        return;
+      }
+      const res = await salda.act(
+        { type: "own_send_confirm", id, feeUnits: String(paid.fee ?? 0n), latencyMs: Math.round(performance.now() - t0) },
+        "Sending"
+      );
+      if (res.ok) setLastId((res.result as { receiptId: string }).receiptId);
+    } finally {
+      setOwnBusy(false);
+    }
   }
 
   return (
@@ -431,9 +475,43 @@ export function SendPanel({
               />
             )}
 
+            {own.phase !== "off" && (own.phase !== "loading" || hasOwnKey()) && (
+              <div data-tour="send-source">
+                <span className="text-sm font-medium text-ink/75">Pay from</span>
+                <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
+                  <SourceOption
+                    on={!fromOwn}
+                    icon={Wallet}
+                    title="Salda balance"
+                    hint={state.balance ? `${send(state.balance.availableEur)} test money to send` : "Your test money"}
+                    onClick={() => setSource("salda")}
+                  />
+                  <SourceOption
+                    on={fromOwn}
+                    icon={KeyRound}
+                    title="Your own wallet"
+                    hint={
+                      ownReady
+                        ? `${send(ownAvailable)} · keys only in this browser`
+                        : own.phase === "loading"
+                          ? "Opening your wallet…"
+                          : own.channel
+                          ? "Your channel is still opening"
+                          : "Set it up once: keys only in this browser"
+                    }
+                    onClick={() => (ownReady ? setSource("own") : own.phase !== "loading" && onNavigate("wallet"))}
+                  />
+                </div>
+              </div>
+            )}
+
             <div>
-              <Button size="lg" className="w-full" disabled={!valid || overBalance || !!problem || !!salda.busy} onClick={sendNow}>
-                {salda.busy === "Sending" ? "Sending…" : `Send ${send(amountEur)} home`}
+              <Button size="lg" className="w-full" disabled={!valid || overBalance || !!problem || !!salda.busy || ownBusy} onClick={sendNow}>
+                {salda.busy === "Sending" || ownBusy
+                  ? fromOwn
+                    ? "Signing and sending…"
+                    : "Sending…"
+                  : `Send ${send(amountEur)} home${fromOwn ? " from your wallet" : ""}`}
               </Button>
               {!valid && (
                 <p className="mt-2 text-xs text-clay-600">
@@ -445,8 +523,9 @@ export function SendPanel({
               )}
               {overBalance && (
                 <p className="mt-2 text-xs text-clay-600">
-                  You have {send(available!)} available to send right now. Money set aside for stages or the circle
-                  comes back to this balance if it is returned.
+                  {fromOwn
+                    ? `Your own wallet can send ${send(available!)} right now.`
+                    : `You have ${send(available!)} available to send right now. Money set aside for stages or the circle comes back to this balance if it is returned.`}
                 </p>
               )}
             </div>
@@ -930,5 +1009,39 @@ function LetMumAsk({ state }: { state: SenderView }) {
         )}
       </div>
     </section>
+  );
+}
+
+function SourceOption({
+  on,
+  icon: Icon,
+  title,
+  hint,
+  onClick,
+}: {
+  on: boolean;
+  icon: typeof Wallet;
+  title: string;
+  hint: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cx(
+        "flex items-center gap-3 rounded-2xl border p-3.5 text-left transition",
+        on ? "border-moss-500 bg-moss-50/70 shadow-ring" : "border-sand-200 bg-white hover:border-sand-300 hover:bg-sand-50"
+      )}
+    >
+      <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", on ? "bg-moss-600 text-white" : "bg-sand-100 text-ink/60")}>
+        <Icon className="h-5 w-5" />
+      </span>
+      <span className="min-w-0">
+        <span className={cx("block text-sm font-semibold", on ? "text-moss-800" : "text-ink")}>{title}</span>
+        <span className="block truncate text-xs text-ink/50">{hint}</span>
+      </span>
+    </button>
   );
 }
