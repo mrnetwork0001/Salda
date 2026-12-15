@@ -6,6 +6,7 @@
 //   data/salda-sim.json         Europe → Nigeria (the original file, unchanged)
 //   data/salda-sim-my-id.json   Malaysia → Indonesia
 //
+// Each guest wallet has the same files of its own under data/wallets/<wallet>/.
 // getDb() returns the world of the current request (see world.ts).
 
 import fs from "fs";
@@ -14,7 +15,7 @@ import { CORRIDOR_IDS, DEFAULT_CORRIDOR, getCorridor, round6, type CorridorId } 
 import { getMode } from "./money";
 import type { SimState } from "./sim-network";
 import type { ActionTrace, Circle, Drip, PaymentRequest, Project, Receipt, RpcLogEntry } from "./types";
-import { currentCorridor, dataDir, runInWorld } from "./world";
+import { currentCorridor, currentWorld, dataDir, listWallets, runInWorld, walletDir, worldId, type WorldKey } from "./world";
 
 export { dataDir };
 
@@ -35,9 +36,10 @@ export interface Db {
   sim?: SimState;
 }
 
-function dbFile(corridor: CorridorId = currentCorridor()): string {
-  const suffix = corridor === DEFAULT_CORRIDOR ? "" : `-${corridor}`;
-  return path.join(dataDir(), `salda-${getMode()}${suffix}.json`);
+function dbFile(world: WorldKey = currentWorld()): string {
+  const suffix = world.corridor === DEFAULT_CORRIDOR ? "" : `-${world.corridor}`;
+  const dir = world.wallet ? walletDir(world.wallet) : dataDir();
+  return path.join(dir, `salda-${getMode()}${suffix}.json`);
 }
 
 /** A fresh savings circle for a corridor's cast. */
@@ -89,7 +91,7 @@ function worlds(): Record<string, Db> {
 
 export function getDb(): Db {
   const corridor = currentCorridor();
-  const file = dbFile(corridor);
+  const file = dbFile();
   const loaded = worlds()[file];
   if (loaded) return loaded;
   let db = emptyDb(corridor);
@@ -127,19 +129,28 @@ export function resetDb(): void {
   saveDb();
 }
 
-/** Corridors whose world exists, in memory or on disk. */
-export function worldsInUse(): CorridorId[] {
-  return CORRIDOR_IDS.filter((id) => worlds()[dbFile(id)] || fs.existsSync(dbFile(id)));
+/** Every world that exists, in memory or on disk: the shared ones and every guest wallet's. */
+export function worldsInUse(): WorldKey[] {
+  const keys: WorldKey[] = [];
+  for (const wallet of [null, ...listWallets()]) {
+    for (const corridor of CORRIDOR_IDS) {
+      const key = { corridor, wallet };
+      const file = dbFile(key);
+      if (worlds()[file] || fs.existsSync(file)) keys.push(key);
+    }
+  }
+  return keys;
 }
 
 /**
- * The corridor whose world holds something (a link token, a receipt id), the
- * current one first. Null when no world has it.
+ * The world that holds something (a link token, a receipt id), the current one
+ * first. Null when no world has it.
  */
-export function findWorld(has: (db: Db) => boolean): CorridorId | null {
-  const first = currentCorridor();
-  for (const id of [first, ...worldsInUse().filter((w) => w !== first)]) {
-    if (runInWorld(id, () => has(getDb()))) return id;
+export function findWorld(has: (db: Db) => boolean): WorldKey | null {
+  const first = currentWorld();
+  const rest = worldsInUse().filter((w) => worldId(w) !== worldId(first));
+  for (const key of [first, ...rest]) {
+    if (runInWorld(key, () => has(getDb()))) return key;
   }
   return null;
 }
@@ -147,8 +158,8 @@ export function findWorld(has: (db: Db) => boolean): CorridorId | null {
 /** Run state-changing work one at a time so concurrent requests cannot interleave. */
 export function withLock<T>(fn: () => Promise<T>): Promise<T> {
   // Queued work runs in the world it was queued from, even if the app switches corridor meanwhile.
-  const corridor = currentCorridor();
-  const inWorld = () => runInWorld(corridor, fn);
+  const world = currentWorld();
+  const inWorld = () => runInWorld(world, fn);
   const run = (g.__saldaLock ?? Promise.resolve()).then(inWorld, inWorld);
   g.__saldaLock = run.catch(() => undefined);
   return run;
@@ -162,18 +173,18 @@ export function newId(prefix: string): string {
 // Links keep working after the app switches corridor: each route runs in the
 // world that holds the link's token or id (the active one when none does).
 
-export function worldOfVendor(token: string): CorridorId {
-  return findWorld((db) => db.projects.some((p) => p.vendorToken === token)) ?? currentCorridor();
+export function worldOfVendor(token: string): WorldKey {
+  return findWorld((db) => db.projects.some((p) => p.vendorToken === token)) ?? currentWorld();
 }
 
-export function worldOfChecker(token: string): CorridorId {
-  return (token && findWorld((db) => db.projects.some((p) => p.checker?.token === token))) || currentCorridor();
+export function worldOfChecker(token: string): WorldKey {
+  return (token && findWorld((db) => db.projects.some((p) => p.checker?.token === token))) || currentWorld();
 }
 
-export function worldOfRequest(id: string): CorridorId {
-  return findWorld((db) => (db.requests ?? []).some((r) => r.id === id)) ?? currentCorridor();
+export function worldOfRequest(id: string): WorldKey {
+  return findWorld((db) => (db.requests ?? []).some((r) => r.id === id)) ?? currentWorld();
 }
 
-export function worldOfReceipt(id: string): CorridorId {
-  return findWorld((db) => db.receipts.some((r) => r.id === id)) ?? currentCorridor();
+export function worldOfReceipt(id: string): WorldKey {
+  return findWorld((db) => db.receipts.some((r) => r.id === id)) ?? currentWorld();
 }

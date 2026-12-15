@@ -9,9 +9,10 @@ import { sweepCircle } from "./circle";
 import { withLock, worldsInUse } from "./db";
 import { advanceDrips } from "./drip";
 import { refreshFx } from "./fx";
+import { recycleLiquidity } from "./recycle";
 import { sweepExpiredMilestones } from "./escrow";
 import { sweepExpiredRequests } from "./requests";
-import { activeCorridor, runInWorld } from "./world";
+import { currentWorld, runInWorld, worldId, type WorldKey } from "./world";
 
 interface Globals {
   __saldaTimer?: ReturnType<typeof setInterval>;
@@ -24,12 +25,15 @@ export async function tick(): Promise<void> {
   g.__saldaTicking = true;
   // Exchange rates refresh in the background; this returns at once when they are fresh.
   void refreshFx();
+  // Moves demo money back to the sender node once a minute at most; returns at once otherwise.
+  void recycleLiquidity();
   try {
     // Every corridor's world keeps running while the app shows another one:
     // its stages still refund themselves and its requests still expire.
-    const ids = new Set([activeCorridor(), ...worldsInUse()]);
-    for (const id of ids) {
-      await runInWorld(id, () =>
+    const keys = new Map<string, WorldKey>();
+    for (const key of [currentWorld(), ...worldsInUse()]) keys.set(worldId(key), key);
+    for (const key of keys.values()) {
+      await runInWorld(key, () =>
         withLock(async () => {
           await sweepExpiredMilestones();
           await sweepCircle();

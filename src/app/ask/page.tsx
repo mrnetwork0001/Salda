@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, CheckCheck, Copy, Hourglass, MessageCircle, MessageCircleHeart, Plus, Receipt as ReceiptIcon, Undo2 } from "lucide-react";
 import { purposePhrase, REQUEST_PURPOSES, REQUEST_STATUS, requestIcon, requestShareText } from "@/components/story";
 import { Avatar, Button, buttonClass, Countdown, cx, inputClass, Logo, ModeBadge, Pill, Toast, useServerNow } from "@/components/ui";
+import { deviceHeaders } from "@/components/device-key";
 import { MoneyProvider, useMoney } from "@/components/use-money";
 import { corridorIdOf, isCorridorId, money, rateSourceLine, type CorridorId, type RateSource } from "@/lib/corridors";
 import { clock, dateTime, whatsappUrl } from "@/lib/format";
@@ -50,8 +51,12 @@ export default function AskPage() {
 
   useEffect(() => {
     // ?corridor=my-id asks in rupiah from Surabaya; without it, the corridor the app is showing.
-    const wanted = new URLSearchParams(window.location.search).get("corridor");
-    fetch(`/api/request${isCorridorId(wanted) ? `?corridor=${wanted}` : ""}`, { cache: "no-store" })
+    const params = new URLSearchParams(window.location.search);
+    const wanted = params.get("corridor");
+    const query = new URLSearchParams();
+    if (isCorridorId(wanted)) query.set("corridor", wanted);
+    if (params.get("to")) query.set("to", params.get("to")!);
+    fetch(`/api/request${query.size ? `?${query}` : ""}`, { cache: "no-store", headers: deviceHeaders() })
       .then((res) => res.json())
       .then((c) => setConfig({ ...(c as Config), corridor: corridorIdOf((c as Config).corridor) }))
       .catch(() => setConfig({ mode: "sim", corridor: corridorIdOf(wanted), eurNgn: money(wanted).localPerEur }));
@@ -171,10 +176,11 @@ function AskForm({
     try {
       // ?ttl=60 on the page URL makes a short-lived request, to show expiry in a demo.
       const ttl = Number(new URLSearchParams(window.location.search).get("ttl")) || undefined;
+      const to = new URLSearchParams(window.location.search).get("to") || undefined;
       const res = await fetch("/api/request", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ from: who, purpose, note, amountNgn, ttlSec: ttl, corridor: config.corridor }),
+        headers: { "Content-Type": "application/json", ...deviceHeaders() },
+        body: JSON.stringify({ from: who, purpose, note, amountNgn, ttlSec: ttl, corridor: config.corridor, to }),
       });
       const data = (await res.json()) as { ok: boolean; error?: string; view?: RequestView; manageToken?: string };
       if (!data.ok || !data.view || !data.manageToken) {

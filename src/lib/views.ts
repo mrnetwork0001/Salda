@@ -21,7 +21,8 @@ import type {
   SenderView,
   VendorView,
 } from "./types";
-import { currentCorridor } from "./world";
+import { ledger, walletView } from "./wallets";
+import { currentCorridor, currentWallet } from "./world";
 
 /**
  * Node labels follow the corridor: the sender node is Milan or Kuala Lumpur, the
@@ -117,9 +118,12 @@ export async function senderView(withInspector: boolean, deviceHash: string | nu
   let nodeError: string | undefined;
   try {
     const snap = await readBalance({ silent: true });
+    const channelAvailable = unitsToEur(fromHex(snap.available), asset);
+    const own = currentWallet() ? ledger(db) : null;
     balance = {
-      availableEur: round2(unitsToEur(fromHex(snap.available), asset)),
-      lockedEur: round2(unitsToEur(fromHex(snap.locked), asset)),
+      // A guest wallet can spend its own money, as far as the shared channel can carry it.
+      availableEur: round2(own ? Math.min(own.availableEur, channelAvailable) : channelAvailable),
+      lockedEur: round2(own ? own.lockedEur : unitsToEur(fromHex(snap.locked), asset)),
       receiverEur: round2(unitsToEur(fromHex(snap.receiverLocal), asset)),
     };
   } catch (err) {
@@ -133,6 +137,7 @@ export async function senderView(withInspector: boolean, deviceHash: string | nu
     eurNgn: recipientPerEur(),
     rate: currentRateInfo(),
     balance,
+    wallet: walletView(),
     nodeError,
     nodes,
     channels,

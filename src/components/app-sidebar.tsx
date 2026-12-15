@@ -139,7 +139,7 @@ export function AppSidebar<Id extends string>({
         ) : (
           <div className="overflow-hidden rounded-2xl bg-moss-900 p-4 text-white shadow-lift">
             <div className="flex items-center justify-between">
-              <p className="text-xs text-white/60">Available to send</p>
+              <p className="text-xs text-white/60">{state.wallet ? "Your test wallet" : "Available to send"}</p>
               <Wallet className="h-4 w-4 text-moss-200" />
             </div>
             <p className="mt-1 font-display text-2xl font-semibold tabular-nums">

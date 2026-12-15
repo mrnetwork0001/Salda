@@ -116,7 +116,7 @@ export function CirclePanel({
                         {m.name}
                         {you && <span className="ml-1.5 text-xs font-normal text-ink/45">({m.city})</span>}
                       </p>
-                      <p className="text-xs text-ink/50">{you ? "That is you" : m.city}</p>
+                      <p className="text-xs text-ink/50">{you ? "That is you" : `${m.city} · demo member`}</p>
                     </div>
                   </div>
 
@@ -259,10 +259,10 @@ export function CirclePanel({
         <StoryLinks current="circle" state={state} onNavigate={onNavigate} />
 
         <p className="px-1 text-xs leading-relaxed text-ink/45">
-          Demo note: this build runs one sending node and one receiving node, so you lock in on behalf of the other
-          members here, and every contribution travels from the sending node to the receiving node. For the same reason
-          the pot rotates among your relatives and skips you: a round paid to you would only move your own money. In a
-          real circle each member pays from their own phone, and you take your turn too.
+          Demo note: your relatives here are demo members. You lock in for them, and their share comes from Salda&apos;s
+          demo funds on the same Fiber channel; only your own seat comes out of your wallet. The pot rotates among them
+          and skips you, because a pot paid to you would only move your own money. In a real circle each member pays from
+          their own phone, and you take your turn too.
         </p>
       </aside>
     </div>

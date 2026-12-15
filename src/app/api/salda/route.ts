@@ -18,27 +18,36 @@ import { withAction } from "@/lib/gateway";
 import { checkSendAmount, getMode, worldMoney } from "@/lib/money";
 import { payInstant } from "@/lib/payments";
 import { senderView } from "@/lib/views";
-import { setActiveCorridor } from "@/lib/world";
+import { walletOf } from "@/lib/wallet-auth";
+import { runAsWallet, setActiveCorridor } from "@/lib/world";
 
 export const dynamic = "force-dynamic";
 
-// The demo has no sign-in, so anyone with the app's address acts as the sender
-// (see docs/ARCHITECTURE.md, "Where trust sits"). Protected jobs are bound to
-// the device that created them: only it can set stages aside, cancel them,
-// change the checker or read the builder's and checker's link tokens.
+// The demo has no sign-in. Each browser is a guest wallet of its own (keyed by
+// the hash of its device secret), with its own balance of test money, payments,
+// jobs, circle and requests: every request below runs in that wallet's world.
+// Protected jobs are also bound to the device that created them: only it can
+// set stages aside, cancel them, change the checker or read the builder's and
+// checker's link tokens.
 
 const withInspector = (req: NextRequest) => req.nextUrl.searchParams.get("inspector") === "1";
 
 export async function GET(req: NextRequest) {
   ensureEngine();
-  const view = await senderView(withInspector(req), deviceHashOf(req));
-  return NextResponse.json(view);
+  return runAsWallet(walletOf(req), async () => {
+    const view = await senderView(withInspector(req), deviceHashOf(req));
+    return NextResponse.json(view);
+  });
 }
 
 const text = (v: unknown, fallback: string) => (typeof v === "string" && v.trim() ? v.trim() : fallback);
 
 export async function POST(req: NextRequest) {
   ensureEngine();
+  return runAsWallet(walletOf(req), () => handlePost(req));
+}
+
+async function handlePost(req: NextRequest) {
   const device = deviceHashOf(req);
   const owner = (projectId: unknown) => assertJobOwner(String(projectId), device);
   let result: unknown;

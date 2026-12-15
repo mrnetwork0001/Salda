@@ -19,6 +19,7 @@ import {
   worldMoney,
 } from "./money";
 import type { Receipt, ReceiptKind } from "./types";
+import { assertWalletCovers } from "./wallets";
 import { currentCorridor } from "./world";
 
 export function newSecret(): { preimage: string; paymentHash: string } {
@@ -71,7 +72,9 @@ function rememberHash(paymentHash: string): void {
  * Refuse in plain words, before any invoice is made, when the sender's node
  * cannot cover an amount. The node's own wording stays in the Inspector.
  */
-export async function assertAvailable(amountEur: number): Promise<void> {
+export async function assertAvailable(amountEur: number, opts: { chargeWallet?: boolean } = {}): Promise<void> {
+  // The guest wallet first: its refusal names the visitor's own balance.
+  if (opts.chargeWallet !== false) assertWalletCovers(amountEur);
   let availableEur: number;
   try {
     const snap = await readBalance({ silent: true });
@@ -121,6 +124,7 @@ interface ReceiptInput {
   dripId?: string;
   projectId?: string;
   circleId?: string;
+  fromYou?: boolean;
 }
 
 export function addReceipt(input: ReceiptInput): Receipt {
@@ -211,7 +215,8 @@ export async function lockHold(
   amountEur: number,
   description: string,
   windowSec: number,
-  senderPaymentHash?: string
+  senderPaymentHash?: string,
+  opts: { chargeWallet?: boolean } = {}
 ): Promise<Hold> {
   const db = getDb();
   let paymentHash: string;
@@ -224,7 +229,7 @@ export async function lockHold(
   } else {
     ({ preimage, paymentHash } = newSecret());
   }
-  await assertAvailable(amountEur);
+  await assertAvailable(amountEur, opts);
   const sixteenHours = 16 * 3600;
   const fourteenDays = 14 * 24 * 3600;
 

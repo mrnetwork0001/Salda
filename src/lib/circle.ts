@@ -48,10 +48,14 @@ export async function lockContribution(memberId: string): Promise<void> {
 
   await withAction(`Circle · ${memberName(circle, memberId)} locks ${worldMoney().s(circle.contributionEur)}`, async () => {
     const remaining = Math.max(60, Math.ceil((Date.parse(circle.deadlineAt!) - Date.now()) / 1000));
+    // Only the sender's own seat comes out of their wallet. The other seats are
+    // demo members, paid from Salda's demo funds on the same channel.
     const hold = await lockHold(
       circle.contributionEur,
       `Salda circle: ${circle.name} round ${circle.round}`,
-      remaining
+      remaining,
+      undefined,
+      { chargeWallet: memberId === YOU_ID }
     );
     circle.locks.push({ memberId, paymentHash: hold.paymentHash, status: "LOCKED" });
   });
@@ -85,6 +89,7 @@ export async function payOutIfComplete(): Promise<void> {
         latencyMs: released.latencyMs,
         startedAt,
         circleId: circle.id,
+        fromYou: lock.memberId === YOU_ID,
       });
       lock.status = "RELEASED";
       lock.receiptId = receipt.id;

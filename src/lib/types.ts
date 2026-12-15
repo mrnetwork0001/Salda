@@ -71,6 +71,8 @@ export interface Receipt {
   requestId?: string;
   /** Set when a trusted checker, not the sender, approved this protected stage. */
   approvedBy?: string;
+  /** Circle contributions: true when it was the sender's own seat (charged to their wallet). */
+  fromYou?: boolean;
 }
 
 // ---------- Payment requests ("Mum asks, you pay") ----------
@@ -356,6 +358,8 @@ export interface SenderView {
   /** Where eurNgn came from: a live rate or a fixed fallback. */
   rate?: RateInfo;
   balance: { availableEur: number; lockedEur: number; receiverEur: number } | null;
+  /** The visitor's guest wallet: its allowance of test money and the id for family "ask" links. Null when shared. */
+  wallet?: { publicId: string; allowanceEur: number; spentEur: number; lockedEur: number } | null;
   nodeError?: string;
   nodes: NodeView[];
   channels: ChannelView[];

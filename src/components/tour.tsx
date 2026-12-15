@@ -187,7 +187,7 @@ function buildSteps(state: SenderView): Step[] {
           link on WhatsApp. You pay it in one tap.
         </>
       ),
-      action: { label: `Open ${mum}'s page`, href: `/ask?corridor=${c.id}` },
+      action: { label: `Open ${mum}'s page`, href: `/ask?corridor=${c.id}${state.wallet ? `&to=${state.wallet.publicId}` : ""}` },
     },
     {
       id: "circle",
