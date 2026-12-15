@@ -5,7 +5,7 @@ import { use, useEffect, useRef, useState } from "react";
 import { Camera, Check, Clock, Lock, ShieldCheck } from "lucide-react";
 import { Button, Countdown, cx, Logo, ModeBadge, Pill, Toast, useServerNow } from "@/components/ui";
 import { MoneyProvider, useMoney } from "@/components/use-money";
-import { moneyOf } from "@/lib/corridors";
+import { moneyOf, rateSourceLine } from "@/lib/corridors";
 import type { Milestone, VendorView } from "@/lib/types";
 import { EarlyClaim } from "./early-claim";
 
@@ -175,7 +175,7 @@ function VendorScreen({
           <p className="flex gap-2 rounded-xl bg-sand-100 p-4 text-xs leading-relaxed text-ink/60">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-moss-600" />
             <span>
-              Amounts in {mo.local.name} use an indicative rate of {mo.rate}.{" "}
+              Amounts in {mo.local.name} use {view.rate?.live ? "the live rate" : "an indicative rate"} of {mo.rate} ({rateSourceLine(view.rate)}).{" "}
               {view.mode === "sim"
                 ? "This is a demonstration running on simulated payments: no real money is involved."
                 : "This demo runs on a test network; cash-out to a bank account is not connected yet."}

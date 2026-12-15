@@ -458,11 +458,11 @@ function Honest() {
     "All-or-nothing savings circle rounds",
     "Receipts anyone can verify in their own browser",
     "The Inspector: every network call the app makes, unedited",
+    "Live exchange rates, with the source and time on every screen",
   ];
   const notYet = [
     "Cash-out to a naira bank account or mobile wallet",
     "Delivery to real billers (electricity, airtime)",
-    "A live exchange rate: the euro-to-naira rate shown is indicative",
     "Accounts, identity checks and spending limits",
     "Independent release: today Salda's server holds the key that releases a protected payment",
   ];

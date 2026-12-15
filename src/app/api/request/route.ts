@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isCorridorId, type CorridorId } from "@/lib/corridors";
 import { saveDb, withLock } from "@/lib/db";
 import { ensureEngine } from "@/lib/engine";
-import { getMode, recipientPerEur } from "@/lib/money";
+import { currentRateInfo, getMode, recipientPerEur } from "@/lib/money";
 import { createRequest, requestView } from "@/lib/requests";
 import { activeCorridor, runInWorld } from "@/lib/world";
 
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
   ensureEngine();
   const corridor = corridorFrom(req.nextUrl.searchParams.get("corridor"));
   return runInWorld(corridor, () =>
-    NextResponse.json({ mode: getMode(), corridor, eurNgn: recipientPerEur(), now: Date.now() })
+    NextResponse.json({ mode: getMode(), corridor, eurNgn: recipientPerEur(), rate: currentRateInfo(), now: Date.now() })
   );
 }
 

@@ -11,7 +11,7 @@ import { getDb, newId, saveDb } from "./db";
 import type { NewInvoiceResult, PaymentResult } from "./fiber-rpc";
 import { pollUntil, rpc, withAction } from "./gateway";
 import { round6 } from "./corridors";
-import { eurToUnits, fromHex, getAsset, getCurrency, getMode, recipientPerEur, toHex, worldMoney } from "./money";
+import { currentRateInfo, eurToUnits, fromHex, getAsset, getCurrency, getMode, recipientPerEur, toHex, worldMoney } from "./money";
 import { addReceipt, assertAvailable, newSecret, paymentFailure } from "./payments";
 import type { PaymentRequest, PublicPaymentRequest, RequestView } from "./types";
 import { currentCorridor } from "./world";
@@ -49,6 +49,7 @@ export function requestView(id: string): RequestView | null {
     mode: getMode(),
     corridor: r.corridor ?? currentCorridor(),
     eurNgn: recipientPerEur(),
+    rate: currentRateInfo(),
     request: publicRequest(r),
     receipt,
     now: Date.now(),

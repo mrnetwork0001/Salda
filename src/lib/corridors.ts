@@ -331,6 +331,27 @@ export function money(corridorId: unknown, localPerEur?: number): Money {
   };
 }
 
+/** Where a view's exchange rate came from, as the views carry it. */
+export interface RateSource {
+  live: boolean;
+  asOf: string;
+  provider?: string;
+}
+
+/** "live rate" or "indicative", for short labels next to a rate. */
+export function rateWord(rate?: RateSource | null): string {
+  return rate?.live ? "live rate" : "indicative";
+}
+
+/** One line on where the rate came from: "Live rate from ExchangeRate-API, updated 15 Dec, 00:02 UTC". */
+export function rateSourceLine(rate?: RateSource | null): string {
+  if (!rate?.live) return "Indicative rate, not a live quote";
+  const when = rate.asOf
+    ? new Date(rate.asOf).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC"
+    : "";
+  return `Live rate from ${rate.provider ?? "the market"}${when ? `, updated ${when}` : ""}`;
+}
+
 /** The money helper for any view that carries a corridor and an indicative rate. */
 export function moneyOf(view: { corridor?: CorridorId; eurNgn?: number } | null | undefined): Money {
   return money(view?.corridor, view?.eurNgn);

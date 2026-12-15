@@ -78,7 +78,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
             </span>
             <p className="mt-3 text-sm text-white/70">{KIND_LABEL[receipt.kind]} · paid</p>
             <p className="mt-1 font-display text-4xl font-semibold tabular-nums">{m.s(receipt.amountEur)}</p>
-            <p className="mt-1 text-sm text-white/70">{m.l(receipt.amountNgn)} at the indicative rate</p>
+            <p className="mt-1 text-sm text-white/70">{m.l(receipt.amountNgn)} at the rate when it was paid</p>
           </div>
 
           <dl className="divide-y divide-sand-200 px-6 text-sm">

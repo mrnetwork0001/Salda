@@ -1,24 +1,34 @@
 // Server-side money helpers: asset configuration and unit conversion.
 import { formatCurrency, getCorridor, money, round6, type Money } from "./corridors";
-import type { AssetInfo, Mode, Script } from "./types";
+import { getFx, rateInfo } from "./fx";
+import type { AssetInfo, Mode, RateInfo, Script } from "./types";
 import { currentCorridor } from "./world";
 
 export function getMode(): Mode {
   return process.env.SALDA_FIBER_MODE === "live" ? "live" : "sim";
 }
 
-export function getEurNgn(): number {
-  return Number(process.env.SALDA_EUR_NGN) || 1710;
-}
-
 /**
- * Indicative recipient-currency units per internal euro in the current world:
- * naira for Europe → Nigeria (SALDA_EUR_NGN may override it), rupiah for
- * Malaysia → Indonesia. Views carry it as `eurNgn` for backward compatibility.
+ * Recipient-currency units per internal euro in the current world, from the
+ * live rate source: naira per euro for Europe → Nigeria, and for Malaysia →
+ * Indonesia rupiah per ringgit (live) times the app's fixed ringgit per internal
+ * euro. SALDA_EUR_NGN, if set, pins the naira rate (for a reproducible demo).
+ * Views carry it as `eurNgn` for backward compatibility.
  */
 export function recipientPerEur(): number {
   const c = getCorridor(currentCorridor());
-  return c.id === "eu-ng" ? getEurNgn() : c.recipient.perEur;
+  const { rates } = getFx();
+  if (c.id === "eu-ng") return Number(process.env.SALDA_EUR_NGN) || rates.NGN;
+  return c.sender.perEur * (rates.IDR / rates.MYR);
+}
+
+/** Where recipientPerEur() came from, for the views. */
+export function currentRateInfo(): RateInfo {
+  const info = rateInfo();
+  if (getCorridor(currentCorridor()).id === "eu-ng" && Number(process.env.SALDA_EUR_NGN)) {
+    return { ...info, live: false, asOf: "" };
+  }
+  return info;
 }
 
 /** Money formatting and conversion for the current world. */

@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Check, Clock, Hourglass, Lock, MessageCircleHeart, Receipt as ReceiptIcon, Undo2, Zap } from "lucide-react";
 import { purposePhrase, REQUEST_STATUS, requestIcon } from "@/components/story";
 import { Avatar, Button, buttonClass, Countdown, cx, Logo, ModeBadge, Pill, Toast, useServerNow } from "@/components/ui";
-import { moneyOf } from "@/lib/corridors";
+import { moneyOf, rateWord } from "@/lib/corridors";
 import { dateTime, shortHash } from "@/lib/format";
 import type { RequestView } from "@/lib/types";
 
@@ -152,7 +152,7 @@ function RequestScreen({
           <p className="mt-1 font-display text-5xl font-semibold tabular-nums tracking-tight sm:text-6xl">{mo.l(r.amountNgn)}</p>
           <p className="mt-2 text-sm text-white/65">
             about <strong className="font-semibold text-white">{mo.s(r.amountEur)}</strong>
-            <span className="text-white/40"> · {mo.rate}, indicative</span>
+            <span className="text-white/40"> · {mo.rate}, {rateWord(view.rate)}</span>
           </p>
 
           {r.note && (

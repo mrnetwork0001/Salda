@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Clock3, Gauge, Lock, Receipt as ReceiptIcon, Send, ShieldCheck, Sparkles, Users, Zap } from "lucide-react";
-import { moneyOf } from "@/lib/corridors";
+import { moneyOf, rateSourceLine, rateWord } from "@/lib/corridors";
 import { dateTime } from "@/lib/format";
 import type { SenderView } from "@/lib/types";
 import { GOALS, goalBlurb, goalOf, goalTotals, nextSteps, type GoalId, type TabId } from "./story";
@@ -140,7 +140,7 @@ export function WalletHero({ state, onNavigate }: { state: SenderView; onNavigat
             {state.balance ? `about ${local(state.balance.availableEur * state.eurNgn)} at home` : "Balance unavailable"}
             <span className="text-white/35">
               {" "}
-              · <span className="whitespace-nowrap">{rate}, indicative</span>
+              · <span className="whitespace-nowrap" title={rateSourceLine(state.rate)}>{rate}, {rateWord(state.rate)}</span>
             </span>
           </p>
           {state.balance && state.balance.lockedEur > 0 && (

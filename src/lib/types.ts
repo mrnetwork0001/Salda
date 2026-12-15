@@ -32,6 +32,16 @@ export interface AssetInfo {
 
 export type ReceiptKind = "direct" | "drip" | "milestone" | "circle";
 
+/** Where the exchange rate in a view came from. */
+export interface RateInfo {
+  /** True when the rate came from the live source, false for a fixed fallback. */
+  live: boolean;
+  /** When the provider last updated the rate (ISO), empty for the fallback. */
+  asOf: string;
+  provider: string;
+  providerUrl: string;
+}
+
 export interface Receipt {
   id: string;
   kind: ReceiptKind;
@@ -104,6 +114,8 @@ export interface RequestView {
   corridor: CorridorId;
   /** Recipient-currency units per internal euro (naira or rupiah), indicative. */
   eurNgn: number;
+  /** Where eurNgn came from: a live rate or a fixed fallback. */
+  rate?: RateInfo;
   request: PublicPaymentRequest;
   receipt: Receipt | null;
   now: number;
@@ -232,7 +244,7 @@ export interface Drip {
   recipient: string;
   amountEur: number;
   days: number;
-  /** Real milliseconds that stand in for one day in the accelerated demo. */
+  /** Milliseconds between payments: 86,400,000 for a real day, a few seconds in the fast demo. */
   intervalMs: number;
   status: "ACTIVE" | "DONE" | "STOPPED" | "FAILED";
   ticks: DripTick[];
@@ -341,6 +353,8 @@ export interface SenderView {
   asset: AssetInfo;
   /** Recipient-currency units per internal euro (naira or rupiah), indicative. */
   eurNgn: number;
+  /** Where eurNgn came from: a live rate or a fixed fallback. */
+  rate?: RateInfo;
   balance: { availableEur: number; lockedEur: number; receiverEur: number } | null;
   nodeError?: string;
   nodes: NodeView[];
@@ -359,6 +373,8 @@ export interface VendorView {
   mode: Mode;
   corridor: CorridorId;
   eurNgn: number;
+  /** Where eurNgn came from: a live rate or a fixed fallback. */
+  rate?: RateInfo;
   project: Omit<Project, "vendorToken" | "checker" | "ownerHash"> & { checker?: PublicChecker };
   receipts: Receipt[];
   now: number;
@@ -387,6 +403,8 @@ export interface CheckerView {
   mode: Mode;
   corridor: CorridorId;
   eurNgn: number;
+  /** Where eurNgn came from: a live rate or a fixed fallback. */
+  rate?: RateInfo;
   checker: PublicChecker;
   project: { title: string; vendor: string; windowSec: number; milestones: CheckerStage[] };
   now: number;

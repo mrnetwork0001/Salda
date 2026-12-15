@@ -8,7 +8,7 @@ import { channelStateName, fundingTxHash } from "./fiber-rpc";
 import type { NodeInfoResult } from "./fiber-rpc";
 import { assetChannels, hasHub, readBalance, rpc } from "./gateway";
 import { getCorridor } from "./corridors";
-import { fromHex, getAsset, getMode, recipientPerEur, round2, unitsToEur } from "./money";
+import { currentRateInfo, fromHex, getAsset, getMode, recipientPerEur, round2, unitsToEur } from "./money";
 import { requestsForSender } from "./requests";
 import type {
   ChannelView,
@@ -131,6 +131,7 @@ export async function senderView(withInspector: boolean, deviceHash: string | nu
     corridor: currentCorridor(),
     asset,
     eurNgn: recipientPerEur(),
+    rate: currentRateInfo(),
     balance,
     nodeError,
     nodes,
@@ -155,6 +156,7 @@ export function vendorView(token: string): VendorView | null {
     mode: getMode(),
     corridor: project.corridor ?? currentCorridor(),
     eurNgn: recipientPerEur(),
+    rate: currentRateInfo(),
     project: { ...visible, checker: checker ? { name: checker.name, relationship: checker.relationship, addedAt: checker.addedAt } : undefined },
     receipts: db.receipts.filter((r) => r.projectId === project.id),
     now: Date.now(),
@@ -175,6 +177,7 @@ export function checkerView(token: string): CheckerView | null {
     mode: getMode(),
     corridor: project.corridor ?? currentCorridor(),
     eurNgn: recipientPerEur(),
+    rate: currentRateInfo(),
     checker: { name, relationship, addedAt },
     project: {
       title: project.title,

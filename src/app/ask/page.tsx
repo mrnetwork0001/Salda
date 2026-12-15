@@ -6,11 +6,11 @@ import { Check, CheckCheck, Copy, Hourglass, MessageCircle, MessageCircleHeart, 
 import { purposePhrase, REQUEST_PURPOSES, REQUEST_STATUS, requestIcon, requestShareText } from "@/components/story";
 import { Avatar, Button, buttonClass, Countdown, cx, inputClass, Logo, ModeBadge, Pill, Toast, useServerNow } from "@/components/ui";
 import { MoneyProvider, useMoney } from "@/components/use-money";
-import { corridorIdOf, isCorridorId, money, type CorridorId } from "@/lib/corridors";
+import { corridorIdOf, isCorridorId, money, rateSourceLine, type CorridorId, type RateSource } from "@/lib/corridors";
 import { clock, dateTime, whatsappUrl } from "@/lib/format";
 import type { Mode, PublicPaymentRequest, RequestView } from "@/lib/types";
 
-type Config = { mode: Mode; corridor: CorridorId; eurNgn: number };
+type Config = { mode: Mode; corridor: CorridorId; eurNgn: number; rate?: RateSource };
 const STORE_KEY = "salda.asks";
 
 interface Saved {
@@ -121,7 +121,7 @@ export default function AskPage() {
 
           {config && (
             <p className="mx-auto mt-8 max-w-xl text-center text-xs leading-relaxed text-ink/45">
-              {mo.local.name.charAt(0).toUpperCase() + mo.local.name.slice(1)} amounts use an indicative rate of {mo.rate}.{" "}
+              {mo.local.name.charAt(0).toUpperCase() + mo.local.name.slice(1)} amounts use {config.rate?.live ? "the live rate" : "an indicative rate"} of {mo.rate} ({rateSourceLine(config.rate)}).{" "}
               {config.mode === "sim"
                 ? "This is a demonstration on simulated payments: no real money moves."
                 : "This demo runs on a test network; cash-out to a bank account is not connected yet."}

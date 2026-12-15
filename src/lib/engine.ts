@@ -8,6 +8,7 @@
 import { sweepCircle } from "./circle";
 import { withLock, worldsInUse } from "./db";
 import { advanceDrips } from "./drip";
+import { refreshFx } from "./fx";
 import { sweepExpiredMilestones } from "./escrow";
 import { sweepExpiredRequests } from "./requests";
 import { activeCorridor, runInWorld } from "./world";
@@ -21,6 +22,8 @@ const g = globalThis as unknown as Globals;
 export async function tick(): Promise<void> {
   if (g.__saldaTicking) return;
   g.__saldaTicking = true;
+  // Exchange rates refresh in the background; this returns at once when they are fresh.
+  void refreshFx();
   try {
     // Every corridor's world keeps running while the app shows another one:
     // its stages still refund themselves and its requests still expire.

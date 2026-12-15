@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { hashOfPreimage, isReleaseKey, releaseKeyFromFragment } from "@/components/release-keys";
 import { Avatar, Button, buttonClass, Countdown, cx, Logo, ModeBadge, Pill, Toast, useServerNow } from "@/components/ui";
-import { money, moneyOf } from "@/lib/corridors";
+import { money, moneyOf, rateWord } from "@/lib/corridors";
 import { clock, shortHash } from "@/lib/format";
 import type { CheckerStage, CheckerView } from "@/lib/types";
 
@@ -290,7 +290,7 @@ function CheckerScreen({
               </p>
               <p className="mt-1 text-sm text-white/60">
                 {mo.s(stage.amountEur)}
-                <span className="text-white/40"> · {mo.rate}, indicative</span>
+                <span className="text-white/40"> · {mo.rate}, {rateWord(view.rate)}</span>
               </p>
             </div>
             {open && stage.expiresAt && (

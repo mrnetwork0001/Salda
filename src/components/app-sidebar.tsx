@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
 import { ChevronLeft, Terminal, Wallet } from "lucide-react";
-import { moneyOf } from "@/lib/corridors";
+import { moneyOf, rateSourceLine, rateWord } from "@/lib/corridors";
 import type { SenderView } from "@/lib/types";
 import { cx } from "./ui";
 
@@ -150,7 +150,7 @@ export function AppSidebar<Id extends string>({
             ) : (
               <p className="mt-1 text-xs text-white/60">Nothing set aside</p>
             )}
-            <div className="mt-3 border-t border-white/10 pt-3" title={`${corridor.label}. ${corridor.rateNote}.`}>
+            <div className="mt-3 border-t border-white/10 pt-3" title={`${corridor.label}. ${rateSourceLine(state.rate)}.`}>
               <p className="flex items-center gap-1.5 truncate text-xs font-medium text-white/80">
                 <span aria-hidden className="tracking-[-0.12em]">
                   {corridor.sender.flag}
@@ -158,7 +158,7 @@ export function AppSidebar<Id extends string>({
                 </span>
                 {corridor.sender.city} to {corridor.recipient.city}
               </p>
-              <p className="mt-0.5 truncate text-[11px] text-white/45">{rate}, indicative</p>
+              <p className="mt-0.5 truncate text-[11px] text-white/45">{rate}, {rateWord(state.rate)}</p>
             </div>
           </div>
         )}
