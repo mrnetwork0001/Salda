@@ -112,7 +112,7 @@ function Hero() {
           </h1>
 
           <p className="hero-in mt-6 max-w-xl text-lg leading-relaxed text-ink/70" style={{ ["--d" as string]: "520ms" }}>
-            Salda sends euros to family in Nigeria in about a second. And when you are paying a builder, a landlord or a
+            Salda is built to get euros to family in Nigeria in about a second. And when you are paying a builder, a landlord or a
             supplier back home, it holds the money until you have seen the work.
           </p>
 
@@ -265,7 +265,7 @@ function Products() {
       icon: Lightbulb,
       title: "Send and pay bills",
       body: "Top up the electricity meter, buy data, or send €5 to your mum. Small amounts make sense because the fee is a fraction of a cent, not a flat charge.",
-      points: ["From €0.50", "Arrives in about a second", "A receipt for every payment"],
+      points: ["From €0.50", "Built to arrive in about a second", "A receipt for every payment"],
     },
     {
       icon: Lock,
@@ -277,7 +277,7 @@ function Products() {
     {
       icon: Users,
       title: "Savings circles",
-      body: "Run your Ajo or Esusu across two continents. Each round is all or nothing: the pot is paid only when every member is in.",
+      body: "Run your Ajo or Esusu across two continents, or your Arisan from Kuala Lumpur to Surabaya. Each round is all or nothing: the pot is paid only when every member is in.",
       points: ["No one pays for a no-show", "Rotating recipient", "Everyone refunded if a round fails"],
     },
   ];
