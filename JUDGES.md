@@ -39,6 +39,10 @@ Start at **`/app?tour=1`**, or press **Take the 90-second tour** in the app. The
 
 7. **Switch to Indonesia (15 s).** Use the corridor switch in the header (EUR–NGN / MYR–IDR), or open `/app?corridor=my-id`. Amounts become RM and Rp, Mum becomes Ibu, the builder Pak Budi, the checker Siti in Surabaya, and the circle is the **Arisan**: it pays out only when every member has locked in their share. Switch back with the same control.
 
+8. **Keep the keys yourself (optional, about 1 minute; live mode only).** Open **Your own wallet** in the sidebar. Press **Make my wallet**, **Send me test CKB**, then **Open my channel**. Your browser makes a CKB key, funds its own Fiber channel to Salda's LSP node, and signs every channel update itself.
+   - Then in **Send money**, choose **Pay from: Your own wallet** and send €1. It arrives in about 4 seconds. In **Protected payments**, **Set aside from your own wallet** locks a stage from your channel; cancelling sends it back there.
+   - *Inspector:* these calls appear on the **Salda LSP** node, marked "from your own wallet, signed in your browser". Details: [docs/FIBER_LSP.md](docs/FIBER_LSP.md).
+
 ## What to look for in the Inspector
 
 - Every Fiber call the app made, grouped by the action that made it, with the exact JSON-RPC request and response and how long it took.
@@ -65,7 +69,7 @@ Start at **`/app?tour=1`**, or press **Take the 90-second tour** in the app. The
 - **The checker link is the key.** Anyone holding the full link can approve that one stage. **Send the link** uses the phone's own share menu (or copies the message), so the key goes straight to WhatsApp on the device and not through a web address. The checker page removes the key from its address bar once read.
 - **Keys live in one browser.** Clear its storage or change device and the stage can only be cancelled, unless you paste the key back (copy it first from the "Release key" panel).
 - **The circle, instant payments, daily support and payment requests still use secrets made by Salda's server.** For the circle, Salda decides when to release the pot.
-- **Salda runs both nodes in this build.** So the sender's channel balance sits on a node Salda controls. The release key protects money that is set aside, not the whole balance.
+- **A guest wallet sits on Salda's sender node.** For guests, the channel balance is on a node Salda controls, and the release key protects only money that is set aside. **With Your own wallet, it does not:** the channel is signed only by your browser, through Salda's Fiber LSP (fnn v0.11 release candidate, testnet). The circle, requests and the daily stream still use the guest path.
 - **Salda serves the page that makes the key.** A dishonest operator could change that code; a production version would keep the key logic in an installed app or wallet.
 - **No sign-in.** The demo is open so you can use it from a link. Anyone who reaches the app acts as the sender for sends, the circle and requests. A protected job is bound to the device that created it: only that browser can set its stages aside, cancel them, change the checker or see the builder's and checker's links. A stage already set aside can only be paid with its key. Request links can be paid by whoever holds them, up to €500 a day in total.
 

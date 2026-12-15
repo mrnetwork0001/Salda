@@ -1,43 +1,117 @@
-# Fiber LSP: the path to a non-custodial Salda
+# Fiber LSP: "Your own wallet"
 
-Status: researched, not built. Salda's demo stays on its four fnn v0.10.1 testnet nodes until the hackathon deadline.
+Status: **built and run on CKB testnet (16 Dec 2026).** A sender can keep their money in their own Fiber channel. The channel keys are made and kept in their browser, and the channel can be used for instant sends and protected stages. Guest wallets (Salda's sender node) stay the default for first-time visitors.
 
 ## The gap it closes
 
-Today Salda's server runs every Fiber node, so a sender's balance that is not set aside sits on a node Salda controls. Money that is set aside is already protected: the release key is made in the sender's browser and Salda only sees its hash.
+Without it, Salda's server runs every Fiber node, so a sender's balance that is not set aside sits on a node Salda controls. With it, only the sender's browser signs their channel. Salda's LSP prepares every channel update, and the browser checks it before signing. Salda cannot move the sender's money on its own.
 
-Fiber LSP (Hosted LSP, from fnn v0.11.0) lets one always-online server run a public trampoline node plus a private "user node" (tenant) for each customer, while each customer's channel signing keys stay in their own wallet. The LSP prepares what needs signing; the wallet's SDK checks it and signs. The LSP cannot sign a channel update for the user, and if an invoice is created from a hash only, it cannot settle it either.
+Fiber LSP (Hosted LSP, fnn v0.11) runs one public node plus a private "user node" (tenant) for each customer. [fiber-lsp-sdk](https://github.com/joii2020/fiber-lsp-sdk-ts) 0.1.1 does the wallet side in the browser. It is written in TypeScript, with a Rust signer compiled to WebAssembly.
 
-For a browser app like Salda, [fiber-lsp-sdk](https://github.com/joii2020/fiber-lsp-sdk-ts) (TypeScript, Rust signer compiled to WebAssembly) does the wallet side.
+## What runs
 
-## How Salda would map onto it
+```
+browser (keys, SDK) ──HTTPS──▶ Salda /api/lsp/rpc ──▶ salda-lsp (fnn v0.11.0-rc1)
+                                                        │ public channel, 3,000 CKB
+                                                        ▼
+                                                   hub (fnn v0.10.1) ──▶ Lagos / Chinedu
+```
 
-| Salda today | With Fiber LSP |
+- **salda-lsp** (fnn v0.11.0-rc1) runs the LSP service with Biscuit-token auth.
+  - It accepts tenant channels of at least 100 CKB and adds 200 CKB of its own to each, so the sender can be paid back (refunds).
+  - It has one public 3,000 CKB channel to Salda's hub.
+- **Mixed versions work in this direction.** A tenant pays ordinary invoices from the v0.10.1 Lagos and Chinedu nodes, routed through the LSP and the hub. Receiving into a tenant (a hosted invoice) would need v0.11 payers; Salda does not use it.
+- **The node's RPC is never public.** The browser talks only to Salda's relay, and the operator token stays on the server.
+
+## The flow in the app
+
+**Your own wallet** tab (sidebar, "Your keys"):
+
+1. **Make my wallet.** The browser makes a CKB key and stores it. The key never leaves the browser.
+2. **Send me test CKB.** Salda's gas station sends 1,000 testnet CKB, once per wallet and once per address, under a daily cap. The testnet faucet link is next to it.
+3. **Open my channel.**
+   - The browser signs a registration proof. Salda's backend registers the tenant with the operator token (at most 3 per wallet).
+   - The SDK then opens a channel funded from the browser's own CKB. The browser checks and signs the funding transaction.
+   - About 70 CKB stays outside the channel for fees and watchtower claims.
+
+After that, **Send money** and **Protected payments** offer a **Pay from: Your own wallet** choice.
+
+- **Instant send:**
+  1. The server creates the invoice on the recipient node.
+  2. The browser checks the amount and pays from its channel, with a fee cap (1%, at least 0.1 CKB).
+  3. The server waits for the invoice to be Paid, then writes the receipt and queues the delivery (airtime, electricity or bank).
+- **Protected stage:**
+  1. The browser makes the release key, as before.
+  2. The server creates a hold invoice from the hash only, and the browser pays it from its channel.
+  3. **Approve and pay** settles it with the key. **Cancel**, or the deadline, cancels the hold, and the money returns to the browser's channel.
+- Own-wallet payments do not count against the guest allowance. The receipt and the Inspector mark them "from your own wallet, signed in your browser".
+
+Measured on testnet:
+
+| Action | Time |
 |---|---|
-| Salda hub node (routing) | The LSP's public trampoline node |
-| Milan node holds every sender's money | Each sender is a tenant with a private channel to the hub, signed from their browser |
-| Guest wallet, a test allowance on Salda's node | The sender funds their own channel from their own CKB wallet (JoyID, through CCC) |
-| Release key made in the browser; hold invoice created from its hash | Unchanged. LSP invoices are also created from `payment_hash` only, and the wallet keeps the preimage |
-| Background engine settles and refunds | The wallet resumes pending signing requests when it comes back online; the LSP holds incoming payments for up to 24 hours by default |
+| €1 send arrives | 3.2–4.2 s |
+| Stage set aside | about 3 s |
+| Release or refund | about 1 s |
 
-## What it would take
+Before any caching, a send took about 22 s, because the SDK checks the CKB chain before each step. The browser now caches committed transactions, and live cells for 10 s.
 
-- **Upgrade every node together** to fnn v0.11.0 (rc1 or later; testnet and devnet only for now). fnn v0.10.1 cannot decode hosted invoices, so mixed versions break payments.
-- **LSP server setup:** enable the `lsp` service, a Biscuit key pair for RPC tokens, an operator token kept only on Salda's backend, and optionally a WebSocket listener for signing pushes.
-- **A registration endpoint** on Salda's backend: the browser signs a registration proof, the backend submits it with the operator token and returns the tenant token.
-- **A trusted CKB data source** for the SDK (a CKB RPC or light client independent of the LSP).
-- **Channel funding:** at least 200 CKB per user channel plus fees. The hub contributes 100 CKB by default, which leaves it nothing to send to the user, so Salda must fund the hub side generously to deliver incoming payments.
-- **Wallet care:** encrypted browser storage (HTTPS), backups of the root key and signer store, never restoring an old signer snapshot (nonce reuse exposes keys), and some plain CKB left outside channels for watchtower claims.
-- **Signing UX:** automatic approval only for verified commitment updates; explicit confirmation for opening, closing and settlement.
+## Two rc1 issues, corrected in the relay
 
-## Plan
+fnn v0.11.0-rc1 and SDK 0.1.1 can deadlock a tenant after a refund. The relay in `src/lib/gateway.ts` corrects two responses before they reach the SDK.
 
-1. Before 18 Dec 2026: no change to the live demo. Describe this as the roadmap answer to "who holds the money" in the submission.
-2. After the hackathon: run a separate v0.11 LSP node on testnet beside the current nodes, add a "use my own wallet" mode with fiber-lsp-sdk, and keep guest wallets for first-time visitors.
-3. Then move the hub, recipient and builder nodes to v0.11 and retire the custodial sender node.
+1. **A cancelled hold stays "Inflight" for the tenant.**
+   - After the downstream hold is cancelled, the tenant's `get_payment` still says Inflight, while the LSP asks the browser to sign the removal of the in-flight payment (TLC).
+   - The SDK refuses: "TLC removed without a locally authorized resolution".
+   - Correction: if the operator's view of the same payment hash is Failed with no preimage, the relay reports Failed.
+2. **Removed TLCs linger in `list_channels`.**
+   - TLCs with status `RemoveAckConfirmed` stay in `pending_tlcs`.
+   - The SDK then never marks the payment complete, and blocks the next operation.
+   - Correction: the relay drops those entries.
+
+Both corrections only change what the relay reports. The relay never signs, and never changes what the browser signs. They should be removed once a later release candidate fixes the node.
+
+## Code
+
+| File | What it does |
+|---|---|
+| `src/lib/gateway.ts` | The `lsp` node endpoint (operator token read from a file). `relayTenant`: allowlisted tenant methods, sent with the tenant's own Bearer token; logs writes; applies the two corrections above |
+| `src/lib/lsp.ts` | Live configuration for the browser (chain, cell deps, funding limits); tenant registration; the gas station |
+| `src/app/api/lsp/route.ts`, `api/lsp/rpc/route.ts` | Configuration, registration and station endpoint; the tenant relay |
+| `src/lib/own-sends.ts` | Server half of own-wallet sends and holds: invoices, waiting for Paid or Received, release and refund |
+| `src/components/own-wallet.ts` | Browser half: key, cached CKB chain provider, SDK session, signing checks, funding |
+| `src/components/use-own-wallet.tsx`, `own-wallet-panel.tsx` | React state and the "Your own wallet" screen |
+| `scripts/vendor-lsp-sdk.mjs` | Serves the SDK as static ES modules from `/vendor/fiber-lsp-sdk` (runs on `predev` and `prebuild`) |
+| `scripts/fiber/station.mjs` | Gas station balance and manual sends |
+
+## Running it
+
+```env
+FIBER_LSP_RPC_URL=http://127.0.0.1:8267
+FIBER_LSP_TOKEN_FILE=/path/to/lsp/operator-token   # or FIBER_LSP_RPC_TOKEN
+SALDA_STATION_KEY_FILE=/path/to/station/key         # optional gas station
+# SALDA_STATION_DROP_CKB=1000  SALDA_STATION_DAY_CKB=20000
+```
+
+The LSP node needs:
+
+- `lsp` enabled;
+- a Biscuit key pair and an operator token;
+- at least one public channel to the hub with spendable balance;
+- enough CKB to add 200 CKB to each tenant channel.
+
+Without `FIBER_LSP_RPC_URL`, the tab says it is not available and the rest of the app is unchanged.
+
+## Limits
+
+- **Testnet only.** fnn v0.11.0 is a release candidate. The SDK and the node are pinned to rc1.
+- **One browser holds the keys.** There is no backup or export yet, so clearing site data loses the wallet. Never restore an old copy of the signer store: reusing a nonce exposes keys.
+- **Salda serves the page that makes the keys.** A production version would keep the key logic in an installed app or wallet (JoyID through CCC).
+- **The circle, payment requests and the daily stream** still pay from Salda's sender node.
+- **The browser must be online** to sign each update. The LSP holds incoming changes until it comes back.
 
 ## Sources
 
 - joii2020, "Fiber LSP — The last piece of the puzzle for mobile wallets", Nervos Talk, 2 Dec 2026, and the follow-up of 7 Dec 2026 introducing the TypeScript SDK.
 - [fiber-lsp-sdk-ts](https://github.com/joii2020/fiber-lsp-sdk-ts) and its integration guide (`docs/integration.md`); npm `fiber-lsp-sdk` 0.1.1.
-- [Fiber releases](https://github.com/nervosnetwork/fiber/releases): v0.11.0-rc1 (27 Nov 2026), rc2 (2 Dec 2026).
+- [Fiber releases](https://github.com/nervosnetwork/fiber/releases): v0.11.0-rc1 (27 Nov 2026).

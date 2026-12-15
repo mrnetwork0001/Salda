@@ -12,7 +12,7 @@
 ## Repository Map
 - `docs/ARCHITECTURE.md` — System design, payment building blocks, and where trust sits.
 - `docs/FIBER_INTEGRATION.md` — fnn JSON-RPC methods used, live multi-node setup, the simulator.
-- `docs/FIBER_LSP.md` — Fiber LSP (fnn v0.11) and fiber-lsp-sdk: the researched path to sender-held channel keys.
+- `docs/FIBER_LSP.md` — "Your own wallet": Fiber LSP (fnn v0.11) and fiber-lsp-sdk, sender-held channel keys; the two rc1 relay corrections.
 - `docs/SUBMISSION_GTM.md` — CKBoost submission text, market, unit economics, GTM, roadmap.
 - `docs/DEMO_SCRIPT.md` — 2.5-minute video demo script.
 - `src/app/page.tsx` — Marketing landing page with "Launch app".
@@ -20,6 +20,7 @@
 - `src/app/app/page.tsx` — The consumer app: sidebar shell, Home, Send, Protected, Circle, Activity, Inspector, guided tour (`?tour=1`), corridor switch (`?corridor=my-id`).
 - `src/components/story.ts` — The family story: three goals and the cross-feature "what needs you" list.
 - `src/components/release-keys.ts`, `device-key.ts` — Release keys made and kept in the sender's browser; the device secret that owns a job.
+- `src/components/own-wallet.ts`, `use-own-wallet.tsx`, `own-wallet-panel.tsx` — The sender's own CKB key and Fiber channel in the browser (fiber-lsp-sdk, served from `/vendor` by `scripts/vendor-lsp-sdk.mjs`).
 - `src/components/tour.tsx` — Guided judge tour.
 - `src/app/v/[token]/page.tsx` — Vendor's no-login page (see locked funds, upload photo proof, try to take it early).
 - `src/app/c/[token]/page.tsx` — Trusted checker's no-login page; the release key travels in the URL fragment.
@@ -35,6 +36,7 @@
 - `src/lib/requests.ts` — Payment requests (Fiber invoice on the receiving node, paid by the sender).
 - `src/lib/corridors.ts`, `world.ts` — Europe → Nigeria and Malaysia → Indonesia corridors, one demo world (data file) each.
 - `src/lib/device.ts` — Device ownership of protected jobs (stores only a hash of the device secret).
+- `src/lib/lsp.ts`, `own-sends.ts`, `src/app/api/lsp/` — LSP configuration, tenant registration, gas station, the tenant relay endpoint; server half of own-wallet sends and holds.
 - `src/lib/engine.ts` — Background sweeper (auto-refunds, circle payout, stream ticks).
 - `src/lib/db.ts` — JSON-file persistence in `./data` (one file per mode and corridor).
 - `src/lib/views.ts` — Sanitized views; unsettled preimages never leave the server.
@@ -61,7 +63,7 @@ npm run build     # Verify TypeScript + Next.js production build
 Built: all three pillars on one live/sim code path, vendor page, verifiable receipts, Inspector, landing page, JSON persistence.
 
 Remaining, in order:
-1. ~~Run live nodes.~~ Done 15 Dec 2026: two fnn v0.10.1 testnet nodes run from `~/salda-fiber` (outside the repo; `fiber.sh start|stop|status|balance`), smoke test and all app flows pass. Not yet live: hub routing, RUSD channels.
+1. ~~Run live nodes.~~ Done 15 Dec 2026: two fnn v0.10.1 testnet nodes run from `~/salda-fiber` (outside the repo; `fiber.sh start|stop|status|balance`), smoke test and all app flows pass. Since then: a routing hub and the builder's node (fnn v0.10.1), and a Fiber LSP node (fnn v0.11.0-rc1, port 8267) for "Your own wallet", run 16 Dec 2026. Not yet live: RUSD channels.
 2. **Deploy.** Host the app next to the nodes (a VPS, not serverless, so the JSON store and the sweeper timer persist).
 3. **Record the video** following `docs/DEMO_SCRIPT.md`.
 4. **Update the submission text** with live-node status and verified market figures.
