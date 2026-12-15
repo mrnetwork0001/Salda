@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Compass, LayoutDashboard, List, Send, ShieldCheck, Terminal, Users, X } from "lucide-react";
+import { Compass, KeyRound, LayoutDashboard, List, Send, ShieldCheck, Terminal, Users, X } from "lucide-react";
 import { ActivityPanel } from "@/components/activity-panel";
 import { AppSidebar, type NavItem } from "@/components/app-sidebar";
 import { CirclePanel } from "@/components/circle-panel";
 import { CorridorSwitch } from "@/components/corridor-switch";
 import { HomePanel } from "@/components/home-panel";
+import { OwnWalletPanel } from "@/components/own-wallet-panel";
 import { Inspector } from "@/components/inspector";
 import { ProtectedPanel } from "@/components/protected-panel";
 import { SendPanel } from "@/components/send-panel";
@@ -14,10 +15,11 @@ import { Tour } from "@/components/tour";
 import { greeting, type TabId } from "@/components/story";
 import { Avatar, buttonClass, cx, Logo, ModeBadge, Toast } from "@/components/ui";
 import { MoneyProvider } from "@/components/use-money";
+import { OwnWalletProvider } from "@/components/use-own-wallet";
 import { useSalda } from "@/components/use-salda";
 import { getCorridor, isCorridorId, moneyOf, type CorridorId } from "@/lib/corridors";
 
-const TAB_IDS: TabId[] = ["home", "send", "protected", "circle", "activity"];
+const TAB_IDS: TabId[] = ["home", "send", "protected", "circle", "activity", "wallet"];
 
 const titles = (mum: string): Record<TabId, { title: string; sub: string }> => ({
   home: { title: "Home", sub: "Your family at home, in one place" },
@@ -25,6 +27,7 @@ const titles = (mum: string): Record<TabId, { title: string; sub: string }> => (
   protected: { title: "Protected payments", sub: "House project: pay builders only when the work is done" },
   circle: { title: "Family circle", sub: "Save together with relatives, all or nothing" },
   activity: { title: "Activity", sub: "Every payment, with a receipt anyone can check" },
+  wallet: { title: "Your own wallet", sub: "Money in a channel only this browser can sign for" },
 });
 
 const SIDEBAR_KEY = "salda.sidebar";
@@ -148,6 +151,7 @@ export default function Dashboard() {
       ],
     },
     { title: "Records", items: [{ id: "activity", label: "Activity", icon: List, badge: state.receipts.length ? String(state.receipts.length) : undefined }] },
+    { title: "Your keys", items: [{ id: "wallet", label: "Your own wallet", icon: KeyRound }] },
   ];
   const mobileTabs = [
     { id: "home" as const, label: "Home", icon: LayoutDashboard, dot: proofWaiting },
@@ -155,10 +159,12 @@ export default function Dashboard() {
     { id: "protected" as const, label: "Protected", icon: ShieldCheck, dot: openJobs > 0 },
     { id: "circle" as const, label: "Circle", icon: Users, dot: circleOpen },
     { id: "activity" as const, label: "Activity", icon: List, dot: false },
+    { id: "wallet" as const, label: "Wallet", icon: KeyRound, dot: false },
   ];
 
   return (
     <MoneyProvider value={moneyOf(state)}>
+      <OwnWalletProvider>
       <div className="flex min-h-screen">
         <AppSidebar
           groups={groups}
@@ -256,6 +262,7 @@ export default function Dashboard() {
               {tab === "protected" && <ProtectedPanel salda={salda} state={state} onNavigate={setTab} />}
               {tab === "circle" && <CirclePanel salda={salda} state={state} onNavigate={setTab} />}
               {tab === "activity" && <ActivityPanel state={state} onNavigate={setTab} />}
+              {tab === "wallet" && <OwnWalletPanel state={state} onNavigate={setTab} />}
             </div>
           </main>
         </div>
@@ -297,6 +304,7 @@ export default function Dashboard() {
         )}
         {salda.toast && <Toast message={salda.toast.message} tone={salda.toast.tone} />}
       </div>
+      </OwnWalletProvider>
     </MoneyProvider>
   );
 }

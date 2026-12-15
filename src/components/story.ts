@@ -26,7 +26,7 @@ import { getCorridor, money, moneyOf, type CorridorId } from "@/lib/corridors";
 import { duration } from "@/lib/format";
 import type { PaymentRequestStatus, PublicPaymentRequest, ReceiptKind, SenderView } from "@/lib/types";
 
-export type TabId = "home" | "send" | "protected" | "circle" | "activity";
+export type TabId = "home" | "send" | "protected" | "circle" | "activity" | "wallet";
 export type GoalId = "everyday" | "project" | "circle";
 type Icon = ComponentType<{ className?: string }>;
 
