@@ -6,7 +6,32 @@
 // Usage: node scripts/fiber/open-channels.mjs [funding in CKB, default 1000]
 // The nodes must already be running and funded with testnet CKB.
 
+import { createHash } from "node:crypto";
 import { hex, isReady, nodes, rpc, sleep } from "./rpc.mjs";
+
+// A node that listens on 0.0.0.0 announces no address. Nodes on the same machine can
+// still reach each other: the p2p port is the RPC port + 1 (8227/8228, 8247/8248), or
+// set FIBER_<NAME>_P2P_ADDR (e.g. FIBER_LAGOS_P2P_ADDR) to a full multiaddr.
+function localAddress(node) {
+  const override = process.env[`FIBER_${node.name.toUpperCase()}_P2P_ADDR`];
+  if (override) return override;
+  const { hostname, port } = new URL(node.url);
+  return `/ip4/${hostname}/tcp/${Number(port) + 1}/p2p/${peerId(node.pubkey)}`;
+}
+
+// Tentacle peer id: base58(multihash sha2-256 of the compressed secp256k1 pubkey).
+function peerId(pubkeyHex) {
+  const digest = createHash("sha256").update(Buffer.from(pubkeyHex.replace(/^0x/, ""), "hex")).digest();
+  const bytes = Buffer.concat([Buffer.from([0x12, 0x20]), digest]);
+  const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  let n = BigInt("0x" + bytes.toString("hex"));
+  let out = "";
+  while (n > 0n) {
+    out = alphabet[Number(n % 58n)] + out;
+    n /= 58n;
+  }
+  return out;
+}
 
 const fundingCkb = Number(process.argv[2] || 1000);
 const list = nodes();
@@ -20,8 +45,7 @@ for (const node of list) {
 for (let i = 0; i < list.length - 1; i++) {
   const from = list[i];
   const to = list[i + 1];
-  const address = to.info.addresses?.[0];
-  if (!address) throw new Error(`${to.name} reports no listening address to connect to`);
+  const address = to.info.addresses?.[0] ?? localAddress(to);
 
   const existing = (await rpc(from.url, "list_channels", { pubkey: to.pubkey })).channels;
   if (existing.some((c) => isReady(c.state))) {

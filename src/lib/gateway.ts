@@ -21,7 +21,7 @@ function nodeEndpoint(node: NodeKey): { url: string; token?: string } | null {
       };
     case "lagos":
       return {
-        url: process.env.FIBER_RECEIVER_RPC_URL || "http://127.0.0.1:8228",
+        url: process.env.FIBER_RECEIVER_RPC_URL || "http://127.0.0.1:8247",
         token: process.env.FIBER_RECEIVER_RPC_TOKEN,
       };
     case "hub":
