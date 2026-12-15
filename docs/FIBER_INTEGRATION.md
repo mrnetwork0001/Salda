@@ -45,11 +45,13 @@ Every call goes through `gateway.rpc`, so each one appears in the Inspector unde
 
 ### The early-claim attempt
 
-The point of the button is to show the node, not Salda's server, refusing. So the server deliberately sends `settle_invoice` with a key it knows is wrong. The error text was taken from the fnn source (`SettleInvoiceError::HashMismatch` in `invoice/store.rs`, returned by the RPC layer as code `-32000`). It has **not** yet been checked against a running fnn node. The vendor page shows whatever the node actually returns: it uses the key-mismatch wording only when the message contains "hash mismatch", and a neutral "the network would not release this money" otherwise. A random 32-byte guess matching a SHA-256 hash is not a realistic outcome. If a node ever accepted it, Salda would log a critical error and the page would say so.
+The point of the button is to show the node, not Salda's server, refusing. So the server deliberately sends `settle_invoice` with a key it knows is wrong. The error text was taken from the fnn source (`SettleInvoiceError::HashMismatch` in `invoice/store.rs`, returned by the RPC layer as code `-32000`). A running fnn v0.10.1 node returned exactly `Hash mismatch`, and the invoice stayed `Received`. The vendor page shows whatever the node actually returns: it uses the key-mismatch wording only when the message contains "hash mismatch", and a neutral "the network would not release this money" otherwise. A random 32-byte guess matching a SHA-256 hash is not a realistic outcome. If a node ever accepted it, Salda would log a critical error and the page would say so.
 
 ## Running live nodes
 
-> Not yet verified end to end by the authors of this repo. The scripts are written against the RPC reference. Treat the first run as the test.
+> **Verified on 15 Dec 2026** with fnn v0.10.1 on CKB testnet: two nodes (milan, lagos), one direct 2,000 CKB channel (funding transaction [`0x24d6cc68…`](https://testnet.explorer.nervos.org/transaction/0x24d6cc68eb303970b650de56e916165829def19cc15fc2ef8351edc01e8038d5)).
+> `smoke-test.mjs` passed (instant payment ~61 ms, hold released ~55 ms, hold refunded). Through the app: send 25 ms, stage released 22 ms, early claim refused with `Hash mismatch`, cancel refunded, circle round paid out, request paid, daily stream ~24 ms per day. Network fee is 0 on a direct channel.
+> Not yet run live: a hub between the nodes, and UDT (RUSD) channels.
 
 1. **Get `fnn`** from <https://github.com/nervosnetwork/fiber/releases>, along with its `config/testnet/config.yml`.
 2. **Create one directory per node** (`milan`, `lagos`, and optionally `hub`). In each: a copy of `config.yml` with unique ports, and `ckb/key` containing that node's private key. Suggested ports:
@@ -71,7 +73,9 @@ The point of the button is to show the node, not Salda's server, refusing. So th
    node scripts/fiber/open-channels.mjs 1000   # CKB per channel; waits for on-chain confirmation
    node scripts/fiber/smoke-test.mjs           # instant payment, hold+release, hold+refund
    ```
-6. **Switch the app over:** set `SALDA_FIBER_MODE=live` in `.env.local` and restart. The badge turns to `LIVE FIBER`, and the Inspector links each channel's funding transaction on the CKB explorer.
+   The nodes listen on `0.0.0.0`, so they announce no address. `open-channels.mjs` then connects to `/ip4/<rpc host>/tcp/<rpc port + 1>/p2p/<peer id>`, deriving the peer id from the node's pubkey; set `FIBER_LAGOS_P2P_ADDR` (or `FIBER_HUB_P2P_ADDR`) to override it.
+   The accepting node puts in its own `auto_accept_channel_ckb_funding_amount` (100 CKB by default), so **fund it too**, not just the opener.
+6. **Switch the app over:** set `SALDA_FIBER_MODE=live` in `.env.local` and restart. Set `SALDA_UNITS_PER_EUR=1` so a 2,000 CKB channel shows as about €1,900 to spend (the default is 100 CKB = €1). The badge turns to `LIVE FIBER`, and the Inspector links each channel's funding transaction on the CKB explorer.
 
 Notes:
 - Payments flow Milan → Lagos, so Lagos needs inbound capacity. A channel opened by Milan gives exactly that. For refunds nothing moves, so no reverse capacity is needed.

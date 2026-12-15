@@ -6,7 +6,7 @@ A two-minute path through the app, what to look for, and exactly what is real.
 - **Video (2.5 min):** TBD
 - **Mode of the hosted demo:** read the badge in the header. `SIMULATED` means the in-process simulator answers the Fiber RPC calls; `LIVE FIBER` means real `fnn` nodes do.
 
-> **Live Fiber nodes have not yet been run.** Everything below was tested in simulated mode. Live mode makes the same calls over HTTP to real `fnn` nodes and is written against the fnn RPC reference, but it has not been run against real nodes yet. This file will be updated when it has.
+> **Verified on live Fiber testnet nodes (15 Dec 2026).** Two `fnn` v0.10.1 nodes on CKB testnet, joined by a 2,000 CKB channel (funding transaction [`0x24d6cc68…`](https://testnet.explorer.nervos.org/transaction/0x24d6cc68eb303970b650de56e916165829def19cc15fc2ef8351edc01e8038d5)). Through the app's own buttons: an instant send arrived in 25 ms; a protected stage was set aside, the builder's early claim was refused by the node itself (`settle_invoice` → `Hash mismatch`), approval paid it in 22 ms, and a second stage was cancelled and came back; a circle round paid out; Mum's request was paid; the daily stream paid each day in about 24 ms. Not yet run live: a routing hub (three nodes) and stablecoin channels.
 
 ## The story
 
@@ -16,7 +16,7 @@ You live in Milan. Your family is in Lagos. You have three goals: everyday suppo
 
 Start at **`/app?tour=1`**, or press **Take the 90-second tour** in the app. The tour has 11 stops that follow the same story: it switches tabs and spotlights each screen, but it never presses a payment button. You do that, following the steps below. To skip the tour, open `/app?inspector=1` instead. The tour stays in the active corridor; the switch to Indonesia is step 7.
 
-1. **Send (15 s).** Open **Send money**, pick Electricity, send €4. It arrives in milliseconds, with a fee of a fraction of a cent (the simulator's hub charges 0.1%).
+1. **Send (15 s).** Open **Send money**, pick Electricity, send €4. It arrives in milliseconds. In simulated mode the hub charges 0.1%; on the live direct channel there is no routing fee.
    - *Inspector:* open the action. You will see `new_invoice` on the Lagos node, `send_payment` on the Milan node, `get_payment`, and the channel balances before and after. The `new_invoice` preimage is shown as hidden until the payment settles.
 
 2. **Set aside money for the roof (25 s).** Open **Protected payments**, open the roof job, or create it (the form is pre-filled with Chinedu and Amaka; choose the 1-hour window so it does not refund while you look), and press **Set aside €150**. The 2-minute window is there if you want to watch the automatic refund.
@@ -49,8 +49,8 @@ Start at **`/app?tour=1`**, or press **Take the 90-second tour** in the app. The
 
 | | Status |
 |---|---|
-| Fiber calls (`new_invoice`, `send_payment`, `get_payment`, `get_invoice`, `settle_invoice`, `cancel_invoice`, `list_channels`, `node_info`) | Real code path through `gateway.rpc`, used in both modes. **Run only against the simulator so far.** |
-| The simulator | Three nodes (sender, hub, recipient), 0.1% hub fee, hold-invoice states, SHA-256 preimage checks. Its `settle_invoice` errors copy fnn's source; they have not been compared with a running node. |
+| Fiber calls (`new_invoice`, `send_payment`, `get_payment`, `get_invoice`, `settle_invoice`, `cancel_invoice`, `list_channels`, `node_info`) | Real code path through `gateway.rpc`, used in both modes. **Run against live `fnn` v0.10.1 testnet nodes** over a direct channel. |
+| The simulator | Three nodes (sender, hub, recipient), 0.1% hub fee, hold-invoice states, SHA-256 preimage checks. Its `settle_invoice` error (`Hash mismatch`) matches what a running fnn node returned. |
 | Release key on the sender's device | Real: generated with Web Crypto in your browser, only its hash sent to the server. |
 | Receipts | Real SHA-256 verification in your browser. In simulated mode the receipt says so. |
 | Exchange rates | Indicative, fixed in code. EUR → NGN 1,710; EUR → MYR 4.80; MYR → IDR 4,350. Not live quotes. |

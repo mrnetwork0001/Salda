@@ -19,7 +19,7 @@ Required by the hackathon rules, and repeated in the app itself.
   - All-or-nothing savings-circle rounds.
   - Two corridors: Europe → Nigeria (*Ajo / Esusu*) and Malaysia → Indonesia (*Arisan*).
   - Publicly verifiable receipts, a Fiber Inspector showing raw JSON-RPC and channel balance changes, and a guided tour.
-- **Not yet run on live nodes:** live mode makes the same calls over HTTP to `fnn` and is written against the fnn RPC reference, but it has not been run against real nodes. *(Update with the live-node status before submitting.)*
+- **Running on live Fiber nodes:** two `fnn` v0.10.1 nodes on CKB testnet with a direct 2,000 CKB channel ([funding transaction](https://testnet.explorer.nervos.org/transaction/0x24d6cc68eb303970b650de56e916165829def19cc15fc2ef8351edc01e8038d5)). Every feature was run through the app on them: payments arrive in about 25 ms, and the builder's early claim is refused by the node itself (`Hash mismatch`). Not yet live: a routing hub between the nodes, and stablecoin (RUSD) channels.
 - **Simulated:** cash-out to naira or rupiah, biller delivery, and exchange rates (fixed indicative figures). The public demo may run on the built-in simulator; the header badge says which.
 - **Limits:**
   - No accounts or KYC.

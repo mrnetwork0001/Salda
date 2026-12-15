@@ -60,7 +60,7 @@ npm run build     # Verify TypeScript + Next.js production build
 Built: all three pillars on one live/sim code path, vendor page, verifiable receipts, Inspector, landing page, JSON persistence.
 
 Remaining, in order:
-1. **Run live nodes.** Live mode is written against the fnn RPC reference but has not been run on real nodes. Follow `docs/FIBER_INTEGRATION.md`, then `node scripts/fiber/smoke-test.mjs`. Fix whatever differs from the reference.
+1. ~~Run live nodes.~~ Done 15 Dec 2026: two fnn v0.10.1 testnet nodes run from `~/salda-fiber` (outside the repo; `fiber.sh start|stop|status|balance`), smoke test and all app flows pass. Not yet live: hub routing, RUSD channels.
 2. **Deploy.** Host the app next to the nodes (a VPS, not serverless, so the JSON store and the sweeper timer persist).
 3. **Record the video** following `docs/DEMO_SCRIPT.md`.
 4. **Update the submission text** with live-node status and verified market figures.

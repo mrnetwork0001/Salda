@@ -89,10 +89,10 @@ Both modes run one code path ([src/lib/gateway.ts](src/lib/gateway.ts)); only th
 
 ## What is real and what is not
 
-**Works in this build (in simulated mode):** instant payments, the daily stream, multi-stage protected payments with a sender-held release key and automatic refund, the vendor link with photo proof and the early-claim attempt, the trusted checker, payment requests, all-or-nothing circle rounds, both corridors, verifiable receipts, the Fiber Inspector, and JSON-file persistence.
+**Works in this build, in simulated mode and on live Fiber testnet nodes:** instant payments, the daily stream, multi-stage protected payments with a sender-held release key and automatic refund, the vendor link with photo proof and the early-claim attempt, the trusted checker, payment requests, all-or-nothing circle rounds, both corridors, verifiable receipts, the Fiber Inspector, and JSON-file persistence.
 
 **Simulated or not built:**
-- **Live mode has not yet been run against real nodes.** It is written against the fnn RPC reference and exercised through the simulator. Run `node scripts/fiber/smoke-test.mjs` on real nodes before relying on it. The simulator's `settle_invoice` error messages copy the fnn source but have not been compared with a running node.
+- **Live mode is verified on two `fnn` v0.10.1 nodes on CKB testnet** over a direct 2,000 CKB channel (funding transaction [`0x24d6cc68…`](https://testnet.explorer.nervos.org/transaction/0x24d6cc68eb303970b650de56e916165829def19cc15fc2ef8351edc01e8038d5)): sends, protected stages (set aside, early claim refused by the node, approve, cancel), the circle, payment requests and the daily stream. A routing hub and stablecoin channels have not been run live yet.
 - Cash-out to naira or rupiah, and delivery to real billers. The corridor ends at the recipient's Fiber node.
 - Exchange rates are fixed indicative figures (EUR → NGN 1,710; EUR → MYR 4.80; MYR → IDR 4,350), and with CKB channels the EUR/CKB rate is a fixed demo peg.
 - No accounts, sign-in or identity checks, so judges can use a hosted link. Anyone who can open the app acts as the sender for sends, the circle and requests. Protected jobs are bound to the device that created them (only it can set stages aside, cancel, or see the builder's and checker's links), and a stage already set aside can only be paid with its release key.
