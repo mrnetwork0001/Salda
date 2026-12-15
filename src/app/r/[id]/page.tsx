@@ -135,7 +135,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
 
         <div className="no-print flex flex-wrap gap-2">
           <a href={whatsappUrl(shareText)} target="_blank" rel="noreferrer" className={cx(buttonClass("primary"), "flex-1")}>
-            <MessageCircle className="h-4 w-4" /> Share on WhatsApp
+            <MessageCircle className="h-4 w-4" /> WhatsApp
           </a>
           <button
             className={buttonClass("secondary")}
