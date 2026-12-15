@@ -7,7 +7,7 @@ import fs from "fs";
 import path from "path";
 import { dataDir, getDb, newId, saveDb } from "./db";
 import type { PaymentResult } from "./fiber-rpc";
-import { rpc, withAction } from "./gateway";
+import { builderNode, rpc, withAction } from "./gateway";
 import { checkSendAmount, fromHex, getMode, recipientPerEur, worldMoney } from "./money";
 import {
   addReceipt,
@@ -107,14 +107,17 @@ export async function lockMilestone(projectId: string, milestoneId: string, paym
   if (typeof paymentHash !== "string" || !normalizeHex32(paymentHash)) {
     throw new Error("Setting money aside needs a release key made on your device. Reload the page and try again.");
   }
+  const receiver = builderNode();
   await withAction(`Lock "${milestone.title}" · ${worldMoney().s(milestone.amountEur)}`, async () => {
     const hold = await lockHold(
       milestone.amountEur,
       `Salda protected: ${project.title} / ${milestone.title}`,
       project.windowSec,
-      paymentHash
+      paymentHash,
+      { receiver }
     );
     milestone.status = "LOCKED";
+    milestone.receiverNode = receiver;
     milestone.paymentHash = hold.paymentHash;
     milestone.keyHolder = "sender";
     milestone.lockedAt = hold.lockedAt;
@@ -158,7 +161,7 @@ export async function releaseMilestone(
   await withAction(`Release "${milestone.title}" · ${worldMoney().s(milestone.amountEur)}${by}`, async () => {
     let released: Awaited<ReturnType<typeof releaseHold>>;
     try {
-      released = await releaseHold(milestone.paymentHash!, provided);
+      released = await releaseHold(milestone.paymentHash!, provided, milestone.receiverNode ?? "lagos");
     } catch (err) {
       if (err instanceof SettlePending) {
         // The node took the key; only the confirmation is late. Never refund
@@ -250,7 +253,7 @@ export async function refundMilestone(
   if (milestone.settlingSince) throw new Error("This stage was already released to the builder and is confirming");
   const title = reason === "expired" ? "Auto-refund (window ended)" : "Cancel and refund";
   await withAction(`${title} · "${milestone.title}"`, async () => {
-    await refundHold(milestone.paymentHash!);
+    await refundHold(milestone.paymentHash!, milestone.receiverNode ?? "lagos");
     milestone.status = "REFUNDED";
     milestone.refundReason = reason;
     milestone.closedAt = new Date().toISOString();

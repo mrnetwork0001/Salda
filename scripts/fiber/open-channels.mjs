@@ -2,12 +2,13 @@
 // Connects the running Fiber nodes and opens the channels Salda needs:
 //   two nodes:   milan → lagos
 //   three nodes: milan → hub → lagos   (when FIBER_HUB_RPC_URL is set)
+//   plus hub → chinedu, the builder's own node (when FIBER_BUILDER_RPC_URL is set)
 //
-// Usage: node scripts/fiber/open-channels.mjs [funding in CKB, default 1000]
+// Usage: node scripts/fiber/open-channels.mjs [CKB per corridor channel, default 1000] [CKB for the builder's channel]
 // The nodes must already be running and funded with testnet CKB.
 
 import { createHash } from "node:crypto";
-import { hex, isReady, nodes, rpc, sleep } from "./rpc.mjs";
+import { builderNode, hex, isReady, nodes, rpc, sleep } from "./rpc.mjs";
 
 // A node that listens on 0.0.0.0 announces no address. Nodes on the same machine can
 // still reach each other: the p2p port is the RPC port + 1 (8227/8228, 8247/8248), or
@@ -34,43 +35,52 @@ function peerId(pubkeyHex) {
 }
 
 const fundingCkb = Number(process.argv[2] || 1000);
+const builderCkb = Number(process.argv[3] || fundingCkb);
 const list = nodes();
+const builder = builderNode();
 
-for (const node of list) {
+for (const node of [...list, ...(builder ? [builder] : [])]) {
   node.info = await rpc(node.url, "node_info");
   node.pubkey = node.info.pubkey ?? node.info.node_id;
   console.log(`${node.name}: ${node.pubkey} (fnn ${node.info.version}) ${node.info.addresses?.[0] ?? ""}`);
 }
 
-for (let i = 0; i < list.length - 1; i++) {
-  const from = list[i];
-  const to = list[i + 1];
-  const address = to.info.addresses?.[0] ?? localAddress(to);
+// The corridor chain, then the builder's node hangs off the hub (or the sender when there is no hub).
+const pairs = [];
+for (let i = 0; i < list.length - 1; i++) pairs.push({ from: list[i], to: list[i + 1], ckb: fundingCkb });
+if (builder) pairs.push({ from: list.length > 2 ? list[1] : list[0], to: builder, ckb: builderCkb });
 
-  const existing = (await rpc(from.url, "list_channels", { pubkey: to.pubkey })).channels;
-  if (existing.some((c) => isReady(c.state))) {
+const ready = async ({ from, to }) =>
+  (await rpc(from.url, "list_channels", { pubkey: to.pubkey })).channels.some((c) => isReady(c.state));
+
+// One channel at a time: a node funds a channel from its on-chain coins, and two openings at once can try to
+// spend the same coin (fnn then fails with "capacity not enough"). Each waits for its funding transaction on CKB.
+for (const pair of pairs) {
+  const { from, to, ckb } = pair;
+  if (await ready(pair)) {
     console.log(`${from.name} → ${to.name}: channel already ready`);
     continue;
   }
-
-  console.log(`${from.name} → ${to.name}: connecting and opening a ${fundingCkb} CKB channel`);
-  await rpc(from.url, "connect_peer", { address });
-  await sleep(2000);
-  await rpc(from.url, "open_channel", {
-    pubkey: to.pubkey,
-    funding_amount: hex(BigInt(fundingCkb) * 100_000_000n),
-    public: true,
-  });
-
-  // The funding transaction has to confirm on CKB, which takes a few minutes.
+  const pending = (await rpc(from.url, "list_channels", { pubkey: to.pubkey })).channels;
+  if (pending.length) {
+    console.log(`${from.name} → ${to.name}: a channel is already opening; waiting for it`);
+  } else {
+    console.log(`${from.name} → ${to.name}: connecting and opening a ${ckb} CKB channel`);
+    await rpc(from.url, "connect_peer", { address: to.info.addresses?.[0] ?? localAddress(to) });
+    await sleep(2000);
+    await rpc(from.url, "open_channel", { pubkey: to.pubkey, funding_amount: hex(BigInt(ckb) * 100_000_000n), public: true });
+  }
   for (let waited = 0; ; waited += 10) {
-    const { channels } = await rpc(from.url, "list_channels", { pubkey: to.pubkey });
-    if (channels.some((c) => isReady(c.state))) break;
-    if (waited > 900) throw new Error("Channel was not ready after 15 minutes; check the node logs");
-    process.stdout.write(`  waiting for on-chain confirmation (${waited}s)\r`);
+    if (await ready(pair)) {
+      console.log(`${from.name} → ${to.name}: channel ready (${waited}s)`);
+      break;
+    }
+    if (waited > 900) throw new Error(`${from.name} → ${to.name} was not ready after 15 minutes; check the node logs`);
+    if (waited > 30 && !(await rpc(from.url, "list_channels", { pubkey: to.pubkey })).channels.length) {
+      throw new Error(`${from.name} → ${to.name}: the opening failed; see the node log (often not enough on-chain CKB)`);
+    }
     await sleep(10_000);
   }
-  console.log(`\n${from.name} → ${to.name}: channel ready`);
 }
 
 console.log("\nAll channels are ready. Run: node scripts/fiber/smoke-test.mjs");

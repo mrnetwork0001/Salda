@@ -65,7 +65,7 @@ export function Inspector({ salda, state, onClose }: { salda: Salda; state: Send
             <h3 className="text-xs font-semibold uppercase tracking-wider text-white/50">Network</h3>
             {/* One column, in payment order, so the route reads the same at any width. */}
             <ol className="mt-2" aria-label="Payment route">
-              {state.nodes.map((n, i) => (
+              {state.nodes.filter((n) => n.key !== "chinedu").map((n, i) => (
                 <li key={n.key}>
                   {i > 0 && <span aria-hidden className="ml-[19px] block h-3 w-px bg-white/25" />}
                   <div className="flex items-center gap-3 rounded-lg bg-white/5 px-3 py-2">
@@ -89,6 +89,21 @@ export function Inspector({ salda, state, onClose }: { salda: Salda; state: Send
                 </li>
               ))}
             </ol>
+            {state.nodes
+              .filter((n) => n.key === "chinedu")
+              .map((n) => (
+                <div key={n.key} className="mt-2 rounded-lg border border-dashed border-white/20 px-3 py-2">
+                  <p className="truncate text-sm font-semibold">
+                    {n.label} <span className="font-normal text-white/50">· {n.role}</span>
+                  </p>
+                  <p className="mt-0.5 text-xs text-white/50">
+                    Reached through the hub. Protected-job money is held here, so the builder’s own node is what refuses a wrong key.
+                  </p>
+                  <p className="mt-1 font-mono text-[10px] text-white/40">
+                    {n.reachable ? `${shortHash(n.pubkey ?? "", 8, 4)} · ${n.version}` : "unreachable"}
+                  </p>
+                </div>
+              ))}
             {state.nodeError && <p className="mt-2 text-xs text-clay-100">{state.nodeError}</p>}
 
             <div className="mt-3 space-y-2">

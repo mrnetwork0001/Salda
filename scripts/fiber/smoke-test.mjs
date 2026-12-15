@@ -9,7 +9,7 @@
 // Run this before a demo. If it passes, live mode in the app will work.
 
 import { createHash, randomBytes } from "node:crypto";
-import { hex, loadEnv, nodes, rpc, sleep } from "./rpc.mjs";
+import { builderNode, hex, loadEnv, nodes, rpc, sleep } from "./rpc.mjs";
 
 loadEnv();
 const currency = process.env.SALDA_FIBER_CURRENCY || "Fibt";
@@ -76,4 +76,25 @@ const base = { amount, currency, hash_algorithm: "sha256", expiry: hex(600) };
   console.log("PASS  hold refunded with cancel_invoice (payment status: Failed, funds returned)");
 }
 
-console.log("\nAll three flows work on these nodes. Set SALDA_FIBER_MODE=live and start the app.");
+// 4. The builder's own node: hold, a wrong key refused by that node, then the right key
+const builder = builderNode();
+if (builder) {
+  const s = secret();
+  const inv = await rpc(builder.url, "new_invoice", { ...base, description: "salda smoke: builder hold", payment_hash: s.hash });
+  await rpc(milan, "send_payment", { invoice: inv.invoice_address });
+  await until("builder invoice Received", async () => (await rpc(builder.url, "get_invoice", { payment_hash: s.hash })).status === "Received");
+  console.log("PASS  hold locked on the builder's own node");
+  const wrong = "0x" + randomBytes(32).toString("hex");
+  const refused = await rpc(builder.url, "settle_invoice", { payment_hash: s.hash, payment_preimage: wrong }).then(
+    () => null,
+    (err) => err.message
+  );
+  if (!refused) throw new Error("The builder's node accepted a wrong key");
+  console.log(`PASS  builder's node refused a wrong key (${refused.trim()})`);
+  await rpc(builder.url, "settle_invoice", { payment_hash: s.hash, payment_preimage: s.preimage });
+  const ms = await until("builder release", async () => (await paymentStatus(s.hash)) === "Success");
+  const fee = (await rpc(milan, "get_payment", { payment_hash: s.hash })).fee;
+  console.log(`PASS  released to the builder's node in ~${ms} ms (routing fee ${Number(BigInt(fee)) / 1e8} CKB)`);
+}
+
+console.log("\nAll flows work on these nodes. Set SALDA_FIBER_MODE=live and start the app.");

@@ -59,6 +59,8 @@ const PUBKEYS: Record<NodeKey, string> = {
   milan: fakeKey("milan"),
   hub: fakeKey("hub"),
   lagos: fakeKey("lagos"),
+  // Not simulated: in simulated mode the recipient node stands in for the builder's node.
+  chinedu: fakeKey("chinedu"),
 };
 
 export function freshSimState(): SimState {

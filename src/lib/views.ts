@@ -6,7 +6,7 @@
 import { getDb } from "./db";
 import { channelStateName, fundingTxHash } from "./fiber-rpc";
 import type { NodeInfoResult } from "./fiber-rpc";
-import { assetChannels, hasHub, readBalance, rpc } from "./gateway";
+import { assetChannels, builderNode, hasHub, readBalance, rpc } from "./gateway";
 import { getCorridor } from "./corridors";
 import { currentRateInfo, fromHex, getAsset, getMode, recipientPerEur, round2, unitsToEur } from "./money";
 import { requestsForSender } from "./requests";
@@ -32,6 +32,7 @@ function nodeMeta(key: NodeKey): { label: string; role: string } {
   const c = getCorridor(currentCorridor());
   if (key === "milan") return { label: c.sender.city, role: "Sender node" };
   if (key === "lagos") return { label: c.recipient.city, role: "Recipient node" };
+  if (key === "chinedu") return { label: `${c.people.builder.name}'s node`, role: "Builder's own node" };
   return { label: "Salda hub", role: "Routing node" };
 }
 
@@ -55,6 +56,7 @@ async function topology(): Promise<Topology> {
   if (cached && Date.now() - cached.at < 8000) return cached;
 
   const keys: NodeKey[] = hasHub() ? ["milan", "hub", "lagos"] : ["milan", "lagos"];
+  if (builderNode() === "chinedu") keys.push("chinedu");
   const nodes = await Promise.all(
     keys.map(async (key): Promise<NodeView> => {
       try {
@@ -69,7 +71,7 @@ async function topology(): Promise<Topology> {
   const asset = getAsset();
   const channels: ChannelView[] = [];
   // Channels as seen from the sender, plus the hub's onward channels.
-  for (const key of keys.filter((k) => k !== "lagos")) {
+  for (const key of keys.filter((k) => k !== "lagos" && k !== "chinedu")) {
     if (!nodes.find((n) => n.key === key)?.reachable) continue;
     const list = await assetChannels(key, { silent: true }).catch(() => []);
     for (const c of list) {

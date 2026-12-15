@@ -11,8 +11,9 @@
 
 import { createHash, randomBytes } from "crypto";
 import type { NewInvoiceResult, PaymentResult } from "./fiber-rpc";
-import { readBalance, rpc } from "./gateway";
+import { assetChannels, builderNode, rpc } from "./gateway";
 import { eurToUnits, fromHex, getAsset, getCurrency, getMode, toHex, unitsToEur } from "./money";
+import type { NodeKey } from "./types";
 import { runAsWallet } from "./world";
 
 const EVERY_MS = 60_000;
@@ -20,7 +21,10 @@ const EVERY_MS = 60_000;
 const THRESHOLD_EUR = () => Number(process.env.SALDA_RECYCLE_ABOVE_EUR) || 400;
 const KEEP_EUR = 50;
 
-const g = globalThis as unknown as { __saldaRecycleAt?: number; __saldaRecycling?: boolean };
+const g = globalThis as unknown as {
+  __saldaRecycleAt?: number;
+  __saldaRecycling?: boolean;
+};
 
 export async function recycleLiquidity(): Promise<void> {
   if (getMode() !== "live" || process.env.SALDA_RECYCLE === "off") return;
@@ -30,34 +34,46 @@ export async function recycleLiquidity(): Promise<void> {
   try {
     // In the shared world, so the calls are logged there and never in a visitor's own Inspector.
     await runAsWallet(null, async () => {
-      const asset = getAsset();
-      const snap = await readBalance({ silent: true });
-      const receiverEur = unitsToEur(fromHex(snap.receiverLocal), asset);
-      if (receiverEur <= THRESHOLD_EUR()) return;
-      const amountEur = Math.floor(receiverEur - KEEP_EUR);
-      const preimage = randomBytes(32);
-      const note = "demo liquidity: recipient node pays the sender node back";
-      const invoice = await rpc<NewInvoiceResult>(
-        "milan",
-        "new_invoice",
-        {
-          amount: toHex(eurToUnits(amountEur, asset)),
-          currency: getCurrency(),
-          description: "Salda demo liquidity, back to the sender node",
-          hash_algorithm: "sha256",
-          expiry: toHex(600),
-          payment_preimage: "0x" + preimage.toString("hex"),
-          ...(asset.udtTypeScript ? { udt_type_script: asset.udtTypeScript } : {}),
-        },
-        { note }
-      );
-      const sent = await rpc<PaymentResult>("lagos", "send_payment", { invoice: invoice.invoice_address }, { note });
-      const hash = "0x" + createHash("sha256").update(preimage).digest("hex");
-      console.log(`[salda] recycled ${amountEur} EUR of demo liquidity to the sender node (${sent.status}, ${hash.slice(0, 12)}…)`);
+      // Every node that receives: the recipient node, and the builder's own node when one runs.
+      for (const node of builderNode() === "chinedu" ? (["lagos", "chinedu"] as const) : (["lagos"] as const)) {
+        await recycleFrom(node);
+      }
     });
   } catch (err) {
     console.warn("[salda] liquidity recycle failed:", err instanceof Error ? err.message : err);
   } finally {
     g.__saldaRecycling = false;
   }
+}
+
+async function recycleFrom(node: NodeKey): Promise<void> {
+  const asset = getAsset();
+  const channels = await assetChannels(node, { silent: true });
+  const receiverEur = unitsToEur(
+    channels.reduce((sum, c) => sum + fromHex(c.local_balance), 0n),
+    asset
+  );
+  if (receiverEur <= THRESHOLD_EUR()) return;
+  const amountEur = Math.floor(receiverEur - KEEP_EUR);
+  const preimage = randomBytes(32);
+  const note = `demo liquidity: ${node} pays the sender node back`;
+  const invoice = await rpc<NewInvoiceResult>(
+    "milan",
+    "new_invoice",
+    {
+      amount: toHex(eurToUnits(amountEur, asset)),
+      currency: getCurrency(),
+      description: "Salda demo liquidity, back to the sender node",
+      hash_algorithm: "sha256",
+      expiry: toHex(600),
+      payment_preimage: "0x" + preimage.toString("hex"),
+      ...(asset.udtTypeScript ? { udt_type_script: asset.udtTypeScript } : {}),
+    },
+    { note }
+  );
+  const sent = await rpc<PaymentResult>(node, "send_payment", { invoice: invoice.invoice_address }, { note });
+  const hash = "0x" + createHash("sha256").update(preimage).digest("hex");
+  console.log(
+    `[salda] ${node} recycled ${amountEur} EUR of demo liquidity to the sender node (${sent.status}, ${hash.slice(0, 12)}…)`
+  );
 }

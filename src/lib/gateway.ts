@@ -28,7 +28,21 @@ function nodeEndpoint(node: NodeKey): { url: string; token?: string } | null {
       return process.env.FIBER_HUB_RPC_URL
         ? { url: process.env.FIBER_HUB_RPC_URL, token: process.env.FIBER_HUB_RPC_TOKEN }
         : null;
+    case "chinedu":
+      return process.env.FIBER_BUILDER_RPC_URL
+        ? { url: process.env.FIBER_BUILDER_RPC_URL, token: process.env.FIBER_BUILDER_RPC_TOKEN }
+        : null;
   }
+}
+
+/**
+ * The node a builder's protected payments are locked on: the builder's own node
+ * in live mode when one runs (FIBER_BUILDER_RPC_URL), so the builder's own node
+ * holds the money and is the one that refuses an early claim; otherwise the
+ * recipient node stands in for it.
+ */
+export function builderNode(): NodeKey {
+  return getMode() === "live" && nodeEndpoint("chinedu") ? "chinedu" : "lagos";
 }
 
 /** Whether a routing hub sits between the two nodes in the current setup. */

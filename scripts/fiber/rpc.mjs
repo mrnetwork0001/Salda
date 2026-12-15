@@ -23,6 +23,12 @@ export function nodes() {
   return list;
 }
 
+/** The builder's own node, when one is configured (FIBER_BUILDER_RPC_URL). */
+export function builderNode() {
+  loadEnv();
+  return process.env.FIBER_BUILDER_RPC_URL ? { name: "chinedu", url: process.env.FIBER_BUILDER_RPC_URL } : null;
+}
+
 let id = 1;
 export async function rpc(url, method, params = {}) {
   const res = await fetch(url, {

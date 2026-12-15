@@ -18,7 +18,7 @@ import {
   unitsToEur,
   worldMoney,
 } from "./money";
-import type { Receipt, ReceiptKind } from "./types";
+import type { NodeKey, Receipt, ReceiptKind } from "./types";
 import { assertWalletCovers } from "./wallets";
 import { currentCorridor } from "./world";
 
@@ -216,8 +216,9 @@ export async function lockHold(
   description: string,
   windowSec: number,
   senderPaymentHash?: string,
-  opts: { chargeWallet?: boolean } = {}
+  opts: { chargeWallet?: boolean; receiver?: NodeKey } = {}
 ): Promise<Hold> {
+  const receiver = opts.receiver ?? "lagos";
   const db = getDb();
   let paymentHash: string;
   let preimage: string | undefined;
@@ -233,7 +234,7 @@ export async function lockHold(
   const sixteenHours = 16 * 3600;
   const fourteenDays = 14 * 24 * 3600;
 
-  const invoice = await rpc<NewInvoiceResult>("lagos", "new_invoice", {
+  const invoice = await rpc<NewInvoiceResult>(receiver, "new_invoice", {
     ...invoiceBase(amountEur, description),
     expiry: toHex(600),
     payment_hash: paymentHash,
@@ -251,7 +252,7 @@ export async function lockHold(
     const sent = await rpc<PaymentResult>("milan", "send_payment", { invoice: invoice.invoice_address });
     if (sent.status === "Failed") throw failure(sent);
     await pollUntil<GetInvoiceResult>(
-      "lagos",
+      receiver,
       "get_invoice",
       { payment_hash: paymentHash },
       (i) => i.status === "Received",
@@ -259,7 +260,7 @@ export async function lockHold(
     );
   } catch (err) {
     delete db.secrets[paymentHash];
-    await rpc("lagos", "cancel_invoice", { payment_hash: paymentHash }).catch(() => undefined);
+    await rpc(receiver, "cancel_invoice", { payment_hash: paymentHash }).catch(() => undefined);
     throw err;
   }
   return { paymentHash, lockedAt: new Date().toISOString() };
@@ -274,7 +275,8 @@ export async function lockHold(
  */
 export async function releaseHold(
   paymentHash: string,
-  providedPreimage?: string
+  providedPreimage?: string,
+  receiver: NodeKey = "lagos"
 ): Promise<{ preimage: string; feeUnits: bigint; latencyMs: number }> {
   const db = getDb();
   let preimage: string | undefined;
@@ -289,7 +291,7 @@ export async function releaseHold(
   if (!preimage) throw new Error("This payment has no stored secret, so it cannot be released");
 
   const t0 = performance.now();
-  await rpc("lagos", "settle_invoice", { payment_hash: paymentHash, payment_preimage: preimage });
+  await rpc(receiver, "settle_invoice", { payment_hash: paymentHash, payment_preimage: preimage });
   const settleMs = performance.now() - t0;
   let polled: { result: PaymentResult; elapsedMs: number };
   try {
@@ -323,7 +325,7 @@ export class SettlePending extends Error {
 }
 
 /** Cancel the hold invoice. The locked funds return to the sender. */
-export async function refundHold(paymentHash: string): Promise<void> {
-  await rpc("lagos", "cancel_invoice", { payment_hash: paymentHash });
+export async function refundHold(paymentHash: string, receiver: NodeKey = "lagos"): Promise<void> {
+  await rpc(receiver, "cancel_invoice", { payment_hash: paymentHash });
   delete getDb().secrets[paymentHash];
 }

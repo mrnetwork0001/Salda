@@ -56,6 +56,8 @@ export async function attemptEarlyClaim(vendorToken: string, milestoneId: string
   lastTry.set(milestone.id, now);
 
   const paymentHash = milestone.paymentHash;
+  // The node holding the money: the builder's own node when one runs, so it is the builder's node that refuses.
+  const node = milestone.receiverNode ?? "lagos";
   // A fresh random key: what anyone without the sender's key can do at best.
   const guess = "0x" + randomBytes(32).toString("hex");
   const guessHash = sha256(guess);
@@ -68,7 +70,7 @@ export async function attemptEarlyClaim(vendorToken: string, milestoneId: string
       let nodeMessage = "";
       let nodeCode: number | undefined;
       try {
-        await rpc("lagos", "settle_invoice", { payment_hash: paymentHash, payment_preimage: guess }, {
+        await rpc(node, "settle_invoice", { payment_hash: paymentHash, payment_preimage: guess }, {
           note: "vendor's guessed key (random, cannot fit the lock)",
           showPreimage: true,
         });
@@ -82,7 +84,7 @@ export async function attemptEarlyClaim(vendorToken: string, milestoneId: string
       // Read the hold back from the node to show it is still in place.
       let invoiceStatus: string | undefined;
       try {
-        const invoice = await rpc<GetInvoiceResult>("lagos", "get_invoice", { payment_hash: paymentHash }, {
+        const invoice = await rpc<GetInvoiceResult>(node, "get_invoice", { payment_hash: paymentHash }, {
           note: accepted ? "after the guess was accepted" : "is the money still held?",
         });
         invoiceStatus = invoice.status;
@@ -93,7 +95,7 @@ export async function attemptEarlyClaim(vendorToken: string, milestoneId: string
       const attempt: ClaimAttempt = {
         outcome: accepted ? "accepted" : "refused",
         reason: /hash mismatch/i.test(nodeMessage) ? "key_mismatch" : "other",
-        node: "lagos",
+        node,
         method: "settle_invoice",
         nodeMessage: accepted ? "The node accepted the call" : nodeMessage,
         nodeCode,
@@ -112,13 +114,14 @@ export async function attemptEarlyClaim(vendorToken: string, milestoneId: string
         // A random 32-byte key matching a SHA-256 hash should never happen. If
         // the node says yes anyway, the escrow guarantee is broken: shout.
         console.error(
-          `[salda] CRITICAL: node "lagos" accepted settle_invoice with a random key for ${paymentHash} (invoice now ${invoiceStatus ?? "unknown"})`
+          `[salda] CRITICAL: node "${node}" accepted settle_invoice with a random key for ${paymentHash} (invoice now ${invoiceStatus ?? "unknown"})`
         );
         if (trace) trace.title = `Vendor tries to claim early · ACCEPTED (critical bug) · "${milestone.title}"`;
         throw new AttemptOutcome("CRITICAL: the node accepted a guessed key", attempt);
       }
       if (trace) trace.title = `Vendor tries to claim early · refused · "${milestone.title}"`;
-      throw new AttemptOutcome(`Refused by the ${getCorridor(currentCorridor()).recipient.city} node: ${nodeMessage}`, attempt);
+      const who = node === "chinedu" ? `${getCorridor(currentCorridor()).people.builder.name}'s own` : `the ${getCorridor(currentCorridor()).recipient.city}`;
+      throw new AttemptOutcome(`Refused by ${who} node: ${nodeMessage}`, attempt);
     });
   } catch (err) {
     if (err instanceof AttemptOutcome) return err.attempt;

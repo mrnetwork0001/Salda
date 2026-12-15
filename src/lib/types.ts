@@ -9,7 +9,8 @@
 import type { CorridorId } from "./corridors";
 
 export type Mode = "live" | "sim";
-export type NodeKey = "milan" | "hub" | "lagos";
+/** Salda's Fiber nodes: sender, routing hub, recipient, and the builder's own node. */
+export type NodeKey = "milan" | "hub" | "lagos" | "chinedu";
 
 export interface Script {
   code_hash: string;
@@ -151,6 +152,8 @@ export interface Milestone {
    * Missing on stages locked before this existed, whose key Salda stored.
    */
   keyHolder?: "sender" | "salda";
+  /** The node the hold invoice lives on: the builder's own node when one runs, else the recipient node. */
+  receiverNode?: NodeKey;
   lockedAt?: string;
   expiresAt?: string;
   closedAt?: string;
