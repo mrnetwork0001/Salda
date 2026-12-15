@@ -21,7 +21,7 @@ const launchButton =
 
 export default function Landing() {
   return (
-    <div className="overflow-x-hidden bg-paper text-ink">
+    <div className="overflow-x-clip bg-paper text-ink">
       <Nav />
       <Hero />
       <Facts />
