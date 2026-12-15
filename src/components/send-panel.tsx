@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+
+/** One real day, the stream's normal interval. */
+const DAY_MS = 86_400_000;
 import { Check, Copy, Droplets, HeartHandshake, Hourglass, Inbox, Smartphone, Square, Store, Zap } from "lucide-react";
-import { moneyOf, type Corridor } from "@/lib/corridors";
+import { moneyOf, rateSourceLine, type Corridor } from "@/lib/corridors";
 import { dateTime, duration } from "@/lib/format";
 import type { Drip, PublicPaymentRequest, RequestView, SenderView } from "@/lib/types";
 import { FeeCompare } from "./fee-compare";
@@ -164,7 +167,7 @@ export function SendPanel({
                     <Avatar name={recipient || corridor.people.mum} size="sm" />
                     <span>
                       {purpose.id} · {money.rate}
-                      <span className="block text-ink/40">{corridor.rateNote}</span>
+                      <span className="block text-ink/40">{rateSourceLine(state.rate)}</span>
                     </span>
                   </span>
                 </div>
@@ -256,6 +259,7 @@ function DripCard({ salda, state }: { salda: Salda; state: SenderView }) {
   const { s: send, corridor } = money;
   const [recipient, setRecipient] = useState(corridor.people.mum);
   const [amount, setAmount] = useState(String(corridor.send.dailyDefault));
+  const [fast, setFast] = useState(false);
   const daily = Number(amount) || 0;
   const drip = state.drips[0];
   const running = drip?.status === "ACTIVE";
@@ -301,11 +305,41 @@ function DripCard({ salda, state }: { salda: Salda; state: SenderView }) {
               />
             </Field>
           </div>
+          <div role="radiogroup" aria-label="How often" className="grid grid-cols-2 gap-1 rounded-2xl bg-sand-100 p-1">
+            {[
+              { fast: false, label: "Once a day" },
+              { fast: true, label: "Fast demo", note: "a day every 2 s" },
+            ].map((o) => (
+              <button
+                key={o.label}
+                type="button"
+                role="radio"
+                aria-checked={fast === o.fast}
+                onClick={() => setFast(o.fast)}
+                className={cx(
+                  "rounded-xl px-3 py-2.5 text-sm font-semibold transition",
+                  fast === o.fast ? "bg-white text-ink shadow-soft" : "text-ink/55 hover:text-ink"
+                )}
+              >
+                {o.label}
+                {o.note && <span className="ml-1 text-xs font-normal text-ink/40">({o.note})</span>}
+              </button>
+            ))}
+          </div>
           <Button
             className="w-full"
             disabled={!!salda.busy || overBalance}
             onClick={() =>
-              salda.act({ type: "start_drip", recipient, amountEur: money.fromSend(daily), days: 30, intervalMs: 2000 }, "Starting")
+              salda.act(
+                {
+                  type: "start_drip",
+                  recipient,
+                  amountEur: money.fromSend(daily),
+                  days: 30,
+                  intervalMs: fast ? 2000 : DAY_MS,
+                },
+                "Starting"
+              )
             }
           >
             Start 30 days of {send(money.fromSend(daily))} a day for {recipient || "them"}
@@ -316,8 +350,9 @@ function DripCard({ salda, state }: { salda: Salda; state: SenderView }) {
             </p>
           )}
           <p className="text-xs text-ink/50">
-            Sped up for the demo: one day passes every 2 seconds, so you can watch the whole month. In real use it would
-            send once a day.
+            {fast
+              ? "Fast demo: one day passes every 2 seconds, so you can watch the whole month. Every payment is still real."
+              : "The first payment goes now, then one a day at this time for 30 days. Stop it whenever you like."}
           </p>
         </div>
       )}
@@ -349,8 +384,19 @@ function DripProgress({ drip, send }: { drip: Drip; send: (eur: number) => strin
           <Avatar name={drip.recipient} size="sm" />
           To <strong className="text-ink">{drip.recipient}</strong>
         </p>
-        <p className="text-sm tabular-nums text-ink/60">
+        <p className="text-right text-sm tabular-nums text-ink/60">
           Day <strong className="text-ink">{sent.length}</strong> of {drip.days}
+          {drip.status === "ACTIVE" && drip.intervalMs === DAY_MS && drip.lastTickAt > 0 && (
+            <span className="block text-xs text-ink/45">
+              Next:{" "}
+              {new Date(drip.lastTickAt + DAY_MS).toLocaleString("en-GB", {
+                weekday: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </span>
+          )}
+          {drip.intervalMs !== DAY_MS && <span className="block text-xs text-ink/45">Fast demo</span>}
         </p>
       </div>
 

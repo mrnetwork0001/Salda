@@ -206,7 +206,7 @@ function NewJobForm({ salda, onDone, canCancel }: { salda: Salda; onDone: () => 
   const limits = corridor.send;
   const [title, setTitle] = useState(corridor.project.title);
   const [vendor, setVendor] = useState(corridor.people.builder.business);
-  const [windowSec, setWindowSec] = useState(120);
+  const [windowSec, setWindowSec] = useState(86_400);
   // Stage amounts are typed in the sender's currency (euros or ringgit) and sent as internal euros.
   const [stages, setStages] = useState(() =>
     corridor.project.stages.map((s) => ({ title: s.title, amount: String(s.amount) }))

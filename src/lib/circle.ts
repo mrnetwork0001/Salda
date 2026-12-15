@@ -15,7 +15,8 @@ import { addReceipt, lockHold, refundHold, releaseHold } from "./payments";
 import { nextCircleRecipient, YOU_ID } from "./circle-rotation";
 import type { Circle } from "./types";
 
-export const CIRCLE_WINDOWS = [120, 300, 3600];
+/** Collection windows: 2 minutes for the demo, then real ones. */
+export const CIRCLE_WINDOWS = [120, 300, 3600, 86_400, 259_200];
 
 const contributors = (c: Circle) => c.members.filter((m) => m.id !== c.recipientId);
 const memberName = (c: Circle, id: string) => c.members.find((m) => m.id === id)?.name ?? "Member";

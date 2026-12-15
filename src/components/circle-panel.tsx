@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Check, Clock, Gift, Lock, PiggyBank, ShieldCheck, Undo2 } from "lucide-react";
 import { nextCircleRecipient, YOU_ID } from "@/lib/circle-rotation";
 import { moneyOf } from "@/lib/corridors";
@@ -9,6 +10,12 @@ import { StoryLinks } from "./story-links";
 import type { TabId } from "./story";
 import { Avatar, Button, Card, Countdown, cx, Pill, ProgressRing, SectionHeading, useServerNow } from "./ui";
 import type { Salda } from "./use-salda";
+
+const ROUND_WINDOWS = [
+  { sec: 120, label: "2 min", note: "demo", long: "2 minutes" },
+  { sec: 86_400, label: "24 hours", long: "24 hours" },
+  { sec: 259_200, label: "3 days", long: "3 days" },
+];
 
 export function CirclePanel({
   salda,
@@ -27,6 +34,7 @@ export function CirclePanel({
   const lockedCount = contributors.filter((m) => circle.locks.some((l) => l.memberId === m.id)).length;
   const pot = circle.contributionEur * contributors.length;
   const collecting = circle.status === "COLLECTING";
+  const [windowSec, setWindowSec] = useState(86_400);
   const nextRecipient =
     circle.status === "PAID_OUT" || (!collecting && circle.recipientId === YOU_ID)
       ? circle.members.find((m) => m.id === nextCircleRecipient(circle)) ?? recipient
@@ -150,11 +158,29 @@ export function CirclePanel({
           <div className="mt-6">
             {!collecting ? (
               <>
+                <div role="radiogroup" aria-label="Time to lock in" className="mb-3 grid grid-cols-3 gap-1 rounded-2xl bg-sand-100 p-1">
+                  {ROUND_WINDOWS.map((w) => (
+                    <button
+                      key={w.sec}
+                      type="button"
+                      role="radio"
+                      aria-checked={windowSec === w.sec}
+                      onClick={() => setWindowSec(w.sec)}
+                      className={cx(
+                        "rounded-xl px-2 py-2.5 text-sm font-semibold transition",
+                        windowSec === w.sec ? "bg-white text-ink shadow-soft" : "text-ink/55 hover:text-ink"
+                      )}
+                    >
+                      {w.label}
+                      {w.note && <span className="ml-1 text-xs font-normal text-ink/40">({w.note})</span>}
+                    </button>
+                  ))}
+                </div>
                 <Button
                   size="lg"
                   className="w-full"
                   disabled={!!salda.busy}
-                  onClick={() => salda.act({ type: "circle_start", windowSec: 120 }, "Starting")}
+                  onClick={() => salda.act({ type: "circle_start", windowSec }, "Starting")}
                 >
                   {circle.status === "PAID_OUT"
                     ? `Start round ${circle.round + 1} for ${nextRecipient.name}`
@@ -162,7 +188,9 @@ export function CirclePanel({
                       ? `Try round ${circle.round} again`
                       : `Start round ${circle.round}`}
                 </Button>
-                <p className="mt-2 text-center text-xs text-ink/50">Members get 2 minutes to lock in (shortened for the demo).</p>
+                <p className="mt-2 text-center text-xs text-ink/50">
+                  Members get {ROUND_WINDOWS.find((w) => w.sec === windowSec)?.long} to lock in. If anyone misses it, everyone gets their money back.
+                </p>
               </>
             ) : (
               <Button

@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
             recipient: text(body.recipient, "Family"),
             amountEur: Number(body.amountEur),
             days: Number(body.days) || 30,
-            intervalMs: Number(body.intervalMs) || 2000,
+            intervalMs: Number(body.intervalMs) || 86_400_000,
           });
         case "stop_drip":
           return stopDrip(String(body.id));
