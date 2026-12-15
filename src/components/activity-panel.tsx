@@ -1,84 +1,157 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, Droplets, ShieldCheck, Users, Zap } from "lucide-react";
-import { dateTime, eur, ngn } from "@/lib/format";
+import { useState } from "react";
+import { ChevronDown, Droplets, Gauge, List, Receipt as ReceiptIcon, Zap } from "lucide-react";
+import { dateTime, eur, eurFee, ngn } from "@/lib/format";
 import type { Receipt, SenderView } from "@/lib/types";
-import { Card } from "./ui";
-
-const ICONS = { direct: Zap, drip: Droplets, milestone: ShieldCheck, circle: Users };
+import { GOALS, goalOf, type GoalId, type TabId } from "./story";
+import { Card, cx, EmptyState, Stat } from "./ui";
 
 function Row({ receipt, label }: { receipt: Receipt; label?: string }) {
-  const Icon = ICONS[receipt.kind];
+  const goal = goalOf(receipt.kind);
+  const Icon = receipt.kind === "drip" ? Droplets : goal.icon;
   return (
-    <Link href={`/r/${receipt.id}`} className="flex items-center gap-3 py-3 hover:bg-sand-50">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-moss-50 text-moss-700">
-        <Icon className="h-4 w-4" />
+    <Link href={`/r/${receipt.id}`} title="Open receipt" className="flex items-center gap-3.5 rounded-2xl px-3 py-3 transition hover:bg-sand-50">
+      <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", goal.swatch.bg, goal.swatch.fg)}>
+        <Icon className="h-[18px] w-[18px]" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{label ?? receipt.title}</p>
-        <p className="truncate text-xs text-ink/55">
-          {receipt.counterparty} · {dateTime(receipt.settledAt)} · {receipt.latencyMs} ms
+        <p className="truncate text-sm font-semibold">{label ?? receipt.title}</p>
+        <p className="truncate text-xs text-ink/50">
+          {receipt.counterparty} · {dateTime(receipt.settledAt)} · arrived in {receipt.latencyMs} ms
         </p>
       </div>
       <div className="shrink-0 text-right">
         <p className="text-sm font-semibold tabular-nums">{eur(receipt.amountEur)}</p>
-        <p className="text-xs tabular-nums text-ink/50">{ngn(receipt.amountNgn)}</p>
+        <p className="text-xs tabular-nums text-ink/45">{ngn(receipt.amountNgn)}</p>
       </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-ink/30" />
     </Link>
   );
 }
 
-export function ActivityPanel({ state }: { state: SenderView }) {
+const FILTERS: { id: "all" | GoalId; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "everyday", label: GOALS.everyday.title },
+  { id: "project", label: GOALS.project.title },
+  { id: "circle", label: GOALS.circle.title },
+];
+
+function dayLabel(iso: string): string {
+  const d = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date(Date.now() - 86_400_000);
+  if (d.toDateString() === today.toDateString()) return "Today";
+  if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+}
+
+export function ActivityPanel({ state, onNavigate }: { state: SenderView; onNavigate: (tab: TabId) => void }) {
+  const [filter, setFilter] = useState<"all" | GoalId>("all");
+  const receipts = state.receipts.filter((r) => filter === "all" || goalOf(r.kind).id === filter);
+
   // Daily-support payments are grouped under their stream so 30 rows do not bury everything else.
-  const groups: { key: string; receipts: Receipt[] }[] = [];
-  for (const r of state.receipts) {
+  const groups: { key: string; day: string; receipts: Receipt[] }[] = [];
+  for (const r of receipts) {
     const key = r.dripId ?? r.id;
     const group = groups.find((g) => g.key === key);
     if (group) group.receipts.push(r);
-    else groups.push({ key, receipts: [r] });
+    else groups.push({ key, day: dayLabel(r.settledAt), receipts: [r] });
   }
+  const days = [...new Set(groups.map((g) => g.day))];
+
+  const total = state.receipts.reduce((s, r) => s + r.amountEur, 0);
+  const fees = state.receipts.reduce((s, r) => s + r.feeEur, 0);
+  const avg = state.receipts.length
+    ? Math.round(state.receipts.reduce((s, r) => s + r.latencyMs, 0) / state.receipts.length)
+    : 0;
 
   return (
-    <Card>
-      <h2 className="font-display text-xl font-semibold">Activity</h2>
-      <p className="mt-1 text-sm text-ink/60">Every payment has a receipt anyone can check.</p>
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat icon={ReceiptIcon} label="Sent home" value={eur(total)} hint={`${state.receipts.length} payments`} />
+        <Stat icon={Zap} label="Average arrival" value={avg ? `${avg} ms` : "–"} hint="Milan to Lagos" />
+        <Stat icon={Gauge} label="Network fees" value={eurFee(fees)} hint="All payments together" />
+        <Stat icon={List} label="Receipts" value={String(state.receipts.length)} hint="Each one checkable" />
+      </div>
 
-      {groups.length === 0 ? (
-        <p className="mt-6 rounded-xl bg-sand-50 p-6 text-center text-sm text-ink/55">
-          No payments yet. Send something from the Send tab and it will show up here.
-        </p>
-      ) : (
-        <div className="mt-3 divide-y divide-sand-200">
-          {groups.map(({ key, receipts }) =>
-            receipts.length === 1 ? (
-              <Row key={key} receipt={receipts[0]} />
-            ) : (
-              <details key={key} className="group">
-                <summary className="flex cursor-pointer list-none items-center gap-3 py-3 hover:bg-sand-50">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-moss-50 text-moss-700">
-                    <Droplets className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">Daily support · {receipts.length} payments</p>
-                    <p className="truncate text-xs text-ink/55">{receipts[0].counterparty} · tap to see each day</p>
-                  </div>
-                  <p className="shrink-0 text-sm font-semibold tabular-nums">
-                    {eur(receipts.reduce((sum, r) => sum + r.amountEur, 0))}
-                  </p>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-ink/30 transition group-open:rotate-90" />
-                </summary>
-                <div className="ml-6 divide-y divide-sand-100 border-l border-sand-200 pl-4">
-                  {receipts.map((r) => (
-                    <Row key={r.id} receipt={r} />
-                  ))}
-                </div>
-              </details>
-            )
-          )}
+      <Card>
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="font-display text-2xl font-semibold tracking-tight">Every payment</h2>
+            <p className="mt-1 text-sm text-ink/55">Open any one to see its receipt. Anyone you share it with can check it.</p>
+          </div>
+          <div className="flex flex-wrap gap-1 rounded-2xl bg-sand-100 p-1">
+            {FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilter(f.id)}
+                aria-pressed={filter === f.id}
+                className={cx(
+                  "flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold transition",
+                  filter === f.id ? "bg-white text-ink shadow-soft" : "text-ink/55 hover:text-ink"
+                )}
+              >
+                {f.id !== "all" && <span className={cx("h-2 w-2 rounded-full", GOALS[f.id].swatch.bar)} />}
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
-      )}
-    </Card>
+
+        {groups.length === 0 ? (
+          <div className="mt-6">
+            <EmptyState icon={ReceiptIcon} title={filter === "all" ? "No payments yet" : `Nothing for ${GOALS[filter].title} yet`}>
+              <button
+                type="button"
+                onClick={() => onNavigate(filter === "all" ? "send" : GOALS[filter].tab)}
+                className="mt-2 font-semibold text-moss-700 hover:underline"
+              >
+                {filter === "all" ? "Send your first payment" : `Go to ${GOALS[filter].title}`}
+              </button>
+            </EmptyState>
+          </div>
+        ) : (
+          <div className="mt-6 space-y-6">
+            {days.map((day) => (
+              <section key={day}>
+                <h3 className="px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/40">{day}</h3>
+                <div className="mt-1 space-y-0.5">
+                  {groups
+                    .filter((g) => g.day === day)
+                    .map(({ key, receipts: list }) =>
+                      list.length === 1 ? (
+                        <Row key={key} receipt={list[0]} />
+                      ) : (
+                        <details key={key} className="group rounded-2xl open:bg-sand-50/60">
+                          <summary className="flex cursor-pointer list-none items-center gap-3.5 rounded-2xl px-3 py-3 transition hover:bg-sand-50">
+                            <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", GOALS.everyday.swatch.bg, GOALS.everyday.swatch.fg)}>
+                              <Droplets className="h-[18px] w-[18px]" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold">Daily support · {list.length} payments</p>
+                              <p className="truncate text-xs text-ink/50">{list[0].counterparty} · tap to see each day</p>
+                            </div>
+                            <p className="shrink-0 text-sm font-semibold tabular-nums">
+                              {eur(list.reduce((sum, r) => sum + r.amountEur, 0))}
+                            </p>
+                            <ChevronDown className="-mr-1 h-4 w-4 shrink-0 text-ink/35 transition group-open:rotate-180" />
+                          </summary>
+                          <div className="ml-8 border-l border-sand-200 pb-2 pl-3">
+                            {list.map((r) => (
+                              <Row key={r.id} receipt={r} />
+                            ))}
+                          </div>
+                        </details>
+                      )
+                    )}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </Card>
+    </div>
   );
 }

@@ -1,12 +1,22 @@
 "use client";
 
-import { Check, Clock, Gift, Lock, Users } from "lucide-react";
+import { Check, Clock, Gift, Lock, PiggyBank, ShieldCheck, Undo2 } from "lucide-react";
 import { dateTime, eur, ngn } from "@/lib/format";
 import type { SenderView } from "@/lib/types";
-import { Button, Card, Countdown, cx, Pill, useServerNow } from "./ui";
+import { StoryLinks } from "./story-links";
+import type { TabId } from "./story";
+import { Avatar, Button, Card, Countdown, cx, Pill, ProgressRing, SectionHeading, useServerNow } from "./ui";
 import type { Salda } from "./use-salda";
 
-export function CirclePanel({ salda, state }: { salda: Salda; state: SenderView }) {
+export function CirclePanel({
+  salda,
+  state,
+  onNavigate,
+}: {
+  salda: Salda;
+  state: SenderView;
+  onNavigate: (tab: TabId) => void;
+}) {
   const circle = state.circle;
   const now = useServerNow(state.now);
   const recipient = circle.members.find((m) => m.id === circle.recipientId)!;
@@ -18,180 +28,211 @@ export function CirclePanel({ salda, state }: { salda: Salda; state: SenderView 
     circle.status === "PAID_OUT"
       ? circle.members[(circle.members.findIndex((m) => m.id === circle.recipientId) + 1) % circle.members.length]
       : recipient;
+  const progress = circle.status === "PAID_OUT" ? 1 : lockedCount / contributors.length;
 
   return (
-    <div className="space-y-5">
-      <Card>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink/50">
-              <Users className="h-3.5 w-3.5" /> Savings circle · Ajo / Esusu
-            </p>
-            <h2 className="mt-1 font-display text-xl font-semibold">{circle.name}</h2>
-          </div>
-          <Pill tone={collecting ? "gold" : circle.status === "PAID_OUT" ? "green" : circle.status === "REFUNDED" ? "red" : "neutral"}>
-            {collecting
-              ? "Collecting"
-              : circle.status === "PAID_OUT"
-                ? "Paid out"
-                : circle.status === "REFUNDED"
-                  ? "Everyone refunded"
-                  : "Not started"}
-          </Pill>
-        </div>
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="space-y-6">
+        <Card>
+          <SectionHeading
+            eyebrow="Family circle · Ajo / Esusu"
+            title={circle.name}
+            description={`${circle.members.length} relatives each put in ${eur(circle.contributionEur, 0)}. One of them takes the whole pot each round.`}
+            action={
+              <Pill tone={collecting ? "gold" : circle.status === "PAID_OUT" ? "green" : circle.status === "REFUNDED" ? "red" : "neutral"}>
+                {collecting && <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-gold-400" />}
+                {collecting
+                  ? "Collecting"
+                  : circle.status === "PAID_OUT"
+                    ? "Paid out"
+                    : circle.status === "REFUNDED"
+                      ? "Everyone refunded"
+                      : "Not started"}
+              </Pill>
+            }
+          />
 
-        <div className="mt-4 rounded-xl bg-moss-800 p-4 text-white">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs uppercase tracking-wide text-white/60">Round {circle.round} goes to</p>
-              <p className="mt-0.5 flex items-center gap-2 text-lg font-semibold">
-                <Gift className="h-5 w-5 text-moss-200" /> {recipient.name}
-                <span className="text-sm font-normal text-white/60">{recipient.city}</span>
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="font-display text-2xl font-semibold tabular-nums">{eur(pot, 0)}</p>
-              <p className="text-xs text-white/60">{ngn(pot * state.eurNgn)}</p>
+          <div className="hero-surface relative mt-6 overflow-hidden rounded-3xl p-6 text-white">
+            <div aria-hidden className="hero-grid absolute inset-0" />
+            <div className="relative flex flex-col items-center gap-6 sm:flex-row sm:items-center">
+              <ProgressRing value={progress} size={148} stroke={11}>
+                <span className="font-display text-4xl font-semibold tabular-nums">
+                  {circle.status === "PAID_OUT" ? contributors.length : lockedCount}
+                  <span className="text-xl text-white/45">/{contributors.length}</span>
+                </span>
+                <span className="text-[11px] uppercase tracking-wider text-white/55">locked in</span>
+              </ProgressRing>
+
+              <div className="min-w-0 flex-1 text-center sm:text-left">
+                <p className="text-xs uppercase tracking-[0.14em] text-white/55">Round {circle.round} goes to</p>
+                <p className="mt-1 flex items-center justify-center gap-2 text-2xl font-semibold sm:justify-start">
+                  <Gift className="h-5 w-5 text-gold-400" /> {recipient.name}
+                  <span className="text-sm font-normal text-white/55">{recipient.city}</span>
+                </p>
+                <p className="mt-3 font-display text-5xl font-semibold tabular-nums tracking-tight">{eur(pot, 0)}</p>
+                <p className="text-sm text-white/55">about {ngn(pot * state.eurNgn)}</p>
+                {collecting && circle.deadlineAt && (
+                  <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-sm ring-1 ring-inset ring-white/15">
+                    <Clock className="h-4 w-4 text-gold-400" />
+                    <Countdown until={circle.deadlineAt} now={now} /> left to lock in
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="mt-4 h-2 rounded-full bg-white/15">
-            <div
-              className="h-2 rounded-full bg-moss-200 transition-all duration-500"
-              style={{ width: `${(lockedCount / contributors.length) * 100}%` }}
-            />
-          </div>
-          <div className="mt-2 flex items-center justify-between text-sm text-white/75">
-            <span>
-              {lockedCount} of {contributors.length} members locked in
-            </span>
-            {collecting && circle.deadlineAt && (
-              <span className="flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5" />
-                <Countdown until={circle.deadlineAt} now={now} /> left
-              </span>
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+            {circle.members.map((m) => {
+              const lock = circle.locks.find((l) => l.memberId === m.id);
+              const isRecipient = m.id === circle.recipientId;
+              const you = m.name === "You";
+              return (
+                <li
+                  key={m.id}
+                  className={cx(
+                    "flex items-center justify-between gap-3 rounded-2xl border p-4 transition",
+                    isRecipient
+                      ? "border-gold-400/40 bg-gold-100/40"
+                      : lock?.status === "LOCKED" || lock?.status === "RELEASED"
+                        ? "border-moss-200 bg-moss-50/50"
+                        : "border-sand-200 bg-white"
+                  )}
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar name={m.name} />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">
+                        {m.name}
+                        {you && <span className="ml-1.5 text-xs font-normal text-ink/45">(Milan)</span>}
+                      </p>
+                      <p className="text-xs text-ink/50">{you ? "That is you" : m.city}</p>
+                    </div>
+                  </div>
+
+                  {isRecipient ? (
+                    <Pill tone="gold">
+                      <Gift className="h-3 w-3" /> Receives
+                    </Pill>
+                  ) : lock ? (
+                    <Pill tone={lock.status === "REFUNDED" ? "red" : "green"}>
+                      {lock.status === "LOCKED" && (
+                        <>
+                          <Lock className="h-3 w-3" /> Locked in
+                        </>
+                      )}
+                      {lock.status === "RELEASED" && (
+                        <>
+                          <Check className="h-3 w-3" /> Paid in
+                        </>
+                      )}
+                      {lock.status === "REFUNDED" && "Refunded"}
+                    </Pill>
+                  ) : collecting ? (
+                    <Button
+                      size="sm"
+                      variant={you ? "primary" : "secondary"}
+                      disabled={!!salda.busy}
+                      onClick={() => salda.act({ type: "circle_lock", memberId: m.id }, "Locking")}
+                    >
+                      {you ? `Lock in ${eur(circle.contributionEur, 0)}` : "Lock in for them"}
+                    </Button>
+                  ) : (
+                    <span className="text-xs text-ink/40">Waiting</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="mt-6">
+            {!collecting ? (
+              <>
+                <Button
+                  size="lg"
+                  className="w-full"
+                  disabled={!!salda.busy}
+                  onClick={() => salda.act({ type: "circle_start", windowSec: 120 }, "Starting")}
+                >
+                  {circle.status === "PAID_OUT"
+                    ? `Start round ${circle.round + 1} for ${nextRecipient.name}`
+                    : circle.status === "REFUNDED"
+                      ? `Try round ${circle.round} again`
+                      : `Start round ${circle.round}`}
+                </Button>
+                <p className="mt-2 text-center text-xs text-ink/50">Members get 2 minutes to lock in (shortened for the demo).</p>
+              </>
+            ) : (
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={!!salda.busy}
+                onClick={() => salda.act({ type: "circle_cancel" }, "Refunding")}
+              >
+                Cancel round and refund everyone
+              </Button>
             )}
           </div>
-        </div>
+        </Card>
+      </div>
 
-        <p className="mt-4 text-sm leading-relaxed text-ink/65">
-          <strong className="text-ink">All or nothing.</strong> Each member&apos;s {eur(circle.contributionEur, 0)} is
-          set aside, not sent. The pot is paid only when everyone is in. If someone misses the deadline, every member
-          gets their money back, so nobody pays for a no-show.
-        </p>
-
-        <ul className="mt-4 space-y-2">
-          {circle.members.map((m) => {
-            const lock = circle.locks.find((l) => l.memberId === m.id);
-            const isRecipient = m.id === circle.recipientId;
-            return (
-              <li key={m.id} className="flex items-center justify-between gap-3 rounded-xl border border-sand-200 px-4 py-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    className={cx(
-                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
-                      isRecipient ? "bg-gold-100 text-gold-700" : "bg-sand-100 text-ink/70"
-                    )}
-                  >
-                    {m.name[0]}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{m.name}</p>
-                    <p className="text-xs text-ink/55">{m.city}</p>
-                  </div>
-                </div>
-
-                {isRecipient ? (
-                  <Pill tone="gold">Receives this round</Pill>
-                ) : lock ? (
-                  <Pill tone={lock.status === "REFUNDED" ? "red" : "green"}>
-                    {lock.status === "LOCKED" && (
-                      <>
-                        <Lock className="h-3 w-3" /> Locked in
-                      </>
-                    )}
-                    {lock.status === "RELEASED" && (
-                      <>
-                        <Check className="h-3 w-3" /> Paid in
-                      </>
-                    )}
-                    {lock.status === "REFUNDED" && "Refunded"}
-                  </Pill>
-                ) : collecting ? (
-                  <Button
-                    size="sm"
-                    variant={m.name === "You" ? "primary" : "secondary"}
-                    disabled={!!salda.busy}
-                    onClick={() => salda.act({ type: "circle_lock", memberId: m.id }, "Locking")}
-                  >
-                    {m.name === "You" ? `Lock in ${eur(circle.contributionEur, 0)}` : "Lock in for them"}
-                  </Button>
-                ) : (
-                  <span className="text-xs text-ink/45">Waiting</span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          {!collecting && (
-            <>
-              <Button
-                className="flex-1"
-                disabled={!!salda.busy}
-                onClick={() => salda.act({ type: "circle_start", windowSec: 120 }, "Starting")}
-              >
-                {circle.status === "PAID_OUT"
-                  ? `Start round ${circle.round + 1} for ${nextRecipient.name}`
-                  : circle.status === "REFUNDED"
-                    ? `Try round ${circle.round} again`
-                    : `Start round ${circle.round}`}
-              </Button>
-              <p className="w-full text-xs text-ink/55">Members get 2 minutes to lock in (shortened for the demo).</p>
-            </>
-          )}
-          {collecting && (
-            <Button
-              variant="danger"
-              size="sm"
-              disabled={!!salda.busy}
-              onClick={() => salda.act({ type: "circle_cancel" }, "Refunding")}
-            >
-              Cancel round and refund everyone
-            </Button>
-          )}
-        </div>
-      </Card>
-
-      {circle.history.length > 0 && (
-        <Card>
-          <h3 className="font-display text-lg font-semibold">Past rounds</h3>
-          <ul className="mt-3 divide-y divide-sand-200">
-            {circle.history.map((h) => (
-              <li key={h.closedAt} className="flex items-center justify-between py-3 text-sm">
-                <div>
-                  <p className="font-medium">
-                    Round {h.round} · {h.recipient}
-                  </p>
-                  <p className="text-xs text-ink/55">{dateTime(h.closedAt)}</p>
-                </div>
-                {h.outcome === "PAID_OUT" ? (
-                  <span className="font-semibold tabular-nums text-moss-700">{eur(h.potEur, 0)} paid</span>
-                ) : (
-                  <span className="text-ink/55">Refunded</span>
-                )}
-              </li>
-            ))}
+      <aside className="space-y-6 xl:sticky xl:top-28 xl:self-start">
+        <Card className="!p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/45">The rule</p>
+          <p className="mt-2 font-display text-xl font-semibold">All or nothing</p>
+          <ul className="mt-3 space-y-3 text-sm text-ink/65">
+            <li className="flex gap-2.5">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-moss-600" />
+              Each contribution is set aside, not sent.
+            </li>
+            <li className="flex gap-2.5">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-moss-600" />
+              The pot is paid only when everyone is in.
+            </li>
+            <li className="flex gap-2.5">
+              <Undo2 className="mt-0.5 h-4 w-4 shrink-0 text-gold-700" />
+              Miss the deadline and every member gets their money back, so nobody pays for a no-show.
+            </li>
           </ul>
         </Card>
-      )}
 
-      <p className="px-1 text-xs leading-relaxed text-ink/50">
-        Demo note: this build runs one sending node and one receiving node, so you lock in on behalf of the other
-        members here, and every contribution travels from the sending node to the receiving node. In a real circle each
-        member pays from their own phone.
-      </p>
+        <Card className="!p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/45">Past rounds</p>
+          {circle.history.length === 0 ? (
+            <p className="mt-3 flex items-center gap-2 text-sm text-ink/50">
+              <PiggyBank className="h-4 w-4" /> No rounds finished yet.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {circle.history.map((h) => (
+                <li key={h.closedAt} className="flex items-center justify-between gap-3 rounded-xl bg-sand-50 px-3 py-2.5 text-sm">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <Avatar name={h.recipient} size="sm" />
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">
+                        Round {h.round} · {h.recipient}
+                      </p>
+                      <p className="text-xs text-ink/50">{dateTime(h.closedAt)}</p>
+                    </div>
+                  </div>
+                  {h.outcome === "PAID_OUT" ? (
+                    <span className="shrink-0 font-semibold tabular-nums text-moss-700">{eur(h.potEur, 0)}</span>
+                  ) : (
+                    <span className="shrink-0 text-ink/50">Refunded</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <StoryLinks current="circle" state={state} onNavigate={onNavigate} />
+
+        <p className="px-1 text-xs leading-relaxed text-ink/45">
+          Demo note: this build runs one sending node and one receiving node, so you lock in on behalf of the other
+          members here, and every contribution travels from the sending node to the receiving node. In a real circle
+          each member pays from their own phone.
+        </p>
+      </aside>
     </div>
   );
 }
