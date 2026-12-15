@@ -50,7 +50,7 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen pb-28 sm:pb-12">
       <header className="sticky top-0 z-30 border-b border-sand-200 bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-[calc(50%+21rem)] items-center justify-between px-4 py-3">
           <Logo />
           <div className="flex items-center gap-2">
             <ModeBadge mode={state.mode} />
@@ -66,7 +66,7 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-5 px-4 pt-5">
+      <main className="mx-auto max-w-[calc(50%+21rem)] space-y-5 px-4 pt-5">
         {state.nodeError && (
           <div role="alert" className="rounded-xl bg-clay-100 p-4 text-sm text-clay-600">
             <strong>Payments are unavailable.</strong> Salda cannot reach its Fiber node, so nothing can be sent right
@@ -126,7 +126,7 @@ export default function Dashboard() {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-sand-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
         aria-label="Sections"
       >
-        <div className="mx-auto flex max-w-2xl">
+        <div className="mx-auto flex max-w-[calc(50%+21rem)]">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
