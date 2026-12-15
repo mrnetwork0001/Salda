@@ -2,6 +2,7 @@
 
 import { use, useEffect, useState } from "react";
 import { Check, Copy, Download, MessageCircle, Printer, ShieldCheck, X } from "lucide-react";
+import { DeliveryDetail } from "@/components/delivery-status";
 import { Button, buttonClass, cx, Logo, ModeBadge } from "@/components/ui";
 import { money } from "@/lib/corridors";
 import { dateTime, whatsappUrl } from "@/lib/format";
@@ -27,6 +28,18 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
       .then(async (res) => (res.ok ? setReceipt((await res.json()) as Receipt) : setMissing(true)))
       .catch(() => setMissing(true));
   }, [id]);
+
+  // While airtime, a token or a transfer is still on its way, look again every few seconds.
+  const pending = receipt?.delivery && ["queued", "processing"].includes(receipt.delivery.status);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setInterval(() => {
+      fetch(`/api/receipt/${id}`, { cache: "no-store" })
+        .then(async (res) => res.ok && setReceipt((await res.json()) as Receipt))
+        .catch(() => {});
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [id, pending]);
 
   if (missing) {
     return (
@@ -97,6 +110,13 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
             />
             <Line label="Settled in" value={receipt.assetSymbol} />
           </dl>
+
+          {receipt.delivery && (
+            <div className="border-t border-sand-200 px-6 py-4">
+              <p className="mb-2 text-xs font-medium text-ink/55">What happened next</p>
+              <DeliveryDetail delivery={receipt.delivery} />
+            </div>
+          )}
 
           <div className="space-y-3 border-t border-sand-200 bg-sand-50 px-6 py-5">
             <Mono label="Payment fingerprint (payment hash)" value={receipt.paymentHash} />

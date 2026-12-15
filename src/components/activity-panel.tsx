@@ -5,11 +5,12 @@ import { useState } from "react";
 import { ChevronDown, Droplets, Gauge, List, Receipt as ReceiptIcon, Zap } from "lucide-react";
 import { money, moneyOf } from "@/lib/corridors";
 import { dateTime } from "@/lib/format";
-import type { Receipt, SenderView } from "@/lib/types";
+import type { Delivery, Receipt, SenderView } from "@/lib/types";
+import { DeliveryPill } from "./delivery-status";
 import { GOALS, goalOf, type GoalId, type TabId } from "./story";
 import { Card, cx, EmptyState, Stat } from "./ui";
 
-function Row({ receipt, label }: { receipt: Receipt; label?: string }) {
+function Row({ receipt, label, delivery }: { receipt: Receipt; label?: string; delivery?: Delivery }) {
   // Each receipt in the currencies of the corridor it was paid in.
   const { s: send, l: local } = money(receipt.corridor);
   const goal = goalOf(receipt.kind);
@@ -24,6 +25,11 @@ function Row({ receipt, label }: { receipt: Receipt; label?: string }) {
         <p className="truncate text-xs text-ink/50">
           {receipt.counterparty} · {dateTime(receipt.settledAt)} · arrived in {receipt.latencyMs} ms
         </p>
+        {delivery && (
+          <span className="mt-1 block">
+            <DeliveryPill delivery={delivery} />
+          </span>
+        )}
       </div>
       <div className="shrink-0 text-right">
         <p className="text-sm font-semibold tabular-nums">{send(receipt.amountEur)}</p>
@@ -52,6 +58,7 @@ function dayLabel(iso: string): string {
 export function ActivityPanel({ state, onNavigate }: { state: SenderView; onNavigate: (tab: TabId) => void }) {
   const [filter, setFilter] = useState<"all" | GoalId>("all");
   const { s: send, fee, corridor } = moneyOf(state);
+  const deliveryFor = (id: string) => state.deliveries?.find((d) => d.receiptId === id);
   const receipts = state.receipts.filter((r) => filter === "all" || goalOf(r.kind).id === filter);
 
   // Daily-support payments are grouped under their stream so 30 rows do not bury everything else.
@@ -126,7 +133,7 @@ export function ActivityPanel({ state, onNavigate }: { state: SenderView; onNavi
                     .filter((g) => g.day === day)
                     .map(({ key, receipts: list }) =>
                       list.length === 1 ? (
-                        <Row key={key} receipt={list[0]} />
+                        <Row key={key} receipt={list[0]} delivery={deliveryFor(list[0].id)} />
                       ) : (
                         <details key={key} className="group rounded-2xl open:bg-sand-50/60">
                           <summary className="flex cursor-pointer list-none items-center gap-3.5 rounded-2xl px-3 py-3 transition hover:bg-sand-50">
@@ -144,7 +151,7 @@ export function ActivityPanel({ state, onNavigate }: { state: SenderView; onNavi
                           </summary>
                           <div className="ml-8 border-l border-sand-200 pb-2 pl-3">
                             {list.map((r) => (
-                              <Row key={r.id} receipt={r} />
+                              <Row key={r.id} receipt={r} delivery={deliveryFor(r.id)} />
                             ))}
                           </div>
                         </details>

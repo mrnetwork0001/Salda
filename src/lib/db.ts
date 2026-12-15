@@ -14,7 +14,7 @@ import path from "path";
 import { CORRIDOR_IDS, DEFAULT_CORRIDOR, getCorridor, round6, type CorridorId } from "./corridors";
 import { getMode } from "./money";
 import type { SimState } from "./sim-network";
-import type { ActionTrace, Circle, Drip, PaymentRequest, Project, Receipt, RpcLogEntry } from "./types";
+import type { ActionTrace, Circle, Delivery, Drip, PaymentRequest, Project, Receipt, RpcLogEntry } from "./types";
 import { currentCorridor, currentWorld, dataDir, listWallets, runInWorld, walletDir, worldId, type WorldKey } from "./world";
 
 export { dataDir };
@@ -27,6 +27,8 @@ export interface Db {
   circle: Circle;
   /** Payment requests from family. Missing in older data files; getDb defaults it to []. */
   requests: PaymentRequest[];
+  /** Airtime, electricity and bank deliveries that follow payments. Missing in older files. */
+  deliveries?: Delivery[];
   /** Preimages for hold invoices. Server-side only: never sent to a browser until settled. */
   secrets: Record<string, string>;
   /** Every payment hash a sender's device has locked with. Missing in older files. */

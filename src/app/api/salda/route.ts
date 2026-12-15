@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cancelRound, lockContribution, startRound } from "@/lib/circle";
 import { resetDb, saveDb, withLock } from "@/lib/db";
+import { checkDeliveryRequest, deliveryKindOf, queueDelivery } from "@/lib/deliveries";
 import { startDrip, stopDrip } from "@/lib/drip";
 import { ensureEngine } from "@/lib/engine";
 import { deviceHashOf } from "@/lib/device";
@@ -60,10 +61,14 @@ async function handlePost(req: NextRequest) {
           const amountEur = checkSendAmount(Number(body.amountEur), m.corridor.send.min, m.corridor.send.max, "The amount");
           const recipient = text(body.recipient, m.corridor.people.mum).slice(0, 60);
           const category = text(body.category, "Family support").slice(0, 40);
+          // Airtime, electricity and bank account payments carry what to deliver; checked before any money moves.
+          const kind = deliveryKindOf(category);
+          const deliver = kind ? checkDeliveryRequest(body.deliver, kind) : null;
           const receipt = await withAction(`Send ${m.s(amountEur)} · ${category}`, () =>
             payInstant({ kind: "direct", title: category, counterparty: recipient, amountEur })
           );
-          return { receiptId: receipt.id };
+          const delivery = deliver ? queueDelivery(receipt, deliver) : null;
+          return { receiptId: receipt.id, deliveryId: delivery?.id };
         }
 
         case "create_project": {

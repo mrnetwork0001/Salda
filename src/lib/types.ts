@@ -43,6 +43,57 @@ export interface RateInfo {
   providerUrl: string;
 }
 
+// ---------- Deliveries: what happens after the Fiber payment ----------
+
+/** What the money becomes at the other end: airtime, an electricity token, or money in a bank account. */
+export type DeliveryKind = "airtime" | "electricity" | "bank";
+
+export type DeliveryStatus = "queued" | "processing" | "delivered" | "failed" | "not_connected";
+
+export interface Delivery {
+  id: string;
+  receiptId: string;
+  kind: DeliveryKind;
+  /** "Reloadly", "VTpass", "Flutterwave", "Xendit". */
+  provider: string;
+  /** True when the provider ran in its test (sandbox) mode: nothing real was delivered. */
+  testMode: boolean;
+  /** Phone, meter or account number, shown masked outside the sender's app. */
+  target: string;
+  /** Bank code (Flutterwave) or channel code (Xendit) for bank payouts. */
+  bank?: string;
+  bankName?: string;
+  accountName?: string;
+  amountLocal: number;
+  currency: string;
+  status: DeliveryStatus;
+  /** The provider's own reference for the delivery. */
+  reference?: string;
+  /** Electricity token, when the provider returns one. */
+  token?: string;
+  units?: string;
+  /** Plain-words detail: what was delivered, or why it failed. */
+  detail?: string;
+  attempts: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Whether a delivery provider is set up for the current corridor. */
+export interface ProviderState {
+  provider: string | null;
+  connected: boolean;
+  testMode: boolean;
+}
+
+/** What the sender asks to be delivered with a payment. */
+export interface DeliveryRequest {
+  kind: DeliveryKind;
+  target: string;
+  bank?: string;
+  accountName?: string;
+}
+
 export interface Receipt {
   id: string;
   kind: ReceiptKind;
@@ -74,6 +125,8 @@ export interface Receipt {
   approvedBy?: string;
   /** Circle contributions: true when it was the sender's own seat (charged to their wallet). */
   fromYou?: boolean;
+  /** Only in API responses: what the payment became at the other end (airtime, token, bank transfer). */
+  delivery?: Delivery;
 }
 
 // ---------- Payment requests ("Mum asks, you pay") ----------
@@ -372,6 +425,10 @@ export interface SenderView {
   receipts: Receipt[];
   /** Payment requests from family, newest first. Optional so older servers still type-check. */
   requests?: PublicPaymentRequest[];
+  /** Airtime, electricity and bank deliveries that followed payments, newest first. */
+  deliveries?: Delivery[];
+  /** Which delivery providers this server has, and whether they run in test mode. */
+  providers?: { airtime: ProviderState; electricity: ProviderState; bank: ProviderState };
   inspector?: { actions: ActionTrace[]; rpcLog: RpcLogEntry[] };
   now: number;
 }

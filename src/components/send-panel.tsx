@@ -5,14 +5,16 @@ import { useRef, useState } from "react";
 
 /** One real day, the stream's normal interval. */
 const DAY_MS = 86_400_000;
-import { Check, Copy, Droplets, HeartHandshake, Hourglass, Inbox, Smartphone, Square, Store, Zap } from "lucide-react";
+import { Check, Copy, Droplets, HeartHandshake, Hourglass, Inbox, Landmark, Smartphone, Square, Store, Zap } from "lucide-react";
+import { ID_CHANNELS, NG_BANKS, TEST_VALUES } from "@/lib/banks";
 import { moneyOf, rateSourceLine, type Corridor } from "@/lib/corridors";
 import { dateTime, duration } from "@/lib/format";
-import type { Drip, PublicPaymentRequest, RequestView, SenderView } from "@/lib/types";
+import type { DeliveryKind, Drip, ProviderState, PublicPaymentRequest, RequestView, SenderView } from "@/lib/types";
+import { DeliveryDetail } from "./delivery-status";
 import { FeeCompare } from "./fee-compare";
 import { StoryLinks } from "./story-links";
 import { openRequests, purposePhrase, REQUEST_STATUS, requestIcon, type TabId } from "./story";
-import { Avatar, Button, buttonClass, Card, cx, Field, Input, Pill, SectionHeading, useServerNow } from "./ui";
+import { Avatar, Button, buttonClass, Card, cx, Field, Input, inputClass, Pill, SectionHeading, useServerNow } from "./ui";
 import type { Salda } from "./use-salda";
 
 /** What a payment can be for, with examples in the corridor's own words. */
@@ -21,9 +23,32 @@ function purposesFor(c: Corridor) {
   return [
     { id: "Electricity", hint: c.send.electricityHint, icon: Zap, placeholder: `${mum}'s meter, e.g. ${c.send.meterExample}` },
     { id: "Airtime & data", hint: "Any network", icon: Smartphone, placeholder: `${mum}'s number, e.g. ${c.send.phoneExample}` },
+    {
+      id: "Bank account",
+      hint: c.recipient.currency.code === "NGN" ? "Any Nigerian bank" : "Bank or e-wallet",
+      icon: Landmark,
+      placeholder: "Account number",
+    },
     { id: "Family support", hint: "Pocket money", icon: HeartHandshake, placeholder: `Who it is for, e.g. ${mum}` },
     { id: "Shop or market", hint: "Pay a trader", icon: Store, placeholder: "Shop name" },
   ];
+}
+
+const KIND_OF: Record<string, DeliveryKind> = {
+  Electricity: "electricity",
+  "Airtime & data": "airtime",
+  "Bank account": "bank",
+};
+
+/** The same checks the server makes, so the button only lights up when the details are complete. */
+function deliveryProblem(kind: DeliveryKind, target: string, bank: string, holder: string, needsHolder: boolean): string | null {
+  const d = target.replace(/[\s-]/g, "");
+  if (kind === "airtime") return /^\+?\d{10,14}$/.test(d) ? null : "Enter the phone number to top up";
+  if (kind === "electricity") return /^\d{11,13}$/.test(d) ? null : "Enter the prepaid meter number (11 to 13 digits)";
+  if (!bank) return "Choose the bank";
+  if (!/^\d{6,20}$/.test(d)) return "Enter the account number";
+  if (needsHolder && !holder.trim()) return "Add the account holder's name";
+  return null;
 }
 
 export function SendPanel({
@@ -41,6 +66,8 @@ export function SendPanel({
   const [purposeId, setPurposeId] = useState(PURPOSES[0].id);
   const purpose = PURPOSES.find((p) => p.id === purposeId) ?? PURPOSES[0];
   const [recipient, setRecipient] = useState("");
+  const [bank, setBank] = useState("");
+  const [holder, setHolder] = useState("");
   const [amount, setAmount] = useState(String(corridor.send.defaultAmount));
   const [lastId, setLastId] = useState<string | null>(null);
   const dripRef = useRef<HTMLDivElement>(null);
@@ -55,20 +82,40 @@ export function SendPanel({
   const measured = state.receipts.find((r) => r.amountEur > 0);
   const networkPct = measured ? (measured.feeEur / measured.amountEur) * 100 : undefined;
   const Icon = purpose.icon;
+  const nigeria = corridor.recipient.currency.code === "NGN";
+  const banks = nigeria ? NG_BANKS : ID_CHANNELS;
+  const kind = KIND_OF[purpose.id] as DeliveryKind | undefined;
+  const provider = kind ? state.providers?.[kind] : undefined;
+  const problem = kind ? deliveryProblem(kind, recipient, bank, holder, !nigeria) : null;
+  const lastDelivery = last ? state.deliveries?.find((d) => d.receiptId === last.id) : undefined;
+
+  function fillTestValues() {
+    if (kind === "electricity") setRecipient(TEST_VALUES.meter);
+    if (kind === "bank") {
+      const t = nigeria ? TEST_VALUES.ngAccount : TEST_VALUES.idAccount;
+      setBank(t.bank);
+      setRecipient(t.account);
+      if (!nigeria) setHolder(TEST_VALUES.idAccount.holder);
+    }
+  }
 
   async function sendNow() {
     // The receipt names who it is for: Mum by default, with a meter or phone number kept as a detail.
     const typedIn = recipient.trim();
     const mum = corridor.people.mum;
+    const bankName = banks.find((b) => b.code === bank)?.name;
     const forWhom =
       purpose.id === "Shop or market"
         ? typedIn || "Shop"
-        : !typedIn
-          ? mum
-          : /^[\d\s+()-]+$/.test(typedIn)
-            ? `${mum} · ${typedIn}`
-            : typedIn;
-    const res = await salda.act({ type: "send", amountEur, recipient: forWhom, category: purpose.id }, "Sending");
+        : kind === "bank"
+          ? `${holder.trim() || mum} · ${bankName ?? "Bank"}`
+          : !typedIn
+            ? mum
+            : /^[\d\s+()-]+$/.test(typedIn)
+              ? `${mum} · ${typedIn}`
+              : typedIn;
+    const deliver = kind ? { target: typedIn, bank: kind === "bank" ? bank : undefined, accountName: holder.trim() || undefined } : undefined;
+    const res = await salda.act({ type: "send", amountEur, recipient: forWhom, category: purpose.id, deliver }, "Sending");
     if (res.ok) setLastId((res.result as { receiptId: string }).receiptId);
   }
 
@@ -87,7 +134,7 @@ export function SendPanel({
           <div className="mt-6 space-y-6">
             <div>
               <span className="text-sm font-medium text-ink/75">What is it for?</span>
-              <div className="mt-2 grid grid-cols-2 gap-2.5 md:grid-cols-4">
+              <div className="mt-2 grid grid-cols-2 gap-2.5 md:grid-cols-3 2xl:grid-cols-5">
                 {PURPOSES.map((p) => {
                   const PIcon = p.icon;
                   const on = purpose.id === p.id;
@@ -95,7 +142,10 @@ export function SendPanel({
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => setPurposeId(p.id)}
+                      onClick={() => {
+                        if (p.id !== purpose.id) setRecipient("");
+                        setPurposeId(p.id);
+                      }}
                       aria-pressed={on}
                       className={cx(
                         "flex flex-col items-start gap-3 rounded-2xl border p-4 text-left transition",
@@ -164,7 +214,7 @@ export function SendPanel({
                     {local(amountEur * state.eurNgn)}
                   </span>
                   <span className="mt-3 flex items-center gap-2 text-xs text-ink/55">
-                    <Avatar name={recipient || corridor.people.mum} size="sm" />
+                    <Avatar name={(kind ? holder : recipient) || corridor.people.mum} size="sm" />
                     <span>
                       {purpose.id} · {money.rate}
                       <span className="block text-ink/40">
@@ -184,26 +234,70 @@ export function SendPanel({
               </div>
             </div>
 
-            <Field label="Who or what are you paying?">
-              <div className="relative">
-                <Icon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" />
-                <Input
-                  value={recipient}
-                  onChange={(e) => setRecipient(e.target.value)}
-                  placeholder={purpose.placeholder}
-                  className="pl-10"
-                />
+            {kind === "bank" && (
+              <div className={cx("grid gap-4", nigeria ? "md:grid-cols-2" : "md:grid-cols-3")}>
+                <Field label={nigeria ? "Bank" : "Bank or e-wallet"}>
+                  <select value={bank} onChange={(e) => setBank(e.target.value)} className={inputClass}>
+                    <option value="">Choose…</option>
+                    {banks.map((b) => (
+                      <option key={b.code} value={b.code}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Account number">
+                  <Input
+                    inputMode="numeric"
+                    value={recipient}
+                    onChange={(e) => setRecipient(e.target.value)}
+                    placeholder={nigeria ? "10 digits" : "Account or phone number"}
+                  />
+                </Field>
+                {!nigeria && (
+                  <Field label="Account holder">
+                    <Input value={holder} onChange={(e) => setHolder(e.target.value)} placeholder={`e.g. ${corridor.people.mum}`} />
+                  </Field>
+                )}
               </div>
-            </Field>
+            )}
+
+            {kind !== "bank" && (
+              <Field
+                label={
+                  kind === "airtime"
+                    ? "Phone number to top up"
+                    : kind === "electricity"
+                      ? "Prepaid meter number"
+                      : "Who or what are you paying?"
+                }
+              >
+                <div className="relative">
+                  <Icon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" />
+                  <Input
+                    value={recipient}
+                    inputMode={kind ? "tel" : undefined}
+                    onChange={(e) => setRecipient(e.target.value)}
+                    placeholder={purpose.placeholder}
+                    className="pl-10"
+                  />
+                </div>
+              </Field>
+            )}
+
+            {kind && <ProviderNote kind={kind} provider={provider} mum={corridor.people.mum} onTestValues={fillTestValues} />}
 
             <div>
-              <Button size="lg" className="w-full" disabled={!valid || overBalance || !!salda.busy} onClick={sendNow}>
+              <Button size="lg" className="w-full" disabled={!valid || overBalance || !!problem || !!salda.busy} onClick={sendNow}>
                 {salda.busy === "Sending" ? "Sending…" : `Send ${send(amountEur)} home`}
               </Button>
               {!valid && (
                 <p className="mt-2 text-xs text-clay-600">
                   Enter an amount between {send(money.fromSend(corridor.send.min))} and {send(money.fromSend(corridor.send.max))}.
                 </p>
+              )}
+              {valid && !overBalance && problem && recipient.trim() !== "" && (
+                <p className="mt-2 text-xs text-clay-600">{problem}.</p>
               )}
               {overBalance && (
                 <p className="mt-2 text-xs text-clay-600">
@@ -234,6 +328,7 @@ export function SendPanel({
                   Receipt
                 </Link>
               </div>
+              {lastDelivery && <DeliveryDetail delivery={lastDelivery} className="border-t border-moss-200 bg-white/70 px-4 py-3" />}
               {!state.drips.some((d) => d.status === "ACTIVE") && (
                 <button
                   type="button"
@@ -260,6 +355,38 @@ export function SendPanel({
         <FeeCompare amountEur={amountEur} networkPct={networkPct} corridor={state.corridor} />
         <StoryLinks current="everyday" state={state} onNavigate={onNavigate} />
       </aside>
+    </div>
+  );
+}
+
+/** Who turns the money into airtime, a token or a bank transfer, and whether that is real here. */
+function ProviderNote({
+  kind,
+  provider,
+  mum,
+  onTestValues,
+}: {
+  kind: DeliveryKind;
+  provider?: ProviderState;
+  mum: string;
+  onTestValues: () => void;
+}) {
+  const what = kind === "airtime" ? "the airtime" : kind === "electricity" ? "the token" : "the transfer";
+  const canFill = kind !== "airtime" && provider?.connected && provider.testMode;
+  let text: string;
+  if (!provider?.provider) text = `This is not connected in this country yet. The money still arrives on ${mum}'s side, but nothing is delivered.`;
+  else if (!provider.connected)
+    text = `${provider.provider} is not connected on this server yet. The money still arrives on ${mum}'s side, but ${what} is not delivered.`;
+  else if (provider.testMode) text = `${provider.provider} delivers ${what}, in its test mode: nothing real is sent.`;
+  else text = `${provider.provider} delivers ${what} a few seconds after the payment arrives.`;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-sand-50 px-4 py-3 text-xs text-ink/60 ring-1 ring-inset ring-sand-200">
+      <span>{text}</span>
+      {canFill && (
+        <button type="button" onClick={onTestValues} className="font-semibold text-moss-700 underline underline-offset-2">
+          Use test details
+        </button>
+      )}
     </div>
   );
 }

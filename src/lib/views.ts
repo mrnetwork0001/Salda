@@ -9,6 +9,7 @@ import type { NodeInfoResult } from "./fiber-rpc";
 import { assetChannels, builderNode, hasHub, readBalance, rpc } from "./gateway";
 import { getCorridor } from "./corridors";
 import { currentRateInfo, fromHex, getAsset, getMode, recipientPerEur, round2, unitsToEur } from "./money";
+import { providerStates } from "./deliveries";
 import { requestsForSender } from "./requests";
 import type {
   ChannelView,
@@ -148,6 +149,8 @@ export async function senderView(withInspector: boolean, deviceHash: string | nu
     circle: db.circle,
     receipts: db.receipts.slice(0, 80),
     requests: requestsForSender(),
+    deliveries: (db.deliveries ?? []).slice(0, 80),
+    providers: providerStates(),
     inspector: withInspector ? { actions: db.actions.slice(0, 40), rpcLog: db.rpcLog.slice(0, 160) } : undefined,
     now: Date.now(),
   };

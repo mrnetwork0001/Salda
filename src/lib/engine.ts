@@ -7,6 +7,7 @@
 
 import { sweepCircle } from "./circle";
 import { withLock, worldsInUse } from "./db";
+import { sweepDeliveries } from "./deliveries";
 import { advanceDrips } from "./drip";
 import { refreshFx } from "./fx";
 import { recycleLiquidity } from "./recycle";
@@ -39,6 +40,7 @@ export async function tick(): Promise<void> {
           await sweepCircle();
           await advanceDrips();
           await sweepExpiredRequests();
+          await sweepDeliveries();
         })
       ).catch(() => undefined);
     }
