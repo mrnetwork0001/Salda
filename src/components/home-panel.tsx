@@ -237,10 +237,11 @@ function GoalCard({
     const contributors = c.members.filter((m) => m.id !== c.recipientId);
     const locked = contributors.filter((m) => c.locks.some((l) => l.memberId === m.id)).length;
     progress = c.status === "COLLECTING" ? locked / contributors.length : c.status === "PAID_OUT" ? 1 : 0;
+    const paidOut = c.history.filter((h) => h.outcome === "PAID_OUT").length;
     line =
       c.status === "COLLECTING"
         ? `Round ${c.round}: ${locked} of ${contributors.length} in`
-        : `${c.history.filter((h) => h.outcome === "PAID_OUT").length} rounds paid out`;
+        : `${paidOut} ${paidOut === 1 ? "round" : "rounds"} paid out`;
   }
 
   return (
