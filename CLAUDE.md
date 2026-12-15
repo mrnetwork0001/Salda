@@ -12,6 +12,7 @@
 ## Repository Map
 - `docs/ARCHITECTURE.md` — System design, payment building blocks, and where trust sits.
 - `docs/FIBER_INTEGRATION.md` — fnn JSON-RPC methods used, live multi-node setup, the simulator.
+- `docs/FIBER_LSP.md` — Fiber LSP (fnn v0.11) and fiber-lsp-sdk: the researched path to sender-held channel keys.
 - `docs/SUBMISSION_GTM.md` — CKBoost submission text, market, unit economics, GTM, roadmap.
 - `docs/DEMO_SCRIPT.md` — 2.5-minute video demo script.
 - `src/app/page.tsx` — Marketing landing page with "Launch app".
