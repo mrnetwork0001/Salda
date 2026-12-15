@@ -40,7 +40,7 @@ export default function Landing() {
 function Nav() {
   return (
     <header className="sticky top-0 z-40 border-b border-sand-200/70 bg-paper/85 backdrop-blur">
-      <div className="mx-auto flex max-w-[calc(50%+36rem)] items-center justify-between px-5 py-3.5">
+      <div className="mx-auto flex max-w-[calc(75%+18rem)] items-center justify-between px-5 py-3.5">
         <Logo />
         <nav className="hidden items-center gap-8 text-sm font-medium text-ink/65 md:flex" aria-label="Page sections">
           <a href="#products" className="hover:text-ink">What it does</a>

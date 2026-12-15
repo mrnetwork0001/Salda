@@ -50,7 +50,7 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen pb-28 sm:pb-12">
       <header className="sticky top-0 z-30 border-b border-sand-200 bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[calc(50%+21rem)] items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-[calc(75%+10.5rem)] items-center justify-between px-4 py-3">
           <Logo />
           <div className="flex items-center gap-2">
             <ModeBadge mode={state.mode} />
