@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  ArrowRight,
   Camera,
   Check,
   Clock,
@@ -52,7 +51,7 @@ function Nav() {
           href="/app"
           className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-moss-800"
         >
-          Launch app <ArrowRight className="h-4 w-4" />
+          Launch app
         </Link>
       </div>
     </header>
@@ -91,7 +90,7 @@ function Hero() {
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link href="/app" className={launchButton}>
-              Launch app <ArrowRight className="h-4 w-4" />
+              Launch app
             </Link>
             <a
               href="#protection"
@@ -516,7 +515,7 @@ function UnderTheHood() {
             href="/app"
             className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-[15px] font-semibold text-ink transition hover:bg-moss-100"
           >
-            Open the app and the Inspector <ArrowRight className="h-4 w-4" />
+            Open the app and the Inspector
           </Link>
         </div>
 
@@ -559,7 +558,7 @@ function FinalCta() {
           href="/app"
           className="relative mt-8 inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-base font-semibold text-moss-800 transition hover:bg-moss-50"
         >
-          Launch app <ArrowRight className="h-4 w-4" />
+          Launch app
         </Link>
       </div>
     </section>

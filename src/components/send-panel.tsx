@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUpRight, Check, Square } from "lucide-react";
+import { Check, Square } from "lucide-react";
 import { eur, eurFee, ngn } from "@/lib/format";
 import type { Drip, SenderView } from "@/lib/types";
 import { FeeCompare } from "./fee-compare";
@@ -109,7 +109,6 @@ export function SendPanel({ salda, state }: { salda: Salda; state: SenderView })
           <FeeCompare amountEur={valid ? amountEur : 0} networkPct={networkPct} />
 
           <Button className="w-full" disabled={!valid || !!salda.busy} onClick={send}>
-            <ArrowUpRight className="h-4 w-4" />
             {salda.busy === "Sending" ? "Sending…" : `Send ${eur(valid ? amountEur : 0)}`}
           </Button>
           {!valid && <p className="text-xs text-clay-600">Enter an amount between €0.50 and €500.</p>}
