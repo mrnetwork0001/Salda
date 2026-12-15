@@ -1,6 +1,6 @@
 "use client";
 
-import { eur } from "@/lib/format";
+import { moneyOf } from "@/lib/corridors";
 import type { SenderView } from "@/lib/types";
 import { GOALS, goalTotals, type GoalId, type TabId } from "./story";
 import { Card, cx } from "./ui";
@@ -16,20 +16,22 @@ export function StoryLinks({
   onNavigate: (tab: TabId) => void;
 }) {
   const totals = goalTotals(state);
+  const { s: send, corridor } = moneyOf(state);
+  const mum = corridor.people.mum;
   const others = (["everyday", "project", "circle"] as GoalId[]).filter((g) => g !== current);
 
   const status: Record<GoalId, string> = {
     everyday: (() => {
       const drip = state.drips[0];
       if (drip?.status === "ACTIVE") return `Day ${drip.ticks.filter((t) => t.ok).length} of ${drip.days} to ${drip.recipient}`;
-      return totals.everyday.count ? `${eur(totals.everyday.eur)} sent to Mum so far` : "Bills and daily money for Mum";
+      return totals.everyday.count ? `${send(totals.everyday.eur)} sent to ${mum} so far` : `Bills and daily money for ${mum}`;
     })(),
     project: (() => {
       const waiting = state.projects.flatMap((p) => p.milestones).filter((m) => m.status === "PROOF_SUBMITTED").length;
       if (waiting) return `${waiting} proof${waiting > 1 ? "s" : ""} waiting for your approval`;
       const locked = state.balance?.lockedEur ?? 0;
-      if (locked > 0) return `${eur(locked)} set aside for the builder`;
-      return state.projects.length ? `${eur(totals.project.eur)} paid for finished work` : "Pay builders only when work is done";
+      if (locked > 0) return `${send(locked)} set aside for the builder`;
+      return state.projects.length ? `${send(totals.project.eur)} paid for finished work` : "Pay builders only when work is done";
     })(),
     circle: (() => {
       const c = state.circle;
@@ -38,7 +40,7 @@ export function StoryLinks({
         const locked = contributors.filter((m) => c.locks.some((l) => l.memberId === m.id)).length;
         return `Round ${c.round} collecting: ${locked} of ${contributors.length} in`;
       }
-      return `${eur(c.contributionEur * (c.members.length - 1), 0)} pot each round, ${c.members.length} relatives`;
+      return `${send(c.contributionEur * (c.members.length - 1), 0)} pot each round, ${c.members.length} relatives`;
     })(),
   };
 

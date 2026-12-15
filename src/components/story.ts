@@ -1,11 +1,30 @@
-// The thread that ties the app together: one person in Europe looking after their family at home.
+// The thread that ties the app together: one person abroad looking after their family at home. The cast and
+// currencies come from the active corridor (src/lib/corridors.ts): Milan → Lagos, or Kuala Lumpur → Surabaya.
 // Every payment belongs to one of three family goals, and the Home screen asks "what needs you next?"
 // across all of them. Kept in one place so Home, Activity and each section tell the same story.
 
-import { Camera, Clock, Droplets, HandCoins, HeartHandshake, House, Lock, PiggyBank, Send, Users } from "lucide-react";
+import {
+  Camera,
+  Clock,
+  Droplets,
+  GraduationCap,
+  HandCoins,
+  HandHeart,
+  HeartHandshake,
+  House,
+  KeyRound,
+  Lock,
+  Pill,
+  PiggyBank,
+  Send,
+  ShoppingBasket,
+  Users,
+  Zap,
+} from "lucide-react";
 import type { ComponentType } from "react";
-import { duration, eur } from "@/lib/format";
-import type { ReceiptKind, SenderView } from "@/lib/types";
+import { getCorridor, money, moneyOf, type CorridorId } from "@/lib/corridors";
+import { duration } from "@/lib/format";
+import type { PaymentRequestStatus, PublicPaymentRequest, ReceiptKind, SenderView } from "@/lib/types";
 
 export type TabId = "home" | "send" | "protected" | "circle" | "activity";
 export type GoalId = "everyday" | "project" | "circle";
@@ -48,6 +67,14 @@ export const GOALS: Record<GoalId, Goal> = {
   },
 };
 
+/** A goal's one-line description in a corridor's words: "for Mum" or "for Ibu", "Ajo style" or "arisan style". */
+export function goalBlurb(id: GoalId, corridor: CorridorId | undefined): string {
+  const c = getCorridor(corridor);
+  if (id === "everyday") return `Bills, data and a little every day for ${c.people.mum}`;
+  if (id === "circle") return c.circle.blurb;
+  return GOALS[id].blurb;
+}
+
 export function goalOf(kind: ReceiptKind): Goal {
   if (kind === "milestone") return GOALS.project;
   if (kind === "circle") return GOALS.circle;
@@ -69,6 +96,46 @@ export function goalTotals(state: SenderView): Record<GoalId, { eur: number; cou
   return totals;
 }
 
+// ---------- Payment requests: "Mum asks, you pay" ----------
+
+export const REQUEST_PURPOSES: { id: string; icon: Icon }[] = [
+  { id: "Electricity", icon: Zap },
+  { id: "School fees", icon: GraduationCap },
+  { id: "Food", icon: ShoppingBasket },
+  { id: "Medicine", icon: Pill },
+  { id: "Rent", icon: KeyRound },
+  { id: "Other", icon: HandHeart },
+];
+
+export function requestIcon(purpose: string): Icon {
+  return REQUEST_PURPOSES.find((p) => p.id === purpose)?.icon ?? HandHeart;
+}
+
+/** "for electricity", or nothing when the purpose is "Other". */
+export function purposePhrase(purpose: string): string {
+  return purpose && purpose !== "Other" ? ` for ${purpose.toLowerCase()}` : "";
+}
+
+export const REQUEST_STATUS: Record<PaymentRequestStatus, { label: string; tone: "neutral" | "green" | "gold" | "red" }> = {
+  OPEN: { label: "Waiting to be paid", tone: "gold" },
+  PAID: { label: "Paid", tone: "green" },
+  DECLINED: { label: "Declined", tone: "red" },
+  EXPIRED: { label: "Expired", tone: "neutral" },
+  WITHDRAWN: { label: "Withdrawn", tone: "neutral" },
+};
+
+/** The message a family member sends with their request link. */
+export function requestShareText(r: PublicPaymentRequest, url: string, localPerEur?: number): string {
+  const m = money(r.corridor, localPerEur);
+  const note = r.note ? ` (${r.note})` : "";
+  return `${r.from} is asking for ${m.l(r.amountNgn)}, about ${m.s(r.amountEur)}${purposePhrase(r.purpose)}${note}. You can pay it in one tap here: ${url}`;
+}
+
+/** Requests that can still be paid right now. */
+export function openRequests(state: SenderView, now: number): PublicPaymentRequest[] {
+  return (state.requests ?? []).filter((r) => r.status === "OPEN" && Date.parse(r.expiresAt) > now);
+}
+
 export interface NextStep {
   id: string;
   goal: GoalId;
@@ -77,6 +144,8 @@ export interface NextStep {
   body: string;
   cta: string;
   tab: TabId;
+  /** Opens a page instead of a tab, e.g. a payment request. */
+  href?: string;
   /** "now" needs the sender; "waiting" is in someone else's hands; "idea" is a suggestion. */
   urgency: "now" | "waiting" | "idea";
 }
@@ -84,8 +153,27 @@ export interface NextStep {
 /** What needs the sender next, across every goal, most urgent first. */
 export function nextSteps(state: SenderView, now: number): NextStep[] {
   const steps: NextStep[] = [];
+  const mo = moneyOf(state);
+  const eur = mo.s;
+  const mum = mo.corridor.people.mum;
 
-  for (const p of state.projects) {
+  // Someone at home asked for money: the most direct thing the sender can do.
+  for (const r of openRequests(state, now)) {
+    steps.push({
+      id: `request-${r.id}`,
+      goal: "everyday",
+      icon: requestIcon(r.purpose),
+      title: `${r.from} asked for ${mo.l(r.amountNgn)}${purposePhrase(r.purpose)}`,
+      body: `About ${eur(r.amountEur)}${r.note ? `: “${r.note}”` : ""}. Pay in one tap, with a receipt.`,
+      cta: `Pay ${eur(r.amountEur)}`,
+      tab: "send",
+      href: `/q/${r.id}?from=app`,
+      urgency: "now",
+    });
+  }
+
+  // Jobs created on another device are followed there; they do not ask anything of this one.
+  for (const p of state.projects.filter((x) => x.managedHere !== false)) {
     for (const m of p.milestones) {
       if (m.status === "PROOF_SUBMITTED") {
         steps.push({
@@ -192,7 +280,7 @@ export function nextSteps(state: SenderView, now: number): NextStep[] {
       id: "drip-new",
       goal: "everyday",
       icon: Droplets,
-      title: "Send Mum a little every day",
+      title: `Send ${mum} a little every day`,
       body: "Small daily amounts instead of one lump sum. Each one costs almost nothing.",
       cta: "Set up daily support",
       tab: "send",
@@ -204,8 +292,8 @@ export function nextSteps(state: SenderView, now: number): NextStep[] {
       id: "send-first",
       goal: "everyday",
       icon: Send,
-      title: "Top up Mum’s electricity",
-      body: "Pay a bill or send support. It arrives in about a second.",
+      title: `Top up ${mum}’s electricity`,
+      body: "Pay a bill or send support, with a receipt for each.",
       cta: "Send money",
       tab: "send",
       urgency: "idea",

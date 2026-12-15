@@ -1,7 +1,9 @@
 "use client";
 
 import { Check, Clock, Gift, Lock, PiggyBank, ShieldCheck, Undo2 } from "lucide-react";
-import { dateTime, eur, ngn } from "@/lib/format";
+import { nextCircleRecipient, YOU_ID } from "@/lib/circle-rotation";
+import { moneyOf } from "@/lib/corridors";
+import { dateTime } from "@/lib/format";
 import type { SenderView } from "@/lib/types";
 import { StoryLinks } from "./story-links";
 import type { TabId } from "./story";
@@ -18,6 +20,7 @@ export function CirclePanel({
   onNavigate: (tab: TabId) => void;
 }) {
   const circle = state.circle;
+  const { s: send, lOfEur, corridor } = moneyOf(state);
   const now = useServerNow(state.now);
   const recipient = circle.members.find((m) => m.id === circle.recipientId)!;
   const contributors = circle.members.filter((m) => m.id !== circle.recipientId);
@@ -25,19 +28,19 @@ export function CirclePanel({
   const pot = circle.contributionEur * contributors.length;
   const collecting = circle.status === "COLLECTING";
   const nextRecipient =
-    circle.status === "PAID_OUT"
-      ? circle.members[(circle.members.findIndex((m) => m.id === circle.recipientId) + 1) % circle.members.length]
+    circle.status === "PAID_OUT" || (!collecting && circle.recipientId === YOU_ID)
+      ? circle.members.find((m) => m.id === nextCircleRecipient(circle)) ?? recipient
       : recipient;
   const progress = circle.status === "PAID_OUT" ? 1 : lockedCount / contributors.length;
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="space-y-6">
-        <Card>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="min-w-0 space-y-6">
+        <Card tour="circle">
           <SectionHeading
-            eyebrow="Family circle · Ajo / Esusu"
+            eyebrow={`Family circle · ${corridor.circle.longName}`}
             title={circle.name}
-            description={`${circle.members.length} relatives each put in ${eur(circle.contributionEur, 0)}. One of them takes the whole pot each round.`}
+            description={`${circle.members.length} relatives each put in ${send(circle.contributionEur, 0)}. One of them takes the whole pot each round.`}
             action={
               <Pill tone={collecting ? "gold" : circle.status === "PAID_OUT" ? "green" : circle.status === "REFUNDED" ? "red" : "neutral"}>
                 {collecting && <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-gold-400" />}
@@ -69,8 +72,8 @@ export function CirclePanel({
                   <Gift className="h-5 w-5 text-gold-400" /> {recipient.name}
                   <span className="text-sm font-normal text-white/55">{recipient.city}</span>
                 </p>
-                <p className="mt-3 font-display text-5xl font-semibold tabular-nums tracking-tight">{eur(pot, 0)}</p>
-                <p className="text-sm text-white/55">about {ngn(pot * state.eurNgn)}</p>
+                <p className="mt-3 font-display text-5xl font-semibold tabular-nums tracking-tight">{send(pot, 0)}</p>
+                <p className="text-sm text-white/55">about {lOfEur(pot)}</p>
                 {collecting && circle.deadlineAt && (
                   <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-sm ring-1 ring-inset ring-white/15">
                     <Clock className="h-4 w-4 text-gold-400" />
@@ -103,7 +106,7 @@ export function CirclePanel({
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold">
                         {m.name}
-                        {you && <span className="ml-1.5 text-xs font-normal text-ink/45">(Milan)</span>}
+                        {you && <span className="ml-1.5 text-xs font-normal text-ink/45">({m.city})</span>}
                       </p>
                       <p className="text-xs text-ink/50">{you ? "That is you" : m.city}</p>
                     </div>
@@ -134,7 +137,7 @@ export function CirclePanel({
                       disabled={!!salda.busy}
                       onClick={() => salda.act({ type: "circle_lock", memberId: m.id }, "Locking")}
                     >
-                      {you ? `Lock in ${eur(circle.contributionEur, 0)}` : "Lock in for them"}
+                      {you ? `Lock in ${send(circle.contributionEur, 0)}` : "Lock in for them"}
                     </Button>
                   ) : (
                     <span className="text-xs text-ink/40">Waiting</span>
@@ -175,7 +178,7 @@ export function CirclePanel({
         </Card>
       </div>
 
-      <aside className="space-y-6 xl:sticky xl:top-28 xl:self-start">
+      <aside className="min-w-0 space-y-6 xl:sticky xl:top-28 xl:self-start">
         <Card className="!p-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/45">The rule</p>
           <p className="mt-2 font-display text-xl font-semibold">All or nothing</p>
@@ -215,7 +218,7 @@ export function CirclePanel({
                     </div>
                   </div>
                   {h.outcome === "PAID_OUT" ? (
-                    <span className="shrink-0 font-semibold tabular-nums text-moss-700">{eur(h.potEur, 0)}</span>
+                    <span className="shrink-0 font-semibold tabular-nums text-moss-700">{send(h.potEur, 0)}</span>
                   ) : (
                     <span className="shrink-0 text-ink/50">Refunded</span>
                   )}
@@ -229,8 +232,9 @@ export function CirclePanel({
 
         <p className="px-1 text-xs leading-relaxed text-ink/45">
           Demo note: this build runs one sending node and one receiving node, so you lock in on behalf of the other
-          members here, and every contribution travels from the sending node to the receiving node. In a real circle
-          each member pays from their own phone.
+          members here, and every contribution travels from the sending node to the receiving node. For the same reason
+          the pot rotates among your relatives and skips you: a round paid to you would only move your own money. In a
+          real circle each member pays from their own phone, and you take your turn too.
         </p>
       </aside>
     </div>

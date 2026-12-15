@@ -2,22 +2,26 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { Check, Droplets, HeartHandshake, Smartphone, Square, Store, Zap } from "lucide-react";
-import { eur, eurFee, ngn } from "@/lib/format";
-import type { Drip, SenderView } from "@/lib/types";
+import { Check, Copy, Droplets, HeartHandshake, Hourglass, Inbox, Smartphone, Square, Store, Zap } from "lucide-react";
+import { moneyOf, type Corridor } from "@/lib/corridors";
+import { dateTime, duration } from "@/lib/format";
+import type { Drip, PublicPaymentRequest, RequestView, SenderView } from "@/lib/types";
 import { FeeCompare } from "./fee-compare";
 import { StoryLinks } from "./story-links";
-import type { TabId } from "./story";
-import { Avatar, Button, Card, cx, Field, Input, Pill, SectionHeading } from "./ui";
+import { openRequests, purposePhrase, REQUEST_STATUS, requestIcon, type TabId } from "./story";
+import { Avatar, Button, buttonClass, Card, cx, Field, Input, Pill, SectionHeading, useServerNow } from "./ui";
 import type { Salda } from "./use-salda";
 
-const PURPOSES = [
-  { id: "Electricity", hint: "Prepaid meter", icon: Zap, placeholder: "Mum's meter, e.g. 4512 9012 334" },
-  { id: "Airtime & data", hint: "Any network", icon: Smartphone, placeholder: "Mum's number, e.g. 0803 555 0142" },
-  { id: "Family support", hint: "Pocket money", icon: HeartHandshake, placeholder: "Who it is for, e.g. Mum" },
-  { id: "Shop or market", hint: "Pay a trader", icon: Store, placeholder: "Shop name" },
-];
-const QUICK_AMOUNTS = [4, 10, 25, 50];
+/** What a payment can be for, with examples in the corridor's own words. */
+function purposesFor(c: Corridor) {
+  const mum = c.people.mum;
+  return [
+    { id: "Electricity", hint: c.send.electricityHint, icon: Zap, placeholder: `${mum}'s meter, e.g. ${c.send.meterExample}` },
+    { id: "Airtime & data", hint: "Any network", icon: Smartphone, placeholder: `${mum}'s number, e.g. ${c.send.phoneExample}` },
+    { id: "Family support", hint: "Pocket money", icon: HeartHandshake, placeholder: `Who it is for, e.g. ${mum}` },
+    { id: "Shop or market", hint: "Pay a trader", icon: Store, placeholder: "Shop name" },
+  ];
+}
 
 export function SendPanel({
   salda,
@@ -28,35 +32,53 @@ export function SendPanel({
   state: SenderView;
   onNavigate: (tab: TabId) => void;
 }) {
-  const [purpose, setPurpose] = useState(PURPOSES[0]);
+  const money = moneyOf(state);
+  const { s: send, l: local, fee, corridor } = money;
+  const PURPOSES = purposesFor(corridor);
+  const [purposeId, setPurposeId] = useState(PURPOSES[0].id);
+  const purpose = PURPOSES.find((p) => p.id === purposeId) ?? PURPOSES[0];
   const [recipient, setRecipient] = useState("");
-  const [amount, setAmount] = useState("4");
+  const [amount, setAmount] = useState(String(corridor.send.defaultAmount));
   const [lastId, setLastId] = useState<string | null>(null);
   const dripRef = useRef<HTMLDivElement>(null);
 
-  const amountEur = Number(amount);
-  const valid = amountEur >= 0.5 && amountEur <= 500;
+  // Typed in the sender's currency (euros or ringgit); Salda keeps the internal euro amount.
+  const typed = Number(amount);
+  const valid = typed >= corridor.send.min && typed <= corridor.send.max;
+  const amountEur = valid ? money.fromSend(typed) : 0;
+  const available = state.balance?.availableEur;
+  const overBalance = valid && available !== undefined && amountEur > available + 1e-9;
   const last = state.receipts.find((r) => r.id === lastId);
   const measured = state.receipts.find((r) => r.amountEur > 0);
   const networkPct = measured ? (measured.feeEur / measured.amountEur) * 100 : undefined;
   const Icon = purpose.icon;
 
-  async function send() {
-    const res = await salda.act(
-      { type: "send", amountEur, recipient: recipient || purpose.id, category: purpose.id },
-      "Sending"
-    );
+  async function sendNow() {
+    // The receipt names who it is for: Mum by default, with a meter or phone number kept as a detail.
+    const typedIn = recipient.trim();
+    const mum = corridor.people.mum;
+    const forWhom =
+      purpose.id === "Shop or market"
+        ? typedIn || "Shop"
+        : !typedIn
+          ? mum
+          : /^[\d\s+()-]+$/.test(typedIn)
+            ? `${mum} · ${typedIn}`
+            : typedIn;
+    const res = await salda.act({ type: "send", amountEur, recipient: forWhom, category: purpose.id }, "Sending");
     if (res.ok) setLastId((res.result as { receiptId: string }).receiptId);
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="space-y-6">
-        <Card>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="min-w-0 space-y-6">
+        <OpenRequests salda={salda} state={state} />
+
+        <Card tour="send-form">
           <SectionHeading
             eyebrow="Everyday support"
             title="Send money home"
-            description="Pay a bill or send support to Mum in Lagos. It arrives in about a second."
+            description={`Pay a bill or send support to ${corridor.people.mum} in ${corridor.recipient.city}. It is built to arrive in about a second.`}
           />
 
           <div className="mt-6 space-y-6">
@@ -70,7 +92,7 @@ export function SendPanel({
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => setPurpose(p)}
+                      onClick={() => setPurposeId(p.id)}
                       aria-pressed={on}
                       className={cx(
                         "flex flex-col items-start gap-3 rounded-2xl border p-4 text-left transition",
@@ -102,21 +124,21 @@ export function SendPanel({
                 <label className="block p-5">
                   <span className="text-xs font-semibold uppercase tracking-[0.12em] text-ink/45">You send</span>
                   <span className="mt-2 flex items-baseline gap-1">
-                    <span className="font-display text-3xl font-semibold text-ink/35">€</span>
+                    <span className="font-display text-3xl font-semibold text-ink/35">{money.send.symbol}</span>
                     <input
                       type="number"
                       inputMode="decimal"
-                      min="0.5"
-                      max="500"
+                      min={corridor.send.min}
+                      max={corridor.send.max}
                       step="0.5"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
-                      aria-label="Amount in euros"
+                      aria-label={`Amount in ${money.send.name}`}
                       className="w-full bg-transparent font-display text-5xl font-semibold tabular-nums tracking-tight text-ink outline-none"
                     />
                   </span>
                   <span className="mt-3 flex flex-wrap gap-1.5">
-                    {QUICK_AMOUNTS.map((q) => (
+                    {corridor.send.quickAmounts.map((q) => (
                       <button
                         key={q}
                         type="button"
@@ -128,7 +150,7 @@ export function SendPanel({
                             : "bg-white text-ink/65 ring-1 ring-inset ring-sand-200 hover:text-ink"
                         )}
                       >
-                        €{q}
+                        {send(money.fromSend(q), 0)}
                       </button>
                     ))}
                   </span>
@@ -136,13 +158,13 @@ export function SendPanel({
                 <div className="flex flex-col justify-between bg-white/70 p-5">
                   <span className="text-xs font-semibold uppercase tracking-[0.12em] text-ink/45">They receive about</span>
                   <span className="mt-2 font-display text-4xl font-semibold tabular-nums tracking-tight text-moss-700">
-                    {ngn((valid ? amountEur : 0) * state.eurNgn)}
+                    {local(amountEur * state.eurNgn)}
                   </span>
                   <span className="mt-3 flex items-center gap-2 text-xs text-ink/55">
-                    <Avatar name={recipient || "Mum"} size="sm" />
+                    <Avatar name={recipient || corridor.people.mum} size="sm" />
                     <span>
-                      {purpose.id} · €1 = {ngn(state.eurNgn)}
-                      <span className="block text-ink/40">Indicative rate, not a live quote</span>
+                      {purpose.id} · {money.rate}
+                      <span className="block text-ink/40">{corridor.rateNote}</span>
                     </span>
                   </span>
                 </div>
@@ -162,10 +184,20 @@ export function SendPanel({
             </Field>
 
             <div>
-              <Button size="lg" className="w-full" disabled={!valid || !!salda.busy} onClick={send}>
-                {salda.busy === "Sending" ? "Sending…" : `Send ${eur(valid ? amountEur : 0)} home`}
+              <Button size="lg" className="w-full" disabled={!valid || overBalance || !!salda.busy} onClick={sendNow}>
+                {salda.busy === "Sending" ? "Sending…" : `Send ${send(amountEur)} home`}
               </Button>
-              {!valid && <p className="mt-2 text-xs text-clay-600">Enter an amount between €0.50 and €500.</p>}
+              {!valid && (
+                <p className="mt-2 text-xs text-clay-600">
+                  Enter an amount between {send(money.fromSend(corridor.send.min))} and {send(money.fromSend(corridor.send.max))}.
+                </p>
+              )}
+              {overBalance && (
+                <p className="mt-2 text-xs text-clay-600">
+                  You have {send(available!)} available to send right now. Money set aside for stages or the circle
+                  comes back to this balance if it is returned.
+                </p>
+              )}
             </div>
           </div>
 
@@ -178,10 +210,10 @@ export function SendPanel({
                   </span>
                   <div>
                     <p className="font-semibold text-moss-900">
-                      {eur(last.amountEur)} arrived in {last.latencyMs} ms
+                      {send(last.amountEur)} arrived in {last.latencyMs} ms
                     </p>
                     <p className="text-xs text-moss-800/70">
-                      {last.counterparty} · network fee {eurFee(last.feeEur)}
+                      {last.counterparty} · network fee {fee(last.feeEur)}
                     </p>
                   </div>
                 </div>
@@ -210,8 +242,9 @@ export function SendPanel({
         </div>
       </div>
 
-      <aside className="space-y-6 xl:sticky xl:top-28 xl:self-start">
-        <FeeCompare amountEur={valid ? amountEur : 0} networkPct={networkPct} />
+      <aside className="min-w-0 space-y-6 xl:sticky xl:top-28 xl:self-start">
+        <LetMumAsk state={state} />
+        <FeeCompare amountEur={amountEur} networkPct={networkPct} corridor={state.corridor} />
         <StoryLinks current="everyday" state={state} onNavigate={onNavigate} />
       </aside>
     </div>
@@ -219,10 +252,16 @@ export function SendPanel({
 }
 
 function DripCard({ salda, state }: { salda: Salda; state: SenderView }) {
-  const [recipient, setRecipient] = useState("Mum");
-  const [amount, setAmount] = useState("5");
+  const money = moneyOf(state);
+  const { s: send, corridor } = money;
+  const [recipient, setRecipient] = useState(corridor.people.mum);
+  const [amount, setAmount] = useState(String(corridor.send.dailyDefault));
+  const daily = Number(amount) || 0;
   const drip = state.drips[0];
   const running = drip?.status === "ACTIVE";
+  const available = state.balance?.availableEur;
+  const monthEur = money.fromSend(daily) * 30;
+  const overBalance = available !== undefined && monthEur > available + 1e-9;
 
   return (
     <Card>
@@ -234,7 +273,7 @@ function DripCard({ salda, state }: { salda: Salda; state: SenderView }) {
         action={drip && <DripStatus drip={drip} />}
       />
 
-      {drip && <DripProgress drip={drip} />}
+      {drip && <DripProgress drip={drip} send={send} />}
 
       {running ? (
         <Button
@@ -250,19 +289,32 @@ function DripCard({ salda, state }: { salda: Salda; state: SenderView }) {
             <Field label="For">
               <Input value={recipient} onChange={(e) => setRecipient(e.target.value)} />
             </Field>
-            <Field label="Each day (€)">
-              <Input type="number" inputMode="decimal" min="0.5" max="50" step="0.5" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <Field label={`Each day (${money.send.symbol})`}>
+              <Input
+                type="number"
+                inputMode="decimal"
+                min={corridor.send.dailyMin}
+                max={corridor.send.dailyMax}
+                step="0.5"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
             </Field>
           </div>
           <Button
             className="w-full"
-            disabled={!!salda.busy}
+            disabled={!!salda.busy || overBalance}
             onClick={() =>
-              salda.act({ type: "start_drip", recipient, amountEur: Number(amount), days: 30, intervalMs: 2000 }, "Starting")
+              salda.act({ type: "start_drip", recipient, amountEur: money.fromSend(daily), days: 30, intervalMs: 2000 }, "Starting")
             }
           >
-            Start 30 days of {eur(Number(amount) || 0)} a day for {recipient || "them"}
+            Start 30 days of {send(money.fromSend(daily))} a day for {recipient || "them"}
           </Button>
+          {overBalance && (
+            <p className="text-xs text-clay-600">
+              30 days of this is {send(monthEur)}, and you have {send(available!)} available to send right now.
+            </p>
+          )}
           <p className="text-xs text-ink/50">
             Sped up for the demo: one day passes every 2 seconds, so you can watch the whole month. In real use it would
             send once a day.
@@ -285,7 +337,7 @@ function DripStatus({ drip }: { drip: Drip }) {
   return <Pill>Stopped</Pill>;
 }
 
-function DripProgress({ drip }: { drip: Drip }) {
+function DripProgress({ drip, send }: { drip: Drip; send: (eur: number) => string }) {
   const sent = drip.ticks.filter((t) => t.ok);
   const average = sent.length ? Math.round(sent.reduce((sum, t) => sum + (t.latencyMs ?? 0), 0) / sent.length) : 0;
   const failed = drip.ticks.find((t) => !t.ok);
@@ -331,7 +383,7 @@ function DripProgress({ drip }: { drip: Drip }) {
 
       <dl className="mt-4 grid grid-cols-3 gap-2">
         {[
-          { v: eur(sent.length * drip.amountEur), l: "sent so far" },
+          { v: send(sent.length * drip.amountEur), l: "sent so far" },
           { v: String(sent.length), l: "separate payments" },
           { v: average ? `${average} ms` : "–", l: "average arrival" },
         ].map((s) => (
@@ -343,5 +395,190 @@ function DripProgress({ drip }: { drip: Drip }) {
       </dl>
       {failed && <p className="mt-3 text-xs text-clay-600">Day {failed.day} did not go through: {failed.error}</p>}
     </div>
+  );
+}
+
+/** Requests from home that can still be paid, each with a one-tap Pay button. */
+function OpenRequests({ salda, state }: { salda: Salda; state: SenderView }) {
+  const { s: send, l: local } = moneyOf(state);
+  const now = useServerNow(state.now);
+  const [paying, setPaying] = useState<string | null>(null);
+  const [paid, setPaid] = useState<PublicPaymentRequest | null>(null);
+  // Hide the one just paid until the next poll confirms it.
+  const open = openRequests(state, now).filter((r) => r.id !== paid?.id);
+
+  async function pay(r: PublicPaymentRequest) {
+    setPaying(r.id);
+    try {
+      const res = await fetch(`/api/request/${r.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "pay" }),
+      });
+      const data = (await res.json()) as { ok: boolean; error?: string; view?: RequestView };
+      if (!data.ok) return salda.notify(data.error || "Payment failed", "error");
+      if (data.view) setPaid(data.view.request);
+      salda.notify(`${local(r.amountNgn)} reached ${r.from}${data.view?.request.latencyMs ? ` in ${data.view.request.latencyMs} ms` : ""}`);
+    } catch {
+      salda.notify("Cannot reach Salda. Check your connection and try again.", "error");
+    } finally {
+      setPaying(null);
+    }
+  }
+
+  if (open.length === 0 && !paid) return null;
+
+  return (
+    <Card tour="open-requests" className="border-moss-200 ring-4 ring-moss-50">
+      <SectionHeading
+        icon={Inbox}
+        eyebrow="Asked by family"
+        title={open.length === 0 ? "All caught up" : open.length === 1 ? `${open[0].from} is asking` : `${open.length} requests from home`}
+        description={open.length ? "Pay in one tap, with a receipt for each." : undefined}
+      />
+
+      {paid && (
+        <div className="mt-5 flex animate-rise items-center gap-3 rounded-2xl border border-moss-200 bg-moss-50 p-4">
+          <span className="flex h-10 w-10 shrink-0 animate-pop items-center justify-center rounded-full bg-moss-600 text-white shadow-button">
+            <Check className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-moss-900">
+              {paid.from} has {local(paid.amountNgn)}
+              {purposePhrase(paid.purpose)}
+            </p>
+            <p className="text-xs text-moss-800/70">
+              {send(paid.amountEur)} arrived{paid.latencyMs ? ` in ${paid.latencyMs} ms` : ""}. {paid.from}&apos;s page says Paid.
+            </p>
+          </div>
+          {paid.receiptId && (
+            <Link href={`/r/${paid.receiptId}`} className="shrink-0 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-moss-700 shadow-sm ring-1 ring-moss-200 hover:bg-moss-50">
+              Receipt
+            </Link>
+          )}
+        </div>
+      )}
+
+      {open.length > 0 && (
+        <ul className="mt-5 space-y-3">
+          {open.map((r) => {
+            const Icon = requestIcon(r.purpose);
+            return (
+              <li key={r.id} className="rounded-2xl border border-sand-200 bg-sand-50/60 p-4">
+                <div className="flex items-start gap-3">
+                  <span className="relative">
+                    <Avatar name={r.from} />
+                    <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-moss-600 text-white ring-2 ring-white">
+                      <Icon className="h-3 w-3" />
+                    </span>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-ink">
+                      {r.from} asked for {local(r.amountNgn)}
+                      {purposePhrase(r.purpose)}
+                    </p>
+                    <p className="mt-0.5 text-sm text-ink/60">
+                      About {send(r.amountEur)}
+                      {r.note ? <span className="text-ink/50"> · “{r.note}”</span> : null}
+                    </p>
+                    <p className="mt-1 flex items-center gap-1 text-xs text-ink/45">
+                      <Hourglass className="h-3 w-3" /> Open for {duration(Date.parse(r.expiresAt) - now)}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:ml-[52px]">
+                  <Button disabled={!!paying || !!salda.busy} onClick={() => pay(r)}>
+                    {paying === r.id ? "Paying…" : `Pay ${send(r.amountEur)}`}
+                  </Button>
+                  <Link href={`/q/${r.id}?from=app`} className={buttonClass("secondary", "md")}>
+                    Reply
+                  </Link>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/** Invite: Mum asks with a link instead of a phone call. */
+function LetMumAsk({ state }: { state: SenderView }) {
+  const { l: local, corridor, local: localCurrency } = moneyOf(state);
+  const mum = corridor.people.mum;
+  // The asking page in this corridor's world, so the link keeps its currency whichever corridor the app shows later.
+  const askPath = `/ask?corridor=${corridor.id}`;
+  const [copied, setCopied] = useState(false);
+  const answered = (state.requests ?? []).filter((r) => r.status !== "OPEN").slice(0, 3);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${askPath}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* clipboard unavailable */
+    }
+  }
+
+  return (
+    <section data-tour="mum-asks" className="hero-surface relative overflow-hidden rounded-3xl text-white shadow-lift">
+      <div aria-hidden className="hero-grid absolute inset-0" />
+      <div className="relative p-5 sm:p-6">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-moss-200">{mum} asks, you pay</p>
+        <h3 className="mt-1 font-display text-xl font-semibold tracking-tight">Let {mum} ask you</h3>
+        <p className="mt-1.5 text-sm leading-relaxed text-white/70">
+          She opens a simple page, says what it is for and how much in {localCurrency.name}, and sends you the link on
+          WhatsApp. You pay in one tap.
+        </p>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Link href={askPath} className={cx(buttonClass("light", "md"), "text-sm")}>
+            {mum}&apos;s page
+          </Link>
+          <button
+            type="button"
+            onClick={copy}
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-semibold ring-1 ring-inset ring-white/15 transition hover:bg-white/15"
+          >
+            {copied ? <Check className="h-4 w-4 text-moss-200" /> : <Copy className="h-4 w-4" />}
+            {copied ? "Copied" : "Copy her link"}
+          </button>
+        </div>
+
+        {answered.length > 0 && (
+          <ul className="mt-5 space-y-1 border-t border-white/10 pt-4">
+            {answered.map((r) => {
+              const Icon = requestIcon(r.purpose);
+              const status = REQUEST_STATUS[r.status];
+              return (
+                <li key={r.id}>
+                  <Link href={`/q/${r.id}?from=app`} className="flex items-center gap-3 rounded-xl px-1.5 py-1.5 transition hover:bg-white/5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10">
+                      <Icon className="h-4 w-4 text-moss-200" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">
+                        {r.from}: {local(r.amountNgn)}
+                        {purposePhrase(r.purpose)}
+                      </span>
+                      <span className="block truncate text-xs text-white/45">{dateTime(r.closedAt ?? r.createdAt)}</span>
+                    </span>
+                    <span
+                      className={cx(
+                        "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                        status.tone === "green" ? "bg-moss-300/20 text-moss-100" : "bg-white/10 text-white/60"
+                      )}
+                    >
+                      {status.label}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }

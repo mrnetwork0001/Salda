@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SenderView } from "@/lib/types";
+import { deviceHeaders } from "./device-key";
 
 export interface ActResult {
   ok: boolean;
@@ -35,7 +36,10 @@ export function useSalda(withInspector: boolean) {
       // An action's response already carries fresh state; do not race it.
       if (busyRef.current) return;
       try {
-        const res = await fetch(`/api/salda${withInspector ? "?inspector=1" : ""}`, { cache: "no-store" });
+        const res = await fetch(`/api/salda${withInspector ? "?inspector=1" : ""}`, {
+          cache: "no-store",
+          headers: deviceHeaders(),
+        });
         if (!res.ok) throw new Error(`Server returned ${res.status}`);
         const next = (await res.json()) as SenderView;
         if (!stopped && !busyRef.current) {
@@ -60,9 +64,9 @@ export function useSalda(withInspector: boolean) {
       busyRef.current = true;
       setBusy(label);
       try {
-        const res = await fetch("/api/salda", {
+        const res = await fetch(`/api/salda${withInspector ? "?inspector=1" : ""}`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...deviceHeaders() },
           body: JSON.stringify(payload),
         });
         const data = (await res.json()) as ActResult & { state?: SenderView };
@@ -78,7 +82,7 @@ export function useSalda(withInspector: boolean) {
         setBusy(null);
       }
     },
-    []
+    [withInspector]
   );
 
   return { state, loadError, busy, act, toast, notify };

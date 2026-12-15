@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { Clock3, Gauge, Lock, Receipt as ReceiptIcon, Send, ShieldCheck, Sparkles, Users, Zap } from "lucide-react";
-import { dateTime, eur, eurFee, ngn } from "@/lib/format";
+import { moneyOf } from "@/lib/corridors";
+import { dateTime } from "@/lib/format";
 import type { SenderView } from "@/lib/types";
-import { GOALS, goalOf, goalTotals, nextSteps, type GoalId, type TabId } from "./story";
+import { GOALS, goalBlurb, goalOf, goalTotals, nextSteps, type GoalId, type TabId } from "./story";
 import { Avatar, Card, cx, SectionHeading, Stat, useServerNow } from "./ui";
 
 /**
@@ -20,9 +21,9 @@ export function HomePanel({ state, onNavigate }: { state: SenderView; onNavigate
     <div className="space-y-6">
       <WalletHero state={state} onNavigate={onNavigate} />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-6">
-          <Card>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-6">
+          <Card tour="home-goals">
             <SectionHeading
               eyebrow="Your family at home"
               title="Three ways you look after them"
@@ -35,7 +36,7 @@ export function HomePanel({ state, onNavigate }: { state: SenderView; onNavigate
             </div>
           </Card>
 
-          <Card>
+          <Card tour="home-next">
             <SectionHeading
               eyebrow="Up next"
               title="What needs you"
@@ -45,40 +46,60 @@ export function HomePanel({ state, onNavigate }: { state: SenderView; onNavigate
               {steps.slice(0, 5).map((s) => {
                 const goal = GOALS[s.goal];
                 const Icon = s.icon;
-                return (
-                  <li key={s.id}>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(s.tab)}
+                const rowClass = cx(
+                  "group flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition hover:-translate-y-px hover:shadow-soft",
+                  s.urgency === "now" ? "border-moss-200 bg-moss-50/60" : "border-sand-200 bg-white"
+                );
+                const inner = (
+                  <>
+                    <span className={cx("flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl", goal.swatch.bg, goal.swatch.fg)}>
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-ink">{s.title}</span>
+                        {s.urgency === "now" && (
+                          <span className="rounded-full bg-moss-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                            Your move
+                          </span>
+                        )}
+                        {s.urgency === "waiting" && (
+                          <span className="rounded-full bg-sand-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink/55">
+                            In progress
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-0.5 block text-sm text-ink/60">{s.body}</span>
+                      <span className="mt-1 block text-xs font-medium text-ink/40">{goal.title}</span>
+                      {s.href && (
+                        <span className="mt-3 flex h-10 items-center justify-center rounded-xl bg-gradient-to-b from-moss-500 to-moss-600 text-sm font-semibold text-white shadow-button sm:hidden">
+                          {s.cta}
+                        </span>
+                      )}
+                    </span>
+                    <span
                       className={cx(
-                        "group flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition hover:-translate-y-px hover:shadow-soft",
-                        s.urgency === "now" ? "border-moss-200 bg-moss-50/60" : "border-sand-200 bg-white"
+                        "hidden shrink-0 rounded-xl px-3 py-2 text-sm font-semibold transition sm:inline-flex",
+                        s.href
+                          ? "bg-gradient-to-b from-moss-500 to-moss-600 text-white shadow-button group-hover:to-moss-700"
+                          : "border border-sand-200 bg-white text-moss-700 group-hover:border-moss-200 group-hover:bg-moss-50"
                       )}
                     >
-                      <span className={cx("flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl", goal.swatch.bg, goal.swatch.fg)}>
-                        <Icon className="h-5 w-5" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-ink">{s.title}</span>
-                          {s.urgency === "now" && (
-                            <span className="rounded-full bg-moss-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                              Your move
-                            </span>
-                          )}
-                          {s.urgency === "waiting" && (
-                            <span className="rounded-full bg-sand-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink/55">
-                              In progress
-                            </span>
-                          )}
-                        </span>
-                        <span className="mt-0.5 block text-sm text-ink/60">{s.body}</span>
-                        <span className="mt-1 block text-xs font-medium text-ink/40">{goal.title}</span>
-                      </span>
-                      <span className="hidden shrink-0 rounded-xl border border-sand-200 bg-white px-3 py-2 text-sm font-semibold text-moss-700 transition group-hover:border-moss-200 group-hover:bg-moss-50 sm:inline-flex">
-                        {s.cta}
-                      </span>
-                    </button>
+                      {s.cta}
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={s.id}>
+                    {s.href ? (
+                      <Link href={s.href} className={rowClass}>
+                        {inner}
+                      </Link>
+                    ) : (
+                      <button type="button" onClick={() => onNavigate(s.tab)} className={rowClass}>
+                        {inner}
+                      </button>
+                    )}
                   </li>
                 );
               })}
@@ -86,7 +107,7 @@ export function HomePanel({ state, onNavigate }: { state: SenderView; onNavigate
           </Card>
         </div>
 
-        <aside className="space-y-6">
+        <aside className="min-w-0 space-y-6">
           <PeopleCard state={state} onNavigate={onNavigate} />
           <WhereItWent state={state} totals={totals} onNavigate={onNavigate} />
         </aside>
@@ -97,7 +118,8 @@ export function HomePanel({ state, onNavigate }: { state: SenderView; onNavigate
 
 /** The balance, at a glance, with the three ways to use it. */
 export function WalletHero({ state, onNavigate }: { state: SenderView; onNavigate: (tab: TabId) => void }) {
-  const available = state.balance ? eur(state.balance.availableEur) : "–";
+  const { s: send, l: local, fee, rate, corridor } = moneyOf(state);
+  const available = state.balance ? send(state.balance.availableEur) : "–";
   const [whole, cents] = available.includes(".") ? available.split(".") : [available, ""];
   const sent = state.receipts.reduce((sum, r) => sum + r.amountEur, 0);
   const average = state.receipts.length
@@ -115,8 +137,11 @@ export function WalletHero({ state, onNavigate }: { state: SenderView; onNavigat
             {cents && <span className="text-white/45">.{cents}</span>}
           </p>
           <p className="mt-2 text-sm text-white/65">
-            {state.balance ? `about ${ngn(state.balance.availableEur * state.eurNgn)} at home` : "Balance unavailable"}
-            <span className="text-white/35"> · €1 = {ngn(state.eurNgn)}</span>
+            {state.balance ? `about ${local(state.balance.availableEur * state.eurNgn)} at home` : "Balance unavailable"}
+            <span className="text-white/35">
+              {" "}
+              · <span className="whitespace-nowrap">{rate}, indicative</span>
+            </span>
           </p>
           {state.balance && state.balance.lockedEur > 0 && (
             <button
@@ -125,7 +150,7 @@ export function WalletHero({ state, onNavigate }: { state: SenderView; onNavigat
               className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium ring-1 ring-inset ring-white/15 transition hover:bg-white/15"
             >
               <Lock className="h-3.5 w-3.5 text-moss-200" />
-              {eur(state.balance.lockedEur)} set aside, waiting for approval
+              {send(state.balance.lockedEur)} set aside, waiting for approval
             </button>
           )}
 
@@ -137,10 +162,10 @@ export function WalletHero({ state, onNavigate }: { state: SenderView; onNavigat
         </div>
 
         <dl className="grid grid-cols-2 gap-3">
-          <Stat tone="dark" icon={ReceiptIcon} label="Sent home so far" value={eur(sent)} hint={`${state.receipts.length} payments`} />
-          <Stat tone="dark" icon={Lock} label="Set aside" value={eur(state.balance?.lockedEur ?? 0)} hint="Released only by you" />
-          <Stat tone="dark" icon={Zap} label="Average arrival" value={average ? `${average} ms` : "–"} hint="From Milan to Lagos" />
-          <Stat tone="dark" icon={Gauge} label="Network fees paid" value={eurFee(state.receipts.reduce((s, r) => s + r.feeEur, 0))} hint="Across every payment" />
+          <Stat tone="dark" icon={ReceiptIcon} label="Sent home so far" value={send(sent)} hint={`${state.receipts.length} payments`} />
+          <Stat tone="dark" icon={Lock} label="Set aside" value={send(state.balance?.lockedEur ?? 0)} hint="Released only by you" />
+          <Stat tone="dark" icon={Zap} label="Average arrival" value={average ? `${average} ms` : "–"} hint={`From ${corridor.sender.city} to ${corridor.recipient.city}`} />
+          <Stat tone="dark" icon={Gauge} label="Network fees paid" value={fee(state.receipts.reduce((s, r) => s + r.feeEur, 0))} hint="Across every payment" />
         </dl>
       </div>
       {state.mode === "sim" && (
@@ -191,6 +216,7 @@ function GoalCard({
 }) {
   const goal = GOALS[id];
   const Icon = goal.icon;
+  const { s: send } = moneyOf(state);
 
   // One line of progress that means something for each goal.
   let progress = 0;
@@ -205,7 +231,7 @@ function GoalCard({
     const paid = all.filter((m) => m.status === "RELEASED").reduce((s, m) => s + m.amountEur, 0);
     const of = all.reduce((s, m) => s + m.amountEur, 0);
     progress = of ? paid / of : 0;
-    line = of ? `${eur(paid, 0)} of ${eur(of, 0)} paid to builders` : "No job yet";
+    line = of ? `${send(paid, 0)} of ${send(of, 0)} paid to builders` : "No job yet";
   } else {
     const c = state.circle;
     const contributors = c.members.filter((m) => m.id !== c.recipientId);
@@ -227,8 +253,8 @@ function GoalCard({
         <Icon className="h-5 w-5" />
       </span>
       <span className="mt-3 font-semibold text-ink">{goal.title}</span>
-      <span className="mt-0.5 text-xs leading-relaxed text-ink/55">{goal.blurb}</span>
-      <span className="mt-4 font-display text-2xl font-semibold tabular-nums">{eur(total.eur, 0)}</span>
+      <span className="mt-0.5 text-xs leading-relaxed text-ink/55">{goalBlurb(id, state.corridor)}</span>
+      <span className="mt-4 font-display text-2xl font-semibold tabular-nums">{send(total.eur, 0)}</span>
       <span className="text-xs text-ink/50">
         {total.count} {total.count === 1 ? "payment" : "payments"}
       </span>
@@ -246,12 +272,15 @@ function GoalCard({
 /** The cast: the same people appear in every section. */
 function PeopleCard({ state, onNavigate }: { state: SenderView; onNavigate: (tab: TabId) => void }) {
   const drip = state.drips[0];
-  const vendors = [...new Set(state.projects.map((p) => p.vendor))];
+  // Builders with a job still open come first; the list stays short so the card reads as a cast, not a log.
+  const open = (p: SenderView["projects"][number]) => p.milestones.some((m) => m.status !== "RELEASED" && m.status !== "REFUNDED");
+  const vendors = [...new Set([...state.projects.filter(open), ...state.projects].map((p) => p.vendor))].slice(0, 2);
   const relatives = state.circle.members.filter((m) => m.name !== "You");
+  const { corridor } = moneyOf(state);
 
   const people: { name: string; role: string; where: string; tab: TabId }[] = [
-    { name: drip?.recipient ?? "Mum", role: "Bills and daily support", where: "Lagos", tab: "send" },
-    ...vendors.map((v) => ({ name: v, role: "Building the house", where: "Lekki, Lagos", tab: "protected" as TabId })),
+    { name: drip?.recipient ?? corridor.people.mum, role: "Bills and daily support", where: corridor.recipient.city, tab: "send" },
+    ...vendors.map((v) => ({ name: v, role: "Building the house", where: corridor.people.builder.area, tab: "protected" as TabId })),
     ...relatives.map((m) => ({ name: m.name, role: "In your family circle", where: m.city, tab: "circle" as TabId })),
   ];
 
@@ -289,6 +318,7 @@ function WhereItWent({
   totals: Record<GoalId, { eur: number; count: number }>;
   onNavigate: (tab: TabId) => void;
 }) {
+  const { s: send } = moneyOf(state);
   const sum = totals.everyday.eur + totals.project.eur + totals.circle.eur;
   const recent = state.receipts.slice(0, 4);
 
@@ -297,7 +327,7 @@ function WhereItWent({
       <SectionHeading
         as="h3"
         eyebrow="Where it went"
-        title={sum ? eur(sum) : "Nothing sent yet"}
+        title={sum ? send(sum) : "Nothing sent yet"}
         action={
           <button type="button" onClick={() => onNavigate("activity")} className="text-sm font-semibold text-moss-700 hover:underline">
             All activity
@@ -311,7 +341,7 @@ function WhereItWent({
               key={id}
               className={cx("h-full transition-all duration-700", GOALS[id].swatch.bar)}
               style={{ width: `${(totals[id].eur / sum) * 100}%` }}
-              title={`${GOALS[id].title}: ${eur(totals[id].eur)}`}
+              title={`${GOALS[id].title}: ${send(totals[id].eur)}`}
             />
           ) : null
         )}
@@ -323,7 +353,7 @@ function WhereItWent({
               <span className={cx("h-2.5 w-2.5 rounded-full", GOALS[id].swatch.bar)} />
               {GOALS[id].title}
             </span>
-            <span className="font-semibold tabular-nums">{eur(totals[id].eur)}</span>
+            <span className="font-semibold tabular-nums">{send(totals[id].eur)}</span>
           </li>
         ))}
       </ul>
@@ -345,7 +375,7 @@ function WhereItWent({
                       {r.counterparty} · {dateTime(r.settledAt)}
                     </span>
                   </span>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums">{eur(r.amountEur)}</span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums">{send(r.amountEur)}</span>
                 </Link>
               </li>
             );

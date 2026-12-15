@@ -84,9 +84,10 @@ export function Button({ variant, size, className, ...rest }: ButtonProps) {
   return <button {...rest} className={cx(buttonClass(variant, size), className)} />;
 }
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
+/** `tour` marks the card as a stop on the guided tour (src/components/tour.tsx). */
+export function Card({ children, className, tour }: { children: ReactNode; className?: string; tour?: string }) {
   return (
-    <section className={cx("rounded-3xl border border-sand-200/80 bg-white p-5 shadow-soft sm:p-6", className)}>
+    <section data-tour={tour} className={cx("rounded-3xl border border-sand-200/80 bg-white p-5 shadow-soft sm:p-6", className)}>
       {children}
     </section>
   );

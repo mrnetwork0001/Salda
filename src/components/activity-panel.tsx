@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, Droplets, Gauge, List, Receipt as ReceiptIcon, Zap } from "lucide-react";
-import { dateTime, eur, eurFee, ngn } from "@/lib/format";
+import { money, moneyOf } from "@/lib/corridors";
+import { dateTime } from "@/lib/format";
 import type { Receipt, SenderView } from "@/lib/types";
 import { GOALS, goalOf, type GoalId, type TabId } from "./story";
 import { Card, cx, EmptyState, Stat } from "./ui";
 
 function Row({ receipt, label }: { receipt: Receipt; label?: string }) {
+  // Each receipt in the currencies of the corridor it was paid in.
+  const { s: send, l: local } = money(receipt.corridor);
   const goal = goalOf(receipt.kind);
   const Icon = receipt.kind === "drip" ? Droplets : goal.icon;
   return (
@@ -23,8 +26,8 @@ function Row({ receipt, label }: { receipt: Receipt; label?: string }) {
         </p>
       </div>
       <div className="shrink-0 text-right">
-        <p className="text-sm font-semibold tabular-nums">{eur(receipt.amountEur)}</p>
-        <p className="text-xs tabular-nums text-ink/45">{ngn(receipt.amountNgn)}</p>
+        <p className="text-sm font-semibold tabular-nums">{send(receipt.amountEur)}</p>
+        <p className="text-xs tabular-nums text-ink/45">{local(receipt.amountNgn)}</p>
       </div>
     </Link>
   );
@@ -48,6 +51,7 @@ function dayLabel(iso: string): string {
 
 export function ActivityPanel({ state, onNavigate }: { state: SenderView; onNavigate: (tab: TabId) => void }) {
   const [filter, setFilter] = useState<"all" | GoalId>("all");
+  const { s: send, fee, corridor } = moneyOf(state);
   const receipts = state.receipts.filter((r) => filter === "all" || goalOf(r.kind).id === filter);
 
   // Daily-support payments are grouped under their stream so 30 rows do not bury everything else.
@@ -69,13 +73,13 @@ export function ActivityPanel({ state, onNavigate }: { state: SenderView; onNavi
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat icon={ReceiptIcon} label="Sent home" value={eur(total)} hint={`${state.receipts.length} payments`} />
-        <Stat icon={Zap} label="Average arrival" value={avg ? `${avg} ms` : "–"} hint="Milan to Lagos" />
-        <Stat icon={Gauge} label="Network fees" value={eurFee(fees)} hint="All payments together" />
+        <Stat icon={ReceiptIcon} label="Sent home" value={send(total)} hint={`${state.receipts.length} payments`} />
+        <Stat icon={Zap} label="Average arrival" value={avg ? `${avg} ms` : "–"} hint={`${corridor.sender.city} to ${corridor.recipient.city}`} />
+        <Stat icon={Gauge} label="Network fees" value={fee(fees)} hint="All payments together" />
         <Stat icon={List} label="Receipts" value={String(state.receipts.length)} hint="Each one checkable" />
       </div>
 
-      <Card>
+      <Card tour="receipts">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="font-display text-2xl font-semibold tracking-tight">Every payment</h2>
@@ -134,7 +138,7 @@ export function ActivityPanel({ state, onNavigate }: { state: SenderView; onNavi
                               <p className="truncate text-xs text-ink/50">{list[0].counterparty} · tap to see each day</p>
                             </div>
                             <p className="shrink-0 text-sm font-semibold tabular-nums">
-                              {eur(list.reduce((sum, r) => sum + r.amountEur, 0))}
+                              {send(list.reduce((sum, r) => sum + r.amountEur, 0))}
                             </p>
                             <ChevronDown className="-mr-1 h-4 w-4 shrink-0 text-ink/35 transition group-open:rotate-180" />
                           </summary>

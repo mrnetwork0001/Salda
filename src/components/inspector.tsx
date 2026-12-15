@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, ChevronDown, ExternalLink, RotateCcw, X } from "lucide-react";
-import { clock, eur, shortHash } from "@/lib/format";
+import { ChevronDown, ExternalLink, RotateCcw, X } from "lucide-react";
+import { moneyOf } from "@/lib/corridors";
+import { clock, shortHash } from "@/lib/format";
 import type { ActionTrace, AssetInfo, BalanceSnapshot, RpcLogEntry, SenderView } from "@/lib/types";
 import { Button, cx, ModeBadge } from "./ui";
 import type { Salda } from "./use-salda";
@@ -11,7 +12,12 @@ import type { Salda } from "./use-salda";
  * The technical view, for judges and developers. Everything the plain screens
  * hide lives here: nodes, channels, raw JSON-RPC and balance changes.
  */
+type Fmt = (eur: number, digits?: number) => string;
+
 export function Inspector({ salda, state, onClose }: { salda: Salda; state: SenderView; onClose: () => void }) {
+  // Amounts in the sender's currency of the corridor being shown (Salda's internal unit is the euro).
+  const { s: send } = moneyOf(state);
+  const nodeLabel = (key: string) => state.nodes.find((n) => n.key === key)?.label ?? key;
   const actions = state.inspector?.actions ?? [];
   const rpcLog = state.inspector?.rpcLog ?? [];
   const sim = state.mode === "sim";
@@ -19,7 +25,7 @@ export function Inspector({ salda, state, onClose }: { salda: Salda; state: Send
   return (
     <div className="no-print fixed inset-0 z-40 flex justify-end">
       <button aria-label="Close inspector" className="absolute inset-0 bg-ink/40" onClick={onClose} />
-      <aside className="relative flex h-full w-full max-w-xl flex-col bg-moss-900 text-white shadow-lift">
+      <aside data-tour="inspector" className="relative flex h-full w-full max-w-xl flex-col bg-moss-900 text-white shadow-lift">
         <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
           <div>
             <h2 className="font-display text-lg font-semibold">Fiber Inspector</h2>
@@ -57,23 +63,32 @@ export function Inspector({ salda, state, onClose }: { salda: Salda; state: Send
 
           <section>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-white/50">Network</h3>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
+            {/* One column, in payment order, so the route reads the same at any width. */}
+            <ol className="mt-2" aria-label="Payment route">
               {state.nodes.map((n, i) => (
-                <div key={n.key} className="flex items-center gap-2">
-                  {i > 0 && <ArrowRight className="h-4 w-4 text-white/30" />}
-                  <div className="rounded-lg bg-white/5 px-3 py-2">
-                    <p className="flex items-center gap-1.5 text-sm font-semibold">
-                      <span className={cx("h-1.5 w-1.5 rounded-full", n.reachable ? "bg-moss-300" : "bg-clay-600")} />
-                      {n.label}
-                    </p>
-                    <p className="text-[11px] text-white/50">{n.role}</p>
-                    <p className="font-mono text-[10px] text-white/40">
+                <li key={n.key}>
+                  {i > 0 && <span aria-hidden className="ml-[19px] block h-3 w-px bg-white/25" />}
+                  <div className="flex items-center gap-3 rounded-lg bg-white/5 px-3 py-2">
+                    <span
+                      className={cx(
+                        "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
+                        n.reachable ? "bg-moss-300/20 text-moss-100" : "bg-clay-600/30 text-clay-100"
+                      )}
+                    >
+                      {i + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">
+                        {n.label} <span className="font-normal text-white/50">· {n.role}</span>
+                      </p>
+                    </div>
+                    <p className="shrink-0 font-mono text-[10px] text-white/40">
                       {n.reachable ? `${shortHash(n.pubkey ?? "", 8, 4)} · ${n.version}` : "unreachable"}
                     </p>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ol>
             {state.nodeError && <p className="mt-2 text-xs text-clay-100">{state.nodeError}</p>}
 
             <div className="mt-3 space-y-2">
@@ -84,7 +99,7 @@ export function Inspector({ salda, state, onClose }: { salda: Salda; state: Send
                     <span className="text-white/50">{c.state}</span>
                   </div>
                   <p className="mt-1 text-white/60">
-                    Seen from {c.from}: local {eur(c.localEur)} · remote {eur(c.remoteEur)}
+                    Seen from {nodeLabel(c.from)}: local {send(c.localEur)} · remote {send(c.remoteEur)}
                   </p>
                   {c.explorerUrl ? (
                     <a
@@ -117,7 +132,7 @@ export function Inspector({ salda, state, onClose }: { salda: Salda; state: Send
             )}
             <div className="mt-2 space-y-2">
               {actions.map((a) => (
-                <ActionRow key={a.id} action={a} calls={rpcLog.filter((l) => l.actionId === a.id)} asset={state.asset} />
+                <ActionRow key={a.id} action={a} calls={rpcLog.filter((l) => l.actionId === a.id)} asset={state.asset} send={send} />
               ))}
             </div>
           </section>
@@ -148,7 +163,17 @@ function toEur(hex: string, asset: AssetInfo): number {
   return Number(BigInt(hex)) / (asset.unitsPerEur * 10 ** asset.decimals);
 }
 
-function BalanceDelta({ before, after, asset }: { before: BalanceSnapshot; after: BalanceSnapshot; asset: AssetInfo }) {
+function BalanceDelta({
+  before,
+  after,
+  asset,
+  send,
+}: {
+  before: BalanceSnapshot;
+  after: BalanceSnapshot;
+  asset: AssetInfo;
+  send: Fmt;
+}) {
   const rows = [
     { label: "Sender can spend", key: "available" as const },
     { label: "Sender locked", key: "locked" as const },
@@ -172,10 +197,10 @@ function BalanceDelta({ before, after, asset }: { before: BalanceSnapshot; after
           return (
             <tr key={key} className="border-t border-white/5">
               <td className="py-1 font-sans text-white/60">{label}</td>
-              <td className="py-1">{eur(b, 3)}</td>
-              <td className="py-1">{eur(a, 3)}</td>
+              <td className="py-1">{send(b, 3)}</td>
+              <td className="py-1">{send(a, 3)}</td>
               <td className={cx("py-1 text-right", d > 0 ? "text-moss-200" : d < 0 ? "text-gold-400" : "text-white/40")}>
-                {d === 0 ? "0" : `${d > 0 ? "+" : "−"}${eur(Math.abs(d), 3)}`}
+                {d === 0 ? "0" : `${d > 0 ? "+" : "−"}${send(Math.abs(d), 3)}`}
               </td>
             </tr>
           );
@@ -185,7 +210,7 @@ function BalanceDelta({ before, after, asset }: { before: BalanceSnapshot; after
   );
 }
 
-function ActionRow({ action, calls, asset }: { action: ActionTrace; calls: RpcLogEntry[]; asset: AssetInfo }) {
+function ActionRow({ action, calls, asset, send }: { action: ActionTrace; calls: RpcLogEntry[]; asset: AssetInfo; send: Fmt }) {
   const [open, setOpen] = useState(false);
   // Stored newest first; show in the order the calls were made.
   const ordered = [...calls].reverse();
@@ -212,7 +237,7 @@ function ActionRow({ action, calls, asset }: { action: ActionTrace; calls: RpcLo
       {open && (
         <div className="space-y-3 border-t border-white/10 px-3 py-3">
           {action.before && action.after && (
-            <BalanceDelta before={action.before} after={action.after} asset={asset} />
+            <BalanceDelta before={action.before} after={action.after} asset={asset} send={send} />
           )}
           {ordered.map((call) => (
             <RpcCall key={call.id} call={call} />

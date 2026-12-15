@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
 import { ChevronLeft, Terminal, Wallet } from "lucide-react";
-import { eur } from "@/lib/format";
+import { moneyOf } from "@/lib/corridors";
 import type { SenderView } from "@/lib/types";
 import { cx } from "./ui";
 
@@ -37,6 +37,7 @@ export function AppSidebar<Id extends string>({
   state: SenderView;
 }) {
   const live = state.mode === "live";
+  const { s: send, rate, corridor } = moneyOf(state);
   const online = state.nodes.length > 0 && state.nodes.every((n) => n.reachable);
 
   return (
@@ -130,7 +131,7 @@ export function AppSidebar<Id extends string>({
         </Tip>
 
         {collapsed ? (
-          <Tip label={state.balance ? `${eur(state.balance.availableEur)} available` : "Balance unavailable"} collapsed>
+          <Tip label={state.balance ? `${send(state.balance.availableEur)} available` : "Balance unavailable"} collapsed>
             <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-white text-moss-700 shadow-soft ring-1 ring-sand-200">
               <Wallet className="h-5 w-5" />
             </span>
@@ -142,13 +143,23 @@ export function AppSidebar<Id extends string>({
               <Wallet className="h-4 w-4 text-moss-200" />
             </div>
             <p className="mt-1 font-display text-2xl font-semibold tabular-nums">
-              {state.balance ? eur(state.balance.availableEur) : "–"}
+              {state.balance ? send(state.balance.availableEur) : "–"}
             </p>
             {state.balance && state.balance.lockedEur > 0 ? (
-              <p className="mt-1 text-xs text-white/60">{eur(state.balance.lockedEur)} set aside</p>
+              <p className="mt-1 text-xs text-white/60">{send(state.balance.lockedEur)} set aside</p>
             ) : (
               <p className="mt-1 text-xs text-white/60">Nothing set aside</p>
             )}
+            <div className="mt-3 border-t border-white/10 pt-3" title={`${corridor.label}. ${corridor.rateNote}.`}>
+              <p className="flex items-center gap-1.5 truncate text-xs font-medium text-white/80">
+                <span aria-hidden className="tracking-[-0.12em]">
+                  {corridor.sender.flag}
+                  {corridor.recipient.flag}
+                </span>
+                {corridor.sender.city} to {corridor.recipient.city}
+              </p>
+              <p className="mt-0.5 truncate text-[11px] text-white/45">{rate}, indicative</p>
+            </div>
           </div>
         )}
       </div>
