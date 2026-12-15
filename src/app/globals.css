@@ -24,6 +24,32 @@ textarea {
   outline-offset: 2px;
 }
 
+/* Wallet hero: soft light pools and a faint grid over deep green. */
+.hero-surface {
+  background-color: #072e24;
+  background-image:
+    radial-gradient(60% 80% at 100% 0%, rgba(134, 201, 168, 0.22) 0%, transparent 60%),
+    radial-gradient(50% 70% at 0% 100%, rgba(233, 162, 59, 0.14) 0%, transparent 60%),
+    linear-gradient(160deg, #0b5540 0%, #072e24 70%);
+}
+.hero-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(70% 90% at 80% 10%, black 0%, transparent 75%);
+}
+
+/* Number inputs: no spinners, the amount field is a display, not a stepper. */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
