@@ -6,9 +6,11 @@
 // or vendor page polling is enough to keep things moving.
 
 import { sweepCircle } from "./circle";
-import { withLock } from "./db";
+import { withLock, worldsInUse } from "./db";
 import { advanceDrips } from "./drip";
 import { sweepExpiredMilestones } from "./escrow";
+import { sweepExpiredRequests } from "./requests";
+import { activeCorridor, runInWorld } from "./world";
 
 interface Globals {
   __saldaTimer?: ReturnType<typeof setInterval>;
@@ -20,11 +22,19 @@ export async function tick(): Promise<void> {
   if (g.__saldaTicking) return;
   g.__saldaTicking = true;
   try {
-    await withLock(async () => {
-      await sweepExpiredMilestones();
-      await sweepCircle();
-      await advanceDrips();
-    });
+    // Every corridor's world keeps running while the app shows another one:
+    // its stages still refund themselves and its requests still expire.
+    const ids = new Set([activeCorridor(), ...worldsInUse()]);
+    for (const id of ids) {
+      await runInWorld(id, () =>
+        withLock(async () => {
+          await sweepExpiredMilestones();
+          await sweepCircle();
+          await advanceDrips();
+          await sweepExpiredRequests();
+        })
+      ).catch(() => undefined);
+    }
   } catch {
     // A failed sweep is retried on the next tick.
   } finally {

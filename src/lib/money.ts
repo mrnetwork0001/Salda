@@ -1,5 +1,7 @@
 // Server-side money helpers: asset configuration and unit conversion.
+import { formatCurrency, getCorridor, money, round6, type Money } from "./corridors";
 import type { AssetInfo, Mode, Script } from "./types";
+import { currentCorridor } from "./world";
 
 export function getMode(): Mode {
   return process.env.SALDA_FIBER_MODE === "live" ? "live" : "sim";
@@ -7,6 +9,35 @@ export function getMode(): Mode {
 
 export function getEurNgn(): number {
   return Number(process.env.SALDA_EUR_NGN) || 1710;
+}
+
+/**
+ * Indicative recipient-currency units per internal euro in the current world:
+ * naira for Europe → Nigeria (SALDA_EUR_NGN may override it), rupiah for
+ * Malaysia → Indonesia. Views carry it as `eurNgn` for backward compatibility.
+ */
+export function recipientPerEur(): number {
+  const c = getCorridor(currentCorridor());
+  return c.id === "eu-ng" ? getEurNgn() : c.recipient.perEur;
+}
+
+/** Money formatting and conversion for the current world. */
+export function worldMoney(): Money {
+  return money(currentCorridor(), recipientPerEur());
+}
+
+/**
+ * Check an amount the sender typed (sent as internal euros) against limits in
+ * the sender's currency, and normalise it so it maps back to a whole cent of
+ * that currency: RM50 is stored as €10.416667, never €10.42.
+ */
+export function checkSendAmount(amountEur: number, min: number, max: number, what: string): number {
+  const m = worldMoney();
+  const inSend = Math.round(m.toSend(amountEur) * 100) / 100;
+  if (!Number.isFinite(inSend) || inSend < min || inSend > max) {
+    throw new Error(`${what} must be between ${formatCurrency(m.send, min)} and ${formatCurrency(m.send, max)}`);
+  }
+  return round6(inSend / m.corridor.sender.perEur);
 }
 
 export function getCurrency(): "Fibb" | "Fibt" | "Fibd" {
@@ -37,7 +68,7 @@ export function getAsset(): AssetInfo {
       symbol,
       decimals: Number(process.env.SALDA_UDT_DECIMALS) || 8,
       unitsPerEur,
-      pegNote: `Settles in ${symbol}, a dollar stablecoin. Indicative rate: €1 = ${unitsPerEur} ${symbol}.`,
+      pegNote: `Settles in ${symbol}, a dollar stablecoin. Indicative rate: ${pegLine(unitsPerEur, symbol)}.`,
       udtTypeScript,
     };
   }
@@ -47,14 +78,24 @@ export function getAsset(): AssetInfo {
     symbol: "CKB",
     decimals: 8,
     unitsPerEur,
-    pegNote: `Settles in testnet CKB at a fixed demo rate of €1 = ${unitsPerEur} CKB. Testnet coins have no market value.`,
+    pegNote: `Settles in testnet CKB at a fixed demo rate of ${pegLine(unitsPerEur, "CKB")}. Testnet coins have no market value.`,
   };
 }
 
+/** "€1 = 100 CKB", or in the sender's currency of the current corridor: "RM1 = 20.83 CKB". */
+function pegLine(unitsPerEur: number, symbol: string): string {
+  const send = getCorridor(currentCorridor()).sender;
+  const per = unitsPerEur / send.perEur;
+  const shown = Number.isInteger(per) ? String(per) : per.toFixed(2);
+  return `${formatCurrency(send.currency, 1, 0)} = ${shown} ${symbol}`;
+}
+
 export function eurToUnits(eur: number, asset: AssetInfo = getAsset()): bigint {
-  // cents * rate(1e6) = euros * 1e8, then scale to the asset's decimals.
-  const scaled = BigInt(Math.round(eur * 100)) * BigInt(Math.round(asset.unitsPerEur * 1e6));
-  return (scaled * 10n ** BigInt(asset.decimals)) / 100_000_000n;
+  // micro-euros * rate(1e6) = euros * 1e12, then scale to the asset's decimals.
+  // Micro-euros (not cents) so an amount typed in another currency, e.g. RM50 =
+  // €10.416667, keeps its exact value. Whole-cent amounts give the same result as before.
+  const scaled = BigInt(Math.round(eur * 1e6)) * BigInt(Math.round(asset.unitsPerEur * 1e6));
+  return (scaled * 10n ** BigInt(asset.decimals)) / 1_000_000_000_000n;
 }
 
 export function unitsToEur(units: bigint, asset: AssetInfo = getAsset()): number {

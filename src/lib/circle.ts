@@ -1,15 +1,18 @@
-// Savings circle (Ajo / Esusu) with an all-or-nothing round.
+// Savings circle (Ajo / Esusu in Nigeria, Arisan in Indonesia) with an all-or-nothing round.
 //
 // Every contribution is a hold invoice. Nothing reaches the recipient until
 // every member has locked in; if the deadline passes first, every hold is
 // cancelled and each member gets their money back.
 //
 // Demo topology: with two end nodes, every member's contribution leaves the
-// Milan node and the pot lands on the Lagos node, whoever the members are.
+// sender node (Milan or Kuala Lumpur) and the pot lands on the recipient node
+// (Lagos or Surabaya), whoever the members are.
 
 import { getDb, saveDb } from "./db";
 import { withAction } from "./gateway";
+import { worldMoney } from "./money";
 import { addReceipt, lockHold, refundHold, releaseHold } from "./payments";
+import { nextCircleRecipient, YOU_ID } from "./circle-rotation";
 import type { Circle } from "./types";
 
 export const CIRCLE_WINDOWS = [120, 300, 3600];
@@ -22,10 +25,12 @@ export function startRound(windowSec: number): void {
   if (circle.status === "COLLECTING") throw new Error("This round is still collecting");
   if (!CIRCLE_WINDOWS.includes(windowSec)) throw new Error("Unsupported collection window");
   if (circle.status === "PAID_OUT") {
-    // Rotate: the next member in order receives the next pot.
-    const index = circle.members.findIndex((m) => m.id === circle.recipientId);
-    circle.recipientId = circle.members[(index + 1) % circle.members.length].id;
+    // Rotate: the next member in order receives the next pot (never "You"; see circle-rotation.ts).
+    circle.recipientId = nextCircleRecipient(circle);
     circle.round += 1;
+  } else if (circle.recipientId === YOU_ID) {
+    // A round that was set up for "You" before the rotation skipped it.
+    circle.recipientId = nextCircleRecipient(circle);
   }
   circle.status = "COLLECTING";
   circle.locks = [];
@@ -40,7 +45,7 @@ export async function lockContribution(memberId: string): Promise<void> {
   if (!circle.members.some((m) => m.id === memberId)) throw new Error("Member not found");
   if (circle.locks.some((l) => l.memberId === memberId)) throw new Error("Already locked in");
 
-  await withAction(`Circle · ${memberName(circle, memberId)} locks €${circle.contributionEur}`, async () => {
+  await withAction(`Circle · ${memberName(circle, memberId)} locks ${worldMoney().s(circle.contributionEur)}`, async () => {
     const remaining = Math.max(60, Math.ceil((Date.parse(circle.deadlineAt!) - Date.now()) / 1000));
     const hold = await lockHold(
       circle.contributionEur,
@@ -61,14 +66,16 @@ export async function payOutIfComplete(): Promise<void> {
 
   const recipient = memberName(circle, circle.recipientId);
   const potEur = circle.contributionEur * everyone.length;
-  await withAction(`Circle payout · €${potEur} to ${recipient}`, async () => {
+  await withAction(`Circle payout · ${worldMoney().s(potEur)} to ${recipient}`, async () => {
     const startedAt = new Date().toISOString();
     for (const lock of circle.locks) {
       if (lock.status !== "LOCKED") continue;
       const released = await releaseHold(lock.paymentHash);
       const receipt = addReceipt({
         kind: "circle",
-        title: `${circle.name}, round ${circle.round}: ${memberName(circle, lock.memberId)}'s contribution`,
+        title: `${circle.name}, round ${circle.round}: ${
+          lock.memberId === YOU_ID ? "Your" : `${memberName(circle, lock.memberId)}'s`
+        } contribution`,
         counterparty: recipient,
         amountEur: circle.contributionEur,
         paymentHash: lock.paymentHash,

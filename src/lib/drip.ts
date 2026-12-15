@@ -4,18 +4,20 @@
 
 import { getDb, newId, saveDb } from "./db";
 import { withAction } from "./gateway";
+import { checkSendAmount, worldMoney } from "./money";
 import { payInstant } from "./payments";
 import type { Drip } from "./types";
 
 export function startDrip(input: { recipient: string; amountEur: number; days: number; intervalMs: number }): Drip {
   const db = getDb();
   if (db.drips.some((d) => d.status === "ACTIVE")) throw new Error("A daily support stream is already running");
-  if (!(input.amountEur >= 0.5 && input.amountEur <= 50)) throw new Error("Daily amount must be between €0.50 and €50");
+  const limits = worldMoney().corridor.send;
+  const amountEur = checkSendAmount(input.amountEur, limits.dailyMin, limits.dailyMax, "The daily amount");
   if (!(input.days >= 2 && input.days <= 31)) throw new Error("Choose between 2 and 31 days");
   const drip: Drip = {
     id: newId("drip"),
     recipient: input.recipient.trim().slice(0, 60) || "Family",
-    amountEur: input.amountEur,
+    amountEur,
     days: Math.round(input.days),
     intervalMs: Math.min(Math.max(input.intervalMs, 800), 10_000),
     status: "ACTIVE",
@@ -44,7 +46,7 @@ export async function advanceDrips(): Promise<void> {
     const day = drip.ticks.length + 1;
     drip.lastTickAt = Date.now();
     try {
-      const receipt = await withAction(`Daily support · day ${day} of ${drip.days} · €${drip.amountEur}`, () =>
+      const receipt = await withAction(`Daily support · day ${day} of ${drip.days} · ${worldMoney().s(drip.amountEur)}`, () =>
         payInstant({
           kind: "drip",
           title: `Daily support, day ${day} of ${drip.days}`,

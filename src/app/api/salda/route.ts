@@ -3,17 +3,35 @@ import { cancelRound, lockContribution, startRound } from "@/lib/circle";
 import { resetDb, saveDb, withLock } from "@/lib/db";
 import { startDrip, stopDrip } from "@/lib/drip";
 import { ensureEngine } from "@/lib/engine";
-import { createProject, lockMilestone, refundMilestone, releaseMilestone } from "@/lib/escrow";
+import { deviceHashOf } from "@/lib/device";
+import {
+  assertJobOwner,
+  createProject,
+  lockMilestone,
+  markCheckerAsked,
+  refundMilestone,
+  releaseMilestone,
+  removeChecker,
+  setChecker,
+} from "@/lib/escrow";
 import { withAction } from "@/lib/gateway";
-import { getMode } from "@/lib/money";
+import { checkSendAmount, getMode, worldMoney } from "@/lib/money";
 import { payInstant } from "@/lib/payments";
 import { senderView } from "@/lib/views";
+import { setActiveCorridor } from "@/lib/world";
 
 export const dynamic = "force-dynamic";
 
+// The demo has no sign-in, so anyone with the app's address acts as the sender
+// (see docs/ARCHITECTURE.md, "Where trust sits"). Protected jobs are bound to
+// the device that created them: only it can set stages aside, cancel them,
+// change the checker or read the builder's and checker's link tokens.
+
+const withInspector = (req: NextRequest) => req.nextUrl.searchParams.get("inspector") === "1";
+
 export async function GET(req: NextRequest) {
   ensureEngine();
-  const view = await senderView(req.nextUrl.searchParams.get("inspector") === "1");
+  const view = await senderView(withInspector(req), deviceHashOf(req));
   return NextResponse.json(view);
 }
 
@@ -21,17 +39,19 @@ const text = (v: unknown, fallback: string) => (typeof v === "string" && v.trim(
 
 export async function POST(req: NextRequest) {
   ensureEngine();
+  const device = deviceHashOf(req);
+  const owner = (projectId: unknown) => assertJobOwner(String(projectId), device);
   let result: unknown;
   try {
     const body = (await req.json()) as Record<string, unknown>;
     result = await withLock(async () => {
       switch (body.type) {
         case "send": {
-          const amountEur = Number(body.amountEur);
-          if (!(amountEur >= 0.5 && amountEur <= 500)) throw new Error("Amount must be between €0.50 and €500");
-          const recipient = text(body.recipient, "Recipient").slice(0, 60);
+          const m = worldMoney();
+          const amountEur = checkSendAmount(Number(body.amountEur), m.corridor.send.min, m.corridor.send.max, "The amount");
+          const recipient = text(body.recipient, m.corridor.people.mum).slice(0, 60);
           const category = text(body.category, "Family support").slice(0, 40);
-          const receipt = await withAction(`Send €${amountEur} · ${category}`, () =>
+          const receipt = await withAction(`Send ${m.s(amountEur)} · ${category}`, () =>
             payInstant({ kind: "direct", title: category, counterparty: recipient, amountEur })
           );
           return { receiptId: receipt.id };
@@ -47,15 +67,34 @@ export async function POST(req: NextRequest) {
               title: text(s.title, "Stage"),
               amountEur: Number(s.amountEur),
             })),
-          });
+            checker: body.checker && typeof body.checker === "object" ? (body.checker as Record<string, unknown>) : null,
+          }, device);
           return { projectId: project.id };
         }
         case "lock_milestone":
-          return lockMilestone(String(body.projectId), String(body.milestoneId));
+          owner(body.projectId);
+          // Only the hash of the sender's release key; the key stays on their device.
+          return lockMilestone(String(body.projectId), String(body.milestoneId), body.paymentHash);
         case "release_milestone":
-          return releaseMilestone(String(body.projectId), String(body.milestoneId));
+          // The release key, sent only at the moment of approval. Checked before settling.
+          // No device check: the key itself is what pays, from whichever device holds it.
+          return releaseMilestone(String(body.projectId), String(body.milestoneId), body.preimage);
         case "refund_milestone":
+          owner(body.projectId);
           return refundMilestone(String(body.projectId), String(body.milestoneId), "cancelled");
+
+        // Trusted checker. The checker's link carries the release key in its
+        // fragment, built in the sender's browser; none of these see the key.
+        case "set_checker":
+          owner(body.projectId);
+          setChecker(String(body.projectId), { name: body.name, relationship: body.relationship });
+          return null;
+        case "remove_checker":
+          owner(body.projectId);
+          return removeChecker(String(body.projectId));
+        case "checker_asked":
+          owner(body.projectId);
+          return markCheckerAsked(String(body.projectId), String(body.milestoneId));
 
         case "start_drip":
           return startDrip({
@@ -74,6 +113,11 @@ export async function POST(req: NextRequest) {
         case "circle_cancel":
           return cancelRound("cancelled");
 
+        // Switch the app to another corridor's demo world (single-user demo).
+        // Each corridor keeps its own data file, so nothing is lost by switching.
+        case "set_corridor":
+          return { corridor: setActiveCorridor(body.corridor) };
+
         case "reset":
           if (getMode() !== "sim") throw new Error("Reset is only available in simulated mode");
           return resetDb();
@@ -86,7 +130,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     saveDb();
     const error = err instanceof Error ? err.message : "Unexpected error";
-    return NextResponse.json({ ok: false, error, state: await senderView(true) }, { status: 400 });
+    return NextResponse.json({ ok: false, error, state: await senderView(withInspector(req), device) }, { status: 400 });
   }
-  return NextResponse.json({ ok: true, result: result ?? null, state: await senderView(true) });
+  return NextResponse.json({ ok: true, result: result ?? null, state: await senderView(withInspector(req), device) });
 }

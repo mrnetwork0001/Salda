@@ -1,18 +1,38 @@
 // What each audience is allowed to see. Secrets (unreleased preimages) live in
-// db.secrets and are never part of any view.
+// db.secrets and are never part of any view. Protected-payment stages go further:
+// their release key is made and kept on the sender's device, so the server has
+// only the payment hash until the sender approves.
 
 import { getDb } from "./db";
 import { channelStateName, fundingTxHash } from "./fiber-rpc";
 import type { NodeInfoResult } from "./fiber-rpc";
 import { assetChannels, hasHub, readBalance, rpc } from "./gateway";
-import { fromHex, getAsset, getEurNgn, getMode, round2, unitsToEur } from "./money";
-import type { ChannelView, NodeKey, NodeView, Receipt, SenderView, VendorView } from "./types";
+import { getCorridor } from "./corridors";
+import { fromHex, getAsset, getMode, recipientPerEur, round2, unitsToEur } from "./money";
+import { requestsForSender } from "./requests";
+import type {
+  ChannelView,
+  CheckerView,
+  NodeKey,
+  NodeView,
+  Project,
+  Receipt,
+  SenderProject,
+  SenderView,
+  VendorView,
+} from "./types";
+import { currentCorridor } from "./world";
 
-const NODE_META: Record<NodeKey, { label: string; role: string }> = {
-  milan: { label: "Milan", role: "Sender node" },
-  hub: { label: "Salda hub", role: "Routing node" },
-  lagos: { label: "Lagos", role: "Recipient node" },
-};
+/**
+ * Node labels follow the corridor: the sender node is Milan or Kuala Lumpur, the
+ * recipient node Lagos or Surabaya. The RPC keys ("milan", "lagos") stay fixed.
+ */
+function nodeMeta(key: NodeKey): { label: string; role: string } {
+  const c = getCorridor(currentCorridor());
+  if (key === "milan") return { label: c.sender.city, role: "Sender node" };
+  if (key === "lagos") return { label: c.recipient.city, role: "Recipient node" };
+  return { label: "Salda hub", role: "Routing node" };
+}
 
 function explorerUrl(txHash: string): string {
   const base = (process.env.SALDA_EXPLORER_URL || "https://testnet.explorer.nervos.org").replace(/\/$/, "");
@@ -24,10 +44,13 @@ interface Topology {
   nodes: NodeView[];
   channels: ChannelView[];
 }
-const g = globalThis as unknown as { __saldaTopology?: Topology };
+// Per corridor: each world has its own simulated channels and node labels.
+const g = globalThis as unknown as { __saldaTopologies?: Record<string, Topology> };
 
 async function topology(): Promise<Topology> {
-  const cached = g.__saldaTopology;
+  const world = currentCorridor();
+  const cache = (g.__saldaTopologies ??= {});
+  const cached = cache[world];
   if (cached && Date.now() - cached.at < 8000) return cached;
 
   const keys: NodeKey[] = hasHub() ? ["milan", "hub", "lagos"] : ["milan", "lagos"];
@@ -35,9 +58,9 @@ async function topology(): Promise<Topology> {
     keys.map(async (key): Promise<NodeView> => {
       try {
         const info = await rpc<NodeInfoResult>(key, "node_info", {}, { silent: true });
-        return { key, ...NODE_META[key], pubkey: info.pubkey ?? info.node_id, version: info.version, reachable: true };
+        return { key, ...nodeMeta(key), pubkey: info.pubkey ?? info.node_id, version: info.version, reachable: true };
       } catch (err) {
-        return { key, ...NODE_META[key], reachable: false, error: err instanceof Error ? err.message : String(err) };
+        return { key, ...nodeMeta(key), reachable: false, error: err instanceof Error ? err.message : String(err) };
       }
     })
   );
@@ -66,11 +89,26 @@ async function topology(): Promise<Topology> {
   }
 
   const result = { at: Date.now(), nodes, channels };
-  g.__saldaTopology = result;
+  cache[world] = result;
   return result;
 }
 
-export async function senderView(withInspector: boolean): Promise<SenderView> {
+/** A job for the sender's app: link tokens only for the device that created it. */
+function senderProject(p: Project, deviceHash: string | null): SenderProject {
+  const { vendorToken, checker, ownerHash, ...visible } = p;
+  // Unowned jobs (made before device ownership) stay manageable until a device claims them.
+  const managedHere = !ownerHash || (!!deviceHash && ownerHash === deviceHash);
+  return {
+    ...visible,
+    managedHere,
+    vendorToken: managedHere ? vendorToken : undefined,
+    checker: checker
+      ? { name: checker.name, relationship: checker.relationship, addedAt: checker.addedAt, ...(managedHere ? { token: checker.token } : {}) }
+      : undefined,
+  };
+}
+
+export async function senderView(withInspector: boolean, deviceHash: string | null = null): Promise<SenderView> {
   const db = getDb();
   const asset = getAsset();
   const { nodes, channels } = await topology();
@@ -90,16 +128,18 @@ export async function senderView(withInspector: boolean): Promise<SenderView> {
 
   return {
     mode: getMode(),
+    corridor: currentCorridor(),
     asset,
-    eurNgn: getEurNgn(),
+    eurNgn: recipientPerEur(),
     balance,
     nodeError,
     nodes,
     channels,
-    projects: db.projects,
+    projects: db.projects.map((p) => senderProject(p, deviceHash)),
     drips: db.drips,
     circle: db.circle,
     receipts: db.receipts.slice(0, 80),
+    requests: requestsForSender(),
     inspector: withInspector ? { actions: db.actions.slice(0, 40), rpcLog: db.rpcLog.slice(0, 160) } : undefined,
     now: Date.now(),
   };
@@ -109,12 +149,55 @@ export function vendorView(token: string): VendorView | null {
   const db = getDb();
   const project = db.projects.find((p) => p.vendorToken === token);
   if (!project) return null;
-  const { vendorToken: _token, ...visible } = project;
+  // Neither the vendor's own token nor the checker's link token is part of the view.
+  const { vendorToken: _token, ownerHash: _owner, checker, ...visible } = project;
   return {
     mode: getMode(),
-    eurNgn: getEurNgn(),
-    project: visible,
+    corridor: project.corridor ?? currentCorridor(),
+    eurNgn: recipientPerEur(),
+    project: { ...visible, checker: checker ? { name: checker.name, relationship: checker.relationship, addedAt: checker.addedAt } : undefined },
     receipts: db.receipts.filter((r) => r.projectId === project.id),
+    now: Date.now(),
+  };
+}
+
+/**
+ * What the trusted checker's no-login page may see: the job, its stages and the
+ * vendor's proof. Never a preimage, the vendor token or the checker token. The
+ * release key reaches the checker only through the link's fragment.
+ */
+export function checkerView(token: string): CheckerView | null {
+  if (!token) return null;
+  const project = getDb().projects.find((p) => p.checker?.token === token);
+  if (!project?.checker) return null;
+  const { name, relationship, addedAt } = project.checker;
+  return {
+    mode: getMode(),
+    corridor: project.corridor ?? currentCorridor(),
+    eurNgn: recipientPerEur(),
+    checker: { name, relationship, addedAt },
+    project: {
+      title: project.title,
+      vendor: project.vendor,
+      windowSec: project.windowSec,
+      milestones: project.milestones.map((m) => ({
+        id: m.id,
+        title: m.title,
+        amountEur: m.amountEur,
+        amountNgn: m.amountNgn,
+        status: m.status,
+        paymentHash: m.paymentHash,
+        lockedAt: m.lockedAt,
+        expiresAt: m.expiresAt,
+        closedAt: m.closedAt,
+        refundReason: m.refundReason,
+        proof: m.proof,
+        receiptId: m.receiptId,
+        latencyMs: m.latencyMs,
+        // Only the review for the current lock; one from a refunded lock no longer applies.
+        review: m.review && m.review.paymentHash === m.paymentHash ? m.review : undefined,
+      })),
+    },
     now: Date.now(),
   };
 }

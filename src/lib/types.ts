@@ -1,4 +1,12 @@
 // Shared types. Safe to import from both server and client code (types only).
+//
+// Amounts: `amountEur` is Salda's internal unit in every corridor (the sender's
+// currency is derived from it at the display layer). `amountNgn` is the amount
+// in the RECIPIENT's currency of the item's corridor: naira for Europe → Nigeria,
+// rupiah for Malaysia → Indonesia. The name predates corridors and is kept so
+// older data files load unchanged.
+
+import type { CorridorId } from "./corridors";
 
 export type Mode = "live" | "sim";
 export type NodeKey = "milan" | "hub" | "lagos";
@@ -36,6 +44,8 @@ export interface Receipt {
   feeUnits: string;
   feeEur: number;
   assetSymbol: string;
+  /** The corridor it was paid in. Missing on receipts made before corridors: Europe → Nigeria. */
+  corridor?: CorridorId;
   paymentHash: string;
   /** Revealed only once the payment has settled. */
   preimage: string;
@@ -47,6 +57,56 @@ export interface Receipt {
   dripId?: string;
   projectId?: string;
   circleId?: string;
+  /** Set when the payment answered a family member's payment request. */
+  requestId?: string;
+  /** Set when a trusted checker, not the sender, approved this protected stage. */
+  approvedBy?: string;
+}
+
+// ---------- Payment requests ("Mum asks, you pay") ----------
+
+export type PaymentRequestStatus = "OPEN" | "PAID" | "DECLINED" | "EXPIRED" | "WITHDRAWN";
+
+export interface PaymentRequest {
+  /** Unguessable id that forms the shareable link /q/<id>. */
+  id: string;
+  /** Lets the person who asked withdraw the request. Never part of a view. */
+  manageToken: string;
+  /** Who is asking, e.g. "Mum". */
+  from: string;
+  /** What it is for, e.g. "Electricity". */
+  purpose: string;
+  note?: string;
+  amountNgn: number;
+  /** Euro equivalent at the indicative rate when asked, rounded to the cent. This is what the invoice is for. */
+  amountEur: number;
+  /** Fiber invoice created on the receiving node. Safe to share: it is what a payer needs. */
+  invoice: string;
+  paymentHash: string;
+  status: PaymentRequestStatus;
+  createdAt: string;
+  expiresAt: string;
+  closedAt?: string;
+  /** A kind word from the sender when they decline. */
+  declineMessage?: string;
+  receiptId?: string;
+  latencyMs?: number;
+  mode: Mode;
+  /** The corridor it was asked in. Missing on older requests: Europe → Nigeria. */
+  corridor?: CorridorId;
+}
+
+/** What anyone holding the link may see. */
+export type PublicPaymentRequest = Omit<PaymentRequest, "manageToken">;
+
+export interface RequestView {
+  mode: Mode;
+  corridor: CorridorId;
+  /** Recipient-currency units per internal euro (naira or rupiah), indicative. */
+  eurNgn: number;
+  request: PublicPaymentRequest;
+  receipt: Receipt | null;
+  now: number;
 }
 
 // ---------- Protected payments (milestone escrow) ----------
@@ -71,6 +131,12 @@ export interface Milestone {
   amountNgn: number;
   status: MilestoneStatus;
   paymentHash?: string;
+  /**
+   * Who holds the release key (preimage) for the current lock. "sender": made on
+   * the sender's device; Salda only has the hash and cannot release on its own.
+   * Missing on stages locked before this existed, whose key Salda stored.
+   */
+  keyHolder?: "sender" | "salda";
   lockedAt?: string;
   expiresAt?: string;
   closedAt?: string;
@@ -79,6 +145,47 @@ export interface Milestone {
   receiptId?: string;
   latencyMs?: number;
   mode?: Mode;
+  /** What the trusted checker did about the current lock. Missing when none was asked. */
+  review?: CheckerReview;
+  /**
+   * Set when the receiving node accepted the release key but the payment had
+   * not confirmed in time. Such a stage is never refunded; the sweeper finishes it.
+   */
+  settlingSince?: string;
+  /** Who approved a stage that is still confirming. */
+  settlingBy?: string;
+}
+
+/**
+ * Someone at home the sender trusts to check the work and approve for them.
+ * They get a no-login link; the stage's release key travels only in the link's
+ * fragment (after #), which browsers never send to Salda's server.
+ */
+export interface Checker {
+  name: string;
+  /** e.g. "Sister" or "Cousin in Lagos". */
+  relationship?: string;
+  /** Unguessable token that forms the checker's no-login link /c/<token>. */
+  token: string;
+  addedAt: string;
+}
+
+/** A checker as anyone other than the sender may see them: no link token. */
+export type PublicChecker = Omit<Checker, "token">;
+
+export interface CheckerReview {
+  /** The lock this review belongs to. A review for an earlier lock is ignored. */
+  paymentHash: string;
+  /** When the sender shared the link for this stage. */
+  askedAt?: string;
+  /** When the checker first opened it. */
+  openedAt?: string;
+  verdict?: "approved" | "not_yet";
+  /** The checker's words when they say the work is not done yet. */
+  note?: string;
+  verdictAt?: string;
+  /** Checker's name at the time of the verdict. */
+  by?: string;
 }
 
 export interface Project {
@@ -91,7 +198,24 @@ export interface Project {
   windowSec: number;
   milestones: Milestone[];
   createdAt: string;
+  /** Optional trusted checker. Missing on older jobs and jobs without one. */
+  checker?: Checker;
+  /** The corridor it was created in. Missing on older jobs: Europe → Nigeria. */
+  corridor?: CorridorId;
+  /** Hash of the creating device's secret (see lib/device.ts). Server-side only. */
+  ownerHash?: string;
 }
+
+/**
+ * A job as the sender's app sees it. The builder's and checker's link tokens
+ * reach only the device that created the job.
+ */
+export type SenderProject = Omit<Project, "vendorToken" | "checker" | "ownerHash"> & {
+  vendorToken?: string;
+  checker?: PublicChecker & { token?: string };
+  /** True when this device created the job and may set stages aside or change it. */
+  managedHere: boolean;
+};
 
 // ---------- Micro-drip ----------
 
@@ -116,7 +240,7 @@ export interface Drip {
   createdAt: string;
 }
 
-// ---------- Savings circles (Ajo / Esusu) ----------
+// ---------- Savings circles (Ajo / Esusu, Arisan) ----------
 
 export interface CircleMember {
   id: string;
@@ -212,24 +336,87 @@ export interface NodeView {
 
 export interface SenderView {
   mode: Mode;
+  /** The corridor world the app is showing. */
+  corridor: CorridorId;
   asset: AssetInfo;
+  /** Recipient-currency units per internal euro (naira or rupiah), indicative. */
   eurNgn: number;
   balance: { availableEur: number; lockedEur: number; receiverEur: number } | null;
   nodeError?: string;
   nodes: NodeView[];
   channels: ChannelView[];
-  projects: Project[];
+  projects: SenderProject[];
   drips: Drip[];
   circle: Circle;
   receipts: Receipt[];
+  /** Payment requests from family, newest first. Optional so older servers still type-check. */
+  requests?: PublicPaymentRequest[];
   inspector?: { actions: ActionTrace[]; rpcLog: RpcLogEntry[] };
   now: number;
 }
 
 export interface VendorView {
   mode: Mode;
+  corridor: CorridorId;
   eurNgn: number;
-  project: Omit<Project, "vendorToken">;
+  project: Omit<Project, "vendorToken" | "checker" | "ownerHash"> & { checker?: PublicChecker };
   receipts: Receipt[];
   now: number;
+}
+
+/** A stage as the trusted checker sees it. No release key, no link tokens. */
+export type CheckerStage = Pick<
+  Milestone,
+  | "id"
+  | "title"
+  | "amountEur"
+  | "amountNgn"
+  | "status"
+  | "paymentHash"
+  | "lockedAt"
+  | "expiresAt"
+  | "closedAt"
+  | "refundReason"
+  | "proof"
+  | "receiptId"
+  | "latencyMs"
+  | "review"
+>;
+
+export interface CheckerView {
+  mode: Mode;
+  corridor: CorridorId;
+  eurNgn: number;
+  checker: PublicChecker;
+  project: { title: string; vendor: string; windowSec: number; milestones: CheckerStage[] };
+  now: number;
+}
+
+/**
+ * The vendor's "try to take it early" demonstration: the recipient's node is
+ * asked to settle a held stage with a random key. Contains no real preimage;
+ * only the hash of the random guess.
+ */
+export interface ClaimAttempt {
+  /** "refused" is the expected outcome. "accepted" would be a critical bug. */
+  outcome: "refused" | "accepted";
+  /** "key_mismatch" when the node said the key does not fit the lock. */
+  reason: "key_mismatch" | "other";
+  node: NodeKey;
+  method: "settle_invoice";
+  /** Exactly what the node returned, e.g. "Hash mismatch". */
+  nodeMessage: string;
+  nodeCode?: number;
+  paymentHash: string;
+  /** SHA-256 of the random key that was tried. */
+  guessHash: string;
+  /** Invoice status read back from the node after the attempt, e.g. "Received" (still held). */
+  invoiceStatus?: string;
+  milestoneStatus: MilestoneStatus;
+  amountEur: number;
+  ms: number;
+  mode: Mode;
+  attemptedAt: string;
+  /** Minimum wait before the next try on this stage. */
+  cooldownMs: number;
 }

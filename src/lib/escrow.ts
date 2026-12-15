@@ -6,10 +6,20 @@
 import fs from "fs";
 import path from "path";
 import { dataDir, getDb, newId, saveDb } from "./db";
-import { withAction } from "./gateway";
-import { getEurNgn, getMode } from "./money";
-import { addReceipt, lockHold, refundHold, releaseHold } from "./payments";
-import type { Milestone, Project } from "./types";
+import type { PaymentResult } from "./fiber-rpc";
+import { rpc, withAction } from "./gateway";
+import { checkSendAmount, fromHex, getMode, recipientPerEur, worldMoney } from "./money";
+import {
+  addReceipt,
+  hashOfPreimage,
+  lockHold,
+  normalizeHex32,
+  refundHold,
+  releaseHold,
+  SettlePending,
+} from "./payments";
+import type { Checker, CheckerReview, Milestone, Project } from "./types";
+import { currentCorridor } from "./world";
 
 export const WINDOW_OPTIONS = [
   { sec: 120, label: "2 minutes (demo)" },
@@ -31,10 +41,12 @@ export function createProject(input: {
   vendor: string;
   windowSec: number;
   stages: { title: string; amountEur: number }[];
-}): Project {
+  checker?: { name?: unknown; relationship?: unknown } | null;
+}, ownerHash?: string | null): Project {
   if (!input.stages.length || input.stages.length > 6) throw new Error("A job needs between 1 and 6 stages");
   if (!WINDOW_OPTIONS.some((w) => w.sec === input.windowSec)) throw new Error("Unsupported protection window");
-  const rate = getEurNgn();
+  const rate = recipientPerEur();
+  const limits = worldMoney().corridor.send;
   const project: Project = {
     id: newId("job"),
     vendorToken: crypto.randomUUID().replace(/-/g, ""),
@@ -42,23 +54,48 @@ export function createProject(input: {
     vendor: input.vendor.trim().slice(0, 80) || "Vendor",
     windowSec: input.windowSec,
     createdAt: new Date().toISOString(),
+    corridor: currentCorridor(),
+    ...(ownerHash ? { ownerHash } : {}),
     milestones: input.stages.map((s) => {
-      if (!(s.amountEur >= 1 && s.amountEur <= 500)) throw new Error("Each stage must be between €1 and €500");
+      const amountEur = checkSendAmount(s.amountEur, limits.stageMin, limits.stageMax, "Each stage");
       return {
         id: newId("st"),
         title: s.title.trim().slice(0, 60) || "Stage",
-        amountEur: s.amountEur,
-        amountNgn: Math.round(s.amountEur * rate),
+        amountEur,
+        amountNgn: Math.round(amountEur * rate),
         status: "PLANNED",
       };
     }),
   };
+  const checker = makeChecker(input.checker);
+  if (checker) project.checker = checker;
   getDb().projects.unshift(project);
   saveDb();
   return project;
 }
 
-export async function lockMilestone(projectId: string, milestoneId: string): Promise<void> {
+/**
+ * Only the device that created a job may set its stages aside, cancel them or
+ * change its checker. Jobs made before device ownership existed are claimed by
+ * the first device that acts on them.
+ */
+export function assertJobOwner(projectId: string, deviceHash: string | null): void {
+  const project = getDb().projects.find((p) => p.id === projectId);
+  if (!project) throw new Error("Job not found");
+  if (!project.ownerHash) {
+    if (deviceHash) project.ownerHash = deviceHash;
+    return;
+  }
+  if (project.ownerHash !== deviceHash) {
+    throw new Error("Only the phone or computer that created this job can change it. Open Salda there.");
+  }
+}
+
+/**
+ * Lock a stage. `paymentHash` is the SHA-256 of a release key the sender's
+ * device generated and kept; Salda never receives the key itself at this point.
+ */
+export async function lockMilestone(projectId: string, milestoneId: string, paymentHash: unknown): Promise<void> {
   const { project, milestone, index } = find(projectId, milestoneId);
   if (milestone.status !== "PLANNED" && milestone.status !== "REFUNDED") {
     throw new Error("This stage is already locked or paid");
@@ -67,43 +104,137 @@ export async function lockMilestone(projectId: string, milestoneId: string): Pro
   if (project.milestones.slice(0, index).some((m) => m.status !== "RELEASED")) {
     throw new Error("Finish the earlier stages first");
   }
-  await withAction(`Lock "${milestone.title}" · €${milestone.amountEur}`, async () => {
-    const hold = await lockHold(milestone.amountEur, `Salda protected: ${project.title} / ${milestone.title}`, project.windowSec);
+  if (typeof paymentHash !== "string" || !normalizeHex32(paymentHash)) {
+    throw new Error("Setting money aside needs a release key made on your device. Reload the page and try again.");
+  }
+  await withAction(`Lock "${milestone.title}" · ${worldMoney().s(milestone.amountEur)}`, async () => {
+    const hold = await lockHold(
+      milestone.amountEur,
+      `Salda protected: ${project.title} / ${milestone.title}`,
+      project.windowSec,
+      paymentHash
+    );
     milestone.status = "LOCKED";
     milestone.paymentHash = hold.paymentHash;
+    milestone.keyHolder = "sender";
     milestone.lockedAt = hold.lockedAt;
     milestone.expiresAt = new Date(Date.parse(hold.lockedAt) + project.windowSec * 1000).toISOString();
     milestone.mode = getMode();
     milestone.proof = undefined;
     milestone.closedAt = undefined;
     milestone.refundReason = undefined;
+    milestone.review = undefined;
   });
 }
 
-export async function releaseMilestone(projectId: string, milestoneId: string): Promise<void> {
+/**
+ * Pay a locked stage. For stages whose key is on the sender's device, the key
+ * must come with the request and is checked against the stage's payment hash
+ * before any node is asked to settle. Stages locked before sender-held keys
+ * existed fall back to the key Salda stored for them.
+ */
+export async function releaseMilestone(
+  projectId: string,
+  milestoneId: string,
+  preimage?: unknown,
+  approvedBy?: string
+): Promise<void> {
   const { project, milestone } = find(projectId, milestoneId);
   if (milestone.status !== "LOCKED" && milestone.status !== "PROOF_SUBMITTED") {
     throw new Error("Only a locked stage can be released");
   }
-  await withAction(`Release "${milestone.title}" · €${milestone.amountEur}`, async () => {
-    const startedAt = milestone.lockedAt!;
-    const released = await releaseHold(milestone.paymentHash!);
-    const receipt = addReceipt({
-      kind: "milestone",
-      title: `${project.title} — ${milestone.title}`,
-      counterparty: project.vendor,
-      amountEur: milestone.amountEur,
+  const provided = typeof preimage === "string" && preimage ? preimage : undefined;
+  if (milestone.keyHolder === "sender") {
+    if (!provided) {
+      throw new Error("The release key for this stage is on the device that set it aside, so it cannot be paid from here");
+    }
+    const key = normalizeHex32(provided);
+    if (!key || hashOfPreimage(key) !== milestone.paymentHash) {
+      throw new Error("This release key does not match this stage, so nothing was paid");
+    }
+  }
+  if (milestone.settlingSince) throw new Error("This stage was released and is still confirming");
+  const by = approvedBy ? ` · approved by ${approvedBy}` : "";
+  await withAction(`Release "${milestone.title}" · ${worldMoney().s(milestone.amountEur)}${by}`, async () => {
+    let released: Awaited<ReturnType<typeof releaseHold>>;
+    try {
+      released = await releaseHold(milestone.paymentHash!, provided);
+    } catch (err) {
+      if (err instanceof SettlePending) {
+        // The node took the key; only the confirmation is late. Never refund
+        // this stage now: the sweeper finishes it once the payment shows up.
+        milestone.settlingSince = new Date().toISOString();
+        milestone.settlingBy = approvedBy;
+        getDb().secrets[milestone.paymentHash!] = err.preimage;
+      }
+      throw err;
+    }
+    recordRelease(project, milestone, released, approvedBy);
+  });
+}
+
+/** Write the receipt and close a stage whose payment has completed. */
+function recordRelease(
+  project: Project,
+  milestone: Milestone,
+  released: { preimage: string; feeUnits: bigint; latencyMs: number },
+  approvedBy?: string
+): void {
+  const by = approvedBy ? ` · approved by ${approvedBy}` : "";
+  const receipt = addReceipt({
+    kind: "milestone",
+    title: `${project.title} — ${milestone.title}${by}`,
+    counterparty: project.vendor,
+    amountEur: milestone.amountEur,
+    paymentHash: milestone.paymentHash!,
+    preimage: released.preimage,
+    feeUnits: released.feeUnits,
+    latencyMs: released.latencyMs,
+    startedAt: milestone.lockedAt!,
+    projectId: project.id,
+  });
+  if (approvedBy) {
+    receipt.approvedBy = approvedBy;
+    milestone.review = {
+      ...currentReview(milestone),
       paymentHash: milestone.paymentHash!,
-      preimage: released.preimage,
-      feeUnits: released.feeUnits,
-      latencyMs: released.latencyMs,
-      startedAt,
-      projectId: project.id,
-    });
-    milestone.status = "RELEASED";
-    milestone.closedAt = receipt.settledAt;
-    milestone.receiptId = receipt.id;
-    milestone.latencyMs = receipt.latencyMs;
+      verdict: "approved",
+      note: undefined,
+      verdictAt: receipt.settledAt,
+      by: approvedBy,
+    };
+  }
+  milestone.status = "RELEASED";
+  milestone.closedAt = receipt.settledAt;
+  milestone.receiptId = receipt.id;
+  milestone.latencyMs = receipt.latencyMs;
+  milestone.settlingSince = undefined;
+  milestone.settlingBy = undefined;
+  delete getDb().secrets[milestone.paymentHash!];
+}
+
+/**
+ * Finish a stage whose release was accepted by the receiving node but whose
+ * payment had not confirmed in time (live nodes only). Checked quietly by the
+ * sweeper; logged once the outcome is known.
+ */
+async function finishSettling(project: Project, milestone: Milestone): Promise<void> {
+  const hash = milestone.paymentHash!;
+  const payment = await rpc<PaymentResult>("milan", "get_payment", { payment_hash: hash }, { silent: true }).catch(
+    () => null
+  );
+  if (!payment || (payment.status !== "Success" && payment.status !== "Failed")) return;
+  if (payment.status === "Failed") {
+    // Should not happen once the receiver settled; leave it locked so the sender can act.
+    milestone.settlingSince = undefined;
+    milestone.settlingBy = undefined;
+    saveDb();
+    return;
+  }
+  await withAction(`Release confirmed · "${milestone.title}" · ${worldMoney().s(milestone.amountEur)}`, async () => {
+    const preimage = payment.payment_preimage || getDb().secrets[hash] || "";
+    const latencyMs = Date.now() - Date.parse(milestone.settlingSince ?? milestone.lockedAt!);
+    recordRelease(project, milestone, { preimage, feeUnits: fromHex(payment.fee), latencyMs }, milestone.settlingBy);
   });
 }
 
@@ -116,6 +247,7 @@ export async function refundMilestone(
   if (milestone.status !== "LOCKED" && milestone.status !== "PROOF_SUBMITTED") {
     throw new Error("Only a locked stage can be refunded");
   }
+  if (milestone.settlingSince) throw new Error("This stage was already released to the builder and is confirming");
   const title = reason === "expired" ? "Auto-refund (window ended)" : "Cancel and refund";
   await withAction(`${title} · "${milestone.title}"`, async () => {
     await refundHold(milestone.paymentHash!);
@@ -123,6 +255,119 @@ export async function refundMilestone(
     milestone.refundReason = reason;
     milestone.closedAt = new Date().toISOString();
   });
+}
+
+// ---------- Trusted checker ----------
+//
+// Someone at home the sender trusts (say, a sister in Lagos or Surabaya) gets a no-login link
+// /c/<checker token>?m=<stage>#k=<release key>. The key is in the fragment, so it
+// never reaches Salda when the page loads; the checker's browser sends it only
+// when they approve, and it is checked against the stage's hash before settling.
+// Salda still cannot release a stage on its own.
+
+function makeChecker(input: { name?: unknown; relationship?: unknown } | null | undefined): Checker | undefined {
+  if (!input) return undefined;
+  const name = typeof input.name === "string" ? input.name.trim().slice(0, 40) : "";
+  if (!name) return undefined;
+  const relationship =
+    typeof input.relationship === "string" && input.relationship.trim()
+      ? input.relationship.trim().slice(0, 40)
+      : undefined;
+  return {
+    name,
+    relationship,
+    token: crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "").slice(0, 8),
+    addedAt: new Date().toISOString(),
+  };
+}
+
+/** The review for the stage's current lock, or a fresh one. */
+function currentReview(m: Milestone): CheckerReview {
+  return m.review && m.review.paymentHash === m.paymentHash ? m.review : { paymentHash: m.paymentHash! };
+}
+
+/** Add or replace the job's checker. Replacing makes a new link, so the old one stops working. */
+export function setChecker(projectId: string, input: { name?: unknown; relationship?: unknown }): Checker {
+  const project = getDb().projects.find((p) => p.id === projectId);
+  if (!project) throw new Error("Job not found");
+  const checker = makeChecker(input);
+  if (!checker) throw new Error("Give the name of the person who will check the work");
+  project.checker = checker;
+  saveDb();
+  return checker;
+}
+
+/** Remove the checker. Their link stops working at once. */
+export function removeChecker(projectId: string): void {
+  const project = getDb().projects.find((p) => p.id === projectId);
+  if (!project) throw new Error("Job not found");
+  project.checker = undefined;
+  saveDb();
+}
+
+function openStage(m: Milestone): boolean {
+  return m.status === "LOCKED" || m.status === "PROOF_SUBMITTED";
+}
+
+/** The sender shared the checker link for a stage. Records only that it happened. */
+export function markCheckerAsked(projectId: string, milestoneId: string): void {
+  const { project, milestone } = find(projectId, milestoneId);
+  if (!project.checker) throw new Error("Add someone to check the work first");
+  if (!openStage(milestone)) throw new Error("Only a stage that is set aside can be checked");
+  const review = currentReview(milestone);
+  milestone.review = { ...review, askedAt: review.askedAt ?? new Date().toISOString() };
+  saveDb();
+}
+
+function findForChecker(token: string, milestoneId: string): { project: Project; milestone: Milestone } {
+  const project = token ? getDb().projects.find((p) => p.checker?.token === token) : undefined;
+  if (!project?.checker) throw new Error("This link is no longer valid");
+  const milestone = project.milestones.find((m) => m.id === milestoneId);
+  if (!milestone) throw new Error("Stage not found");
+  return { project, milestone };
+}
+
+/** The checker opened the link for a stage. */
+export function markCheckerOpened(token: string, milestoneId: string): void {
+  const { milestone } = findForChecker(token, milestoneId);
+  if (!openStage(milestone)) return;
+  const review = currentReview(milestone);
+  if (review.openedAt) return;
+  milestone.review = { ...review, openedAt: new Date().toISOString() };
+  saveDb();
+}
+
+/**
+ * The checker says the work is done. The release key they send (read from the
+ * link's fragment) must hash to the stage's lock, exactly as when the sender
+ * approves; then the same release path pays the vendor.
+ */
+export async function checkerApprove(token: string, milestoneId: string, preimage: unknown): Promise<void> {
+  const { project, milestone } = findForChecker(token, milestoneId);
+  if (!openStage(milestone)) throw new Error("This stage is not waiting for approval any more");
+  const key = typeof preimage === "string" ? normalizeHex32(preimage) : null;
+  if (!key) {
+    throw new Error("This link is missing its release key. Ask for the full link to be sent again.");
+  }
+  if (hashOfPreimage(key) !== milestone.paymentHash) {
+    throw new Error("This link's release key does not fit this stage, so nothing was paid");
+  }
+  await releaseMilestone(project.id, milestone.id, key, project.checker!.name);
+}
+
+/** The checker says the work is not finished. Nothing is paid or returned. */
+export function checkerNotYet(token: string, milestoneId: string, note: unknown): void {
+  const { project, milestone } = findForChecker(token, milestoneId);
+  if (!openStage(milestone)) throw new Error("This stage is not waiting for approval any more");
+  const text = typeof note === "string" ? note.trim().slice(0, 280) : "";
+  milestone.review = {
+    ...currentReview(milestone),
+    verdict: "not_yet",
+    note: text || "The work is not finished yet",
+    verdictAt: new Date().toISOString(),
+    by: project.checker!.name,
+  };
+  saveDb();
 }
 
 const IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -162,6 +407,10 @@ export async function sweepExpiredMilestones(): Promise<void> {
   for (const project of getDb().projects) {
     for (const m of project.milestones) {
       const open = m.status === "LOCKED" || m.status === "PROOF_SUBMITTED";
+      if (open && m.settlingSince) {
+        await finishSettling(project, m).catch(() => undefined);
+        continue;
+      }
       if (open && m.expiresAt && Date.parse(m.expiresAt) <= now) {
         await refundMilestone(project.id, m.id, "expired").catch(() => undefined);
       }

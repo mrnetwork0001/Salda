@@ -36,11 +36,20 @@ export function hasHub(): boolean {
   return getMode() === "sim" || nodeEndpoint("hub") !== null;
 }
 
-/** Keep unsettled secrets and oversized payloads out of the stored log. */
-function forLog(method: string, request: ReturnType<typeof buildRequest>) {
+/**
+ * Keep unsettled secrets and oversized payloads out of the stored log, which is
+ * saved to disk and served to the Inspector. A release key passed to
+ * settle_invoice is masked too: if the node failed for any reason (timeout, lost
+ * response), the key would otherwise sit in the log while the money is still
+ * held. Once the payment completes, the key is on the receipt anyway.
+ */
+function forLog(method: string, request: ReturnType<typeof buildRequest>, opts: RpcOptions) {
   const params = { ...(request.params[0] as Record<string, unknown>) };
   if (method === "new_invoice" && params.payment_preimage) {
     params.payment_preimage = "(hidden until the payment settles)";
+  }
+  if (method === "settle_invoice" && params.payment_preimage && !opts.showPreimage) {
+    params.payment_preimage = "(hidden here; shown on the receipt once the payment completes)";
   }
   return { ...request, params: [params] };
 }
@@ -55,6 +64,11 @@ interface RpcOptions {
   /** Skip the Inspector log. Used for background balance refreshes and poll loops. */
   silent?: boolean;
   note?: string;
+  /**
+   * Log settle_invoice's preimage as sent. Only for a value that can never
+   * release money, such as the early-claim demo's random guess.
+   */
+  showPreimage?: boolean;
 }
 
 export async function rpc<T>(
@@ -92,7 +106,7 @@ export async function rpc<T>(
       node,
       mode,
       method,
-      request: forLog(method, request),
+      request: forLog(method, request, opts),
       response: error ? undefined : compact(result),
       error: error?.message,
       ms: Math.round((performance.now() - started) * 10) / 10,
@@ -135,6 +149,15 @@ export async function readBalance(opts: RpcOptions = {}): Promise<BalanceSnapsho
     available: toHex(local - locked),
     receiverLocal: toHex(sum(lagos, "local_balance")),
   };
+}
+
+/**
+ * The Inspector trace of the action currently running, if any. Lets an action
+ * refine its title once it knows the outcome (e.g. "… · refused").
+ */
+export function currentAction(): ActionTrace | undefined {
+  const id = actionContext.getStore()?.actionId;
+  return id ? getDb().actions.find((a) => a.id === id) : undefined;
 }
 
 /**

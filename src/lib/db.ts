@@ -1,12 +1,22 @@
 // JSON-file persistence so payments, protected jobs and circles survive
-// restarts. One file per mode keeps simulated and live history apart.
+// restarts. One file per mode keeps simulated and live history apart, and one
+// file per corridor keeps each corridor's demo world (its cast, circle, jobs
+// and receipts) apart:
+//
+//   data/salda-sim.json         Europe → Nigeria (the original file, unchanged)
+//   data/salda-sim-my-id.json   Malaysia → Indonesia
+//
+// getDb() returns the world of the current request (see world.ts).
 
 import fs from "fs";
-import os from "os";
 import path from "path";
+import { CORRIDOR_IDS, DEFAULT_CORRIDOR, getCorridor, round6, type CorridorId } from "./corridors";
 import { getMode } from "./money";
 import type { SimState } from "./sim-network";
-import type { ActionTrace, Circle, Drip, Project, Receipt, RpcLogEntry } from "./types";
+import type { ActionTrace, Circle, Drip, PaymentRequest, Project, Receipt, RpcLogEntry } from "./types";
+import { currentCorridor, dataDir, runInWorld } from "./world";
+
+export { dataDir };
 
 export interface Db {
   version: 1;
@@ -14,35 +24,30 @@ export interface Db {
   projects: Project[];
   drips: Drip[];
   circle: Circle;
+  /** Payment requests from family. Missing in older data files; getDb defaults it to []. */
+  requests: PaymentRequest[];
   /** Preimages for hold invoices. Server-side only: never sent to a browser until settled. */
   secrets: Record<string, string>;
+  /** Every payment hash a sender's device has locked with. Missing in older files. */
+  usedHashes?: string[];
   actions: ActionTrace[];
   rpcLog: RpcLogEntry[];
   sim?: SimState;
 }
 
-export function dataDir(): string {
-  if (process.env.SALDA_DATA_DIR) return process.env.SALDA_DATA_DIR;
-  // Serverless hosts only allow writes under the temp directory.
-  if (process.env.VERCEL) return path.join(os.tmpdir(), "salda");
-  return path.join(process.cwd(), "data");
+function dbFile(corridor: CorridorId = currentCorridor()): string {
+  const suffix = corridor === DEFAULT_CORRIDOR ? "" : `-${corridor}`;
+  return path.join(dataDir(), `salda-${getMode()}${suffix}.json`);
 }
 
-function dbFile(): string {
-  return path.join(dataDir(), `salda-${getMode()}.json`);
-}
-
-export function seedCircle(): Circle {
+/** A fresh savings circle for a corridor's cast. */
+export function seedCircle(corridor: CorridorId = currentCorridor()): Circle {
+  const c = getCorridor(corridor);
   return {
     id: "circle-1",
-    name: "Milan ↔ Lagos Family Circle",
-    contributionEur: 25,
-    members: [
-      { id: "m1", name: "You", city: "Milan" },
-      { id: "m2", name: "Tunde A.", city: "Rome" },
-      { id: "m3", name: "Damilola K.", city: "Berlin" },
-      { id: "m4", name: "Amaka O.", city: "Lagos" },
-    ],
+    name: c.circle.groupName,
+    contributionEur: round6(c.circle.contribution / c.sender.perEur),
+    members: c.circle.members.map((m) => ({ ...m })),
     round: 1,
     recipientId: "m4",
     status: "IDLE",
@@ -51,13 +56,14 @@ export function seedCircle(): Circle {
   };
 }
 
-function emptyDb(): Db {
+function emptyDb(corridor: CorridorId): Db {
   return {
     version: 1,
     receipts: [],
     projects: [],
     drips: [],
-    circle: seedCircle(),
+    circle: seedCircle(corridor),
+    requests: [],
     secrets: {},
     actions: [],
     rpcLog: [],
@@ -65,22 +71,35 @@ function emptyDb(): Db {
 }
 
 interface Globals {
+  /** Loaded worlds, by file path. */
+  __saldaWorlds?: Record<string, Db>;
+  /** The single-world cache used before corridors existed; adopted once so no in-memory state is lost. */
   __saldaDb?: { file: string; db: Db };
   __saldaLock?: Promise<unknown>;
 }
 const g = globalThis as unknown as Globals;
 
+function worlds(): Record<string, Db> {
+  if (!g.__saldaWorlds) {
+    g.__saldaWorlds = {};
+    if (g.__saldaDb) g.__saldaWorlds[g.__saldaDb.file] = g.__saldaDb.db;
+  }
+  return g.__saldaWorlds;
+}
+
 export function getDb(): Db {
-  const file = dbFile();
-  if (g.__saldaDb?.file === file) return g.__saldaDb.db;
-  let db = emptyDb();
+  const corridor = currentCorridor();
+  const file = dbFile(corridor);
+  const loaded = worlds()[file];
+  if (loaded) return loaded;
+  let db = emptyDb(corridor);
   try {
     const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as Db;
     if (parsed.version === 1) db = { ...db, ...parsed };
   } catch {
     // First run, or an unreadable file: start clean.
   }
-  g.__saldaDb = { file, db };
+  worlds()[file] = db;
   return db;
 }
 
@@ -95,19 +114,66 @@ export function saveDb(): void {
   fs.renameSync(tmp, file);
 }
 
+/** Start the current corridor's world afresh. Other corridors are untouched. */
 export function resetDb(): void {
-  g.__saldaDb = { file: dbFile(), db: emptyDb() };
-  fs.rmSync(path.join(dataDir(), "proofs"), { recursive: true, force: true });
+  const old = getDb();
+  // Remove only this world's proof photos; the folder is shared between corridors.
+  for (const p of old.projects) {
+    for (const m of p.milestones) {
+      if (m.proof?.photo) fs.rmSync(path.join(dataDir(), "proofs", m.proof.photo), { force: true });
+    }
+  }
+  worlds()[dbFile()] = emptyDb(currentCorridor());
   saveDb();
+}
+
+/** Corridors whose world exists, in memory or on disk. */
+export function worldsInUse(): CorridorId[] {
+  return CORRIDOR_IDS.filter((id) => worlds()[dbFile(id)] || fs.existsSync(dbFile(id)));
+}
+
+/**
+ * The corridor whose world holds something (a link token, a receipt id), the
+ * current one first. Null when no world has it.
+ */
+export function findWorld(has: (db: Db) => boolean): CorridorId | null {
+  const first = currentCorridor();
+  for (const id of [first, ...worldsInUse().filter((w) => w !== first)]) {
+    if (runInWorld(id, () => has(getDb()))) return id;
+  }
+  return null;
 }
 
 /** Run state-changing work one at a time so concurrent requests cannot interleave. */
 export function withLock<T>(fn: () => Promise<T>): Promise<T> {
-  const run = (g.__saldaLock ?? Promise.resolve()).then(fn, fn);
+  // Queued work runs in the world it was queued from, even if the app switches corridor meanwhile.
+  const corridor = currentCorridor();
+  const inWorld = () => runInWorld(corridor, fn);
+  const run = (g.__saldaLock ?? Promise.resolve()).then(inWorld, inWorld);
   g.__saldaLock = run.catch(() => undefined);
   return run;
 }
 
 export function newId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+}
+
+// ---------- Which world a public link belongs to ----------
+// Links keep working after the app switches corridor: each route runs in the
+// world that holds the link's token or id (the active one when none does).
+
+export function worldOfVendor(token: string): CorridorId {
+  return findWorld((db) => db.projects.some((p) => p.vendorToken === token)) ?? currentCorridor();
+}
+
+export function worldOfChecker(token: string): CorridorId {
+  return (token && findWorld((db) => db.projects.some((p) => p.checker?.token === token))) || currentCorridor();
+}
+
+export function worldOfRequest(id: string): CorridorId {
+  return findWorld((db) => (db.requests ?? []).some((r) => r.id === id)) ?? currentCorridor();
+}
+
+export function worldOfReceipt(id: string): CorridorId {
+  return findWorld((db) => db.receipts.some((r) => r.id === id)) ?? currentCorridor();
 }

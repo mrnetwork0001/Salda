@@ -248,7 +248,10 @@ export function simRpc(state: SimState, node: NodeKey, method: string, params: R
       const found = Object.entries(state.invoices).find(([, i]) => i.address === params.invoice);
       if (!found) throw new FiberRpcError("Invalid params: cannot parse invoice", -32602);
       const [hash, inv] = found;
-      if (state.payments[hash]) throw new FiberRpcError("Payment session already exists", -32000);
+      // A failed session may be retried with a fresh attempt, as fnn allows; a
+      // live or completed one may not.
+      const existing = state.payments[hash];
+      if (existing && existing.status !== "Failed") throw new FiberRpcError("Payment session already exists", -32000);
       const amount = fromHex(inv.amount);
       const fee = (amount * HUB_FEE_PPM) / 1_000_000n;
       const payment: SimPayment = { status: "Created", amount: inv.amount, fee: toHex(fee), createdAt: now, updatedAt: now };
@@ -288,15 +291,25 @@ export function simRpc(state: SimState, node: NodeKey, method: string, params: R
     }
 
     case "settle_invoice": {
+      // Same checks, in the same order and with the same messages, as fnn's
+      // NetworkActorState::settle_invoice (SettleInvoiceError in invoice/store.rs),
+      // which the RPC layer returns as code -32000 with no data:
+      // not found → hash of the preimage ≠ payment hash → invoice status.
       const hash = normHash(params.payment_hash, "payment_hash");
       const preimage = normHash(params.payment_preimage, "payment_preimage");
       const inv = state.invoices[hash];
       if (!inv || inv.node !== node) throw new FiberRpcError("Invoice not found", -32000);
       if (hashPreimage(preimage, inv.hashAlgorithm) !== hash) {
-        throw new FiberRpcError("Preimage does not match the invoice payment hash", -32000);
+        throw new FiberRpcError("Hash mismatch", -32000);
       }
       if (inv.status !== "Received") {
-        throw new FiberRpcError(`Invoice cannot be settled while ${inv.status}`, -32000);
+        const why: Record<string, string> = {
+          Open: "Invoice is still open",
+          Cancelled: "Invoice is already cancelled",
+          Expired: "Invoice is already expired",
+          Paid: "Invoice is already paid",
+        };
+        throw new FiberRpcError(why[inv.status] ?? `Internal error: invoice is ${inv.status}`, -32000);
       }
       const payment = state.payments[hash];
       settleHops(state, fromHex(inv.amount), fromHex(payment.fee));
