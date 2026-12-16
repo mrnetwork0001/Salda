@@ -34,7 +34,7 @@ Start at **`/app?tour=1`**, or press **Take the 90-second tour** in the app. The
 
 5. **Verify the receipt (10 s).** Press **View receipt**, then **Verify**. Your browser hashes the proof of payment (the preimage) and compares it with the payment hash: "It matches. This payment completed." For a protected stage, that preimage is the key your browser made in step 2.
 
-6. **Mum asks, you pay (20 s).** In **Send money**, open **Mum's page** from the "Let Mum ask you" card (or go to `/ask`). Ask for ₦20,000 for electricity. The request appears in the app as "Your move". Press **Pay**; Mum's page turns to Paid on its own.
+6. **Mum asks, you pay (20 s).** In **Send money**, open **Mum's page** from the "Let Mum ask you" card (that link carries your wallet; a bare `/ask` opened elsewhere asks a different guest). Ask for ₦20,000 for electricity. The request appears in the app as "Your move". Press **Pay**; Mum's page turns to Paid on its own.
    - *Inspector:* asking created a `new_invoice` on the Lagos node; paying is `send_payment` of that invoice string, as any Fiber wallet would pay it.
 
 7. **Switch to Indonesia (15 s).** Use the corridor switch in the header (EUR–NGN / MYR–IDR), or open `/app?corridor=my-id`. Amounts become RM and Rp, Mum becomes Ibu, the builder Pak Budi, the checker Siti in Surabaya, and the circle is the **Arisan**: it pays out only when every member has locked in their share. Switch back with the same control.
