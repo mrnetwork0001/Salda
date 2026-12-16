@@ -50,6 +50,7 @@ export default function Landing() {
       <Protection />
       <MoreWays />
       <Fees />
+      <Today />
       <Honest />
       <UnderTheHood />
       <FinalCta />
@@ -130,7 +131,7 @@ function Hero() {
           </div>
 
           <p className="hero-in mt-5 text-sm text-ink/50" style={{ ["--d" as string]: "760ms" }}>
-            No sign-up to try it. Hackathon build: test funds only, cash-out is simulated.
+            No sign-up to try it. Runs on live Fiber nodes on CKB testnet, with test funds.
           </p>
         </div>
 
@@ -451,28 +452,75 @@ function Fees() {
   );
 }
 
+/** Where Salda is: live nodes, people who have used it, users waiting for mainnet. */
+function Today() {
+  const items = [
+    {
+      figure: "5",
+      title: "Fiber nodes live on CKB testnet",
+      text: "A sender, a routing hub, a recipient, the builder's own node, and an LSP for wallets that keep their own keys.",
+    },
+    {
+      figure: "18+",
+      title: "people shown Salda on testnet",
+      text: "They watched real payments move on live nodes and gave us their feedback and suggestions.",
+    },
+    {
+      figure: "Europe",
+      title: "users ready for mainnet",
+      text: "People in Europe are ready to start sending with Salda as soon as Fiber runs on mainnet.",
+    },
+    {
+      figure: "2",
+      title: "corridors working end to end",
+      text: "Europe to Nigeria with the Ajo, and Malaysia to Indonesia with the Arisan, on the same nodes.",
+    },
+  ];
+  return (
+    <section id="today" className="border-y border-sand-200 bg-white">
+      <div className="mx-auto max-w-[calc(50%+36rem)] scroll-mt-16 px-5 py-20 lg:py-24">
+        <SectionHeading
+          eyebrow="Where Salda is today"
+          title="Running on live Fiber nodes, with people using it."
+          lead="Not a mock-up: every payment in the app is a real Fiber payment, and every receipt can be checked by anyone."
+        />
+        <div className="mt-12 grid gap-px overflow-hidden rounded-3xl border border-sand-200 bg-sand-200 sm:grid-cols-2 lg:grid-cols-4">
+          {items.map((it, i) => (
+            <div key={it.title} data-reveal style={at(i)} className="bg-white p-6 transition-colors hover:bg-sand-50">
+              <p className="font-display text-4xl font-semibold tracking-tight text-moss-700">{it.figure}</p>
+              <p className="mt-2 text-[15px] font-semibold text-ink">{it.title}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink/65">{it.text}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Honest() {
   const real = [
-    "Instant payments and bill payments over Fiber invoices",
-    "Protected stages using Fiber hold invoices, with automatic refund",
-    "The vendor link, photo proof and live status",
+    "Payments and bills over real Fiber nodes and channels on CKB testnet",
+    "Protected stages on Fiber hold invoices: the release key stays on your device, refunds are automatic",
+    "The builder's link with photo proof, and an early claim the node itself refuses",
     "All-or-nothing savings circle rounds",
-    "Receipts anyone can verify in their own browser",
-    "The Inspector: every network call the app makes, unedited",
+    "Your own wallet: a channel signed only in your browser, funded from JoyID, MetaMask, Rabby or an email login",
+    "Nigerian airtime and data through a live provider account, with a small daily cap",
     "Live exchange rates, with the source and time on every screen",
+    "Receipts anyone can verify, and an Inspector that shows every network call unedited",
   ];
   const notYet = [
-    "Cash-out to a naira bank account or mobile wallet",
-    "Delivery to real billers (electricity, airtime)",
+    "Real money: testnet CKB has no market value; mainnet settles in a stablecoin channel",
+    "Cash-out to a naira or rupiah bank account, through a licensed partner",
+    "Electricity tokens for real (the provider runs in its test mode on testnet)",
     "Accounts, identity checks and spending limits",
-    "Independent release: today Salda's server holds the key that releases a protected payment",
   ];
   return (
     <section id="honest" className="mx-auto max-w-[calc(50%+36rem)] scroll-mt-16 px-5 py-20 lg:py-28">
       <SectionHeading
         eyebrow="What's real"
-        title="A working product, with the unfinished parts labelled."
-        lead="This is a hackathon build. The app always shows whether it is connected to real Fiber nodes or to its built-in simulator, on every screen and every receipt."
+        title="Real Fiber payments today. Real money with mainnet."
+        lead="Every screen and every receipt shows LIVE FIBER when the app is connected to real Fiber nodes. This is what testnet changes, and what mainnet adds."
       />
       <div className="mt-12 grid gap-5 lg:grid-cols-2">
         <div data-reveal data-spotlight className="spot spot-light rounded-3xl border border-moss-200 bg-moss-50 p-7">
@@ -486,7 +534,7 @@ function Honest() {
           </ul>
         </div>
         <div data-reveal data-spotlight style={at(1)} className="spot spot-light rounded-3xl border border-sand-300 bg-sand-50 p-7">
-          <h3 className="font-display text-xl font-semibold">Simulated or not built yet</h3>
+          <h3 className="font-display text-xl font-semibold">Comes with mainnet</h3>
           <ul data-reveal="fade" className="honest-list mt-4 space-y-3">
             {notYet.map((item, i) => (
               <li key={item} style={at(i)} className="flex gap-3 text-[15px] text-ink/70">
