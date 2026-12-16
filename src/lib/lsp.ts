@@ -61,7 +61,6 @@ const TESTNET_CHANNEL = {
     out_point: { tx_hash: "0xf8de3bb47d055cdf460d93a2a6e1b05f7432f9777c8c474abf4eec1d4aee5d37", index: "0x0" },
     dep_type: "dep_group",
   },
-  secp256k1CodeHash: "0x9bd7e06f3ecf4be0f2fcd2188b23f1b9fcc88e5d4b65a8637b17723bbda3cce8",
 } as const;
 
 const TYPE_ID_CODE_HASH = "0x00000000000000000000000000000000000000000000000000545950455f4944";
@@ -294,8 +293,15 @@ function stationInfo(): { enabled: boolean; dropCkb: number } {
 let stationBusy: Promise<unknown> = Promise.resolve();
 
 /**
+ * The locks a starter drop may go to: the built-in wallet's default lock, and a
+ * connected JoyID or Omnilock (MetaMask and other EVM or Bitcoin wallets) account.
+ */
+const STATION_LOCKS = [ccc.KnownScript.Secp256k1Blake160, ccc.KnownScript.JoyId, ccc.KnownScript.OmniLock] as const;
+
+/**
  * Send a new wallet its starter test CKB, once per guest wallet and per address.
- * Testnet only: the address must be a default-lock testnet address.
+ * Testnet only: the address must be a testnet address with the default lock, or
+ * a JoyID or Omnilock one (a connected wallet).
  */
 export async function stationDrop(wallet: string | null, address: unknown): Promise<{ txHash: string; ckb: number }> {
   const key = stationKey();
@@ -306,12 +312,20 @@ export async function stationDrop(wallet: string | null, address: unknown): Prom
   }
   const run = async () => {
     const client = new ccc.ClientPublicTestnet({ url: ckbRpcUrl() });
-    const to = await ccc.Address.fromString(address, client);
-    if (to.script.codeHash !== TESTNET_CHANNEL.secp256k1CodeHash || to.script.hashType !== "type") {
-      throw new Error("Starter test CKB only goes to a Salda wallet address.");
+    let to: ccc.Address;
+    try {
+      to = await ccc.Address.fromString(address, client);
+    } catch {
+      throw new Error("That is not a CKB testnet address.");
     }
+    const known = await Promise.all(STATION_LOCKS.map((k) => client.getKnownScript(k)));
+    if (to.script.hashType !== "type" || !known.some((k) => k.hashType === "type" && k.codeHash === to.script.codeHash)) {
+      throw new Error("Starter test CKB only goes to a Salda wallet, or a connected JoyID or MetaMask wallet.");
+    }
+    // One drop per lock, however its address is written (old short or full formats).
+    const canonical = to.toString();
     const ledger = readLedger();
-    if (ledger.drops.some((d) => d.wallet === wallet || d.address === address)) {
+    if (ledger.drops.some((d) => d.wallet === wallet || d.address === address || d.address === canonical)) {
       throw new Error("This wallet already had its starter test CKB. The CKB testnet faucet gives more.");
     }
     const today = new Date().toISOString().slice(0, 10);
@@ -325,7 +339,7 @@ export async function stationDrop(wallet: string | null, address: unknown): Prom
     await tx.completeInputsByCapacity(signer);
     await tx.completeFeeBy(signer, 1000);
     const txHash = await signer.sendTransaction(tx);
-    ledger.drops.push({ wallet, address, ckb, tx: txHash, at: new Date().toISOString() });
+    ledger.drops.push({ wallet, address: canonical, ckb, tx: txHash, at: new Date().toISOString() });
     writeLedger(ledger);
     return { txHash, ckb };
   };

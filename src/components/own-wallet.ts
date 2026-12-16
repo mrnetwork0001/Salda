@@ -16,6 +16,7 @@
 import { ccc } from "@ckb-ccc/core";
 import { JsonRpcTransformers } from "@ckb-ccc/core/advanced";
 import type {
+  CellDep as SdkCellDep,
   ChainProvider,
   ChannelInfo,
   ConfirmationRequest,
@@ -32,7 +33,7 @@ import type {
 import type * as SdkModule from "fiber-lsp-sdk";
 import { deviceHeaders } from "./device-key";
 
-export type { ChannelInfo, PaymentInfo };
+export type { ChannelInfo, FundingWallet, PaymentInfo };
 
 export const CKB = 100_000_000n;
 
@@ -119,7 +120,7 @@ export function loadSdk(): Promise<typeof SdkModule> {
   return sdkPromise;
 }
 
-const sameScript = (a: SdkScript | null | undefined, b: SdkScript | null | undefined): boolean =>
+export const sameScript = (a: SdkScript | null | undefined, b: SdkScript | null | undefined): boolean =>
   !!a && !!b && a.code_hash === b.code_hash && a.hash_type === b.hash_type && a.args === b.args;
 
 // ---------- Chain: a public CKB testnet node, independent of Salda ----------
@@ -247,102 +248,150 @@ export function channelAmount(cfg: OwnWalletConfig, balance: bigint): bigint | n
   return amount >= BigInt(cfg.wallet.minFunding) ? amount : null;
 }
 
-function fundingTerms(cfg: OwnWalletConfig, lock: SdkScript, amount: bigint): FundingTerms {
+/**
+ * The channel's funding terms. The built-in key uses the defaults; a connected
+ * wallet passes its own lock's cell deps and a higher funding fee rate, since
+ * fnn sizes the fee for a plain secp256k1 signature and larger ones (JoyID,
+ * Omnilock) would otherwise leave the transaction below the network's minimum.
+ */
+export function fundingTerms(
+  cfg: OwnWalletConfig,
+  lock: SdkScript,
+  amount: bigint,
+  opts: { cellDeps?: SdkCellDep[]; fundingFeeRate?: bigint } = {}
+): FundingTerms {
   return {
     fundingAmount: amount,
     remoteFundingAmount: BigInt(cfg.wallet.remoteFunding),
     fundingLockScript: lock,
     shutdownScript: lock,
-    fundingLockScriptCellDeps: [cfg.wallet.defaultLockDep],
+    fundingLockScriptCellDeps: opts.cellDeps ?? [cfg.wallet.defaultLockDep],
     commitmentDelayEpoch: 1099511627777n, // EpochNumberWithFraction(1, 0, 1)
     commitmentFeeRate: 1000n,
-    fundingFeeRate: 1000n,
+    fundingFeeRate: opts.fundingFeeRate ?? 1000n,
     closeFeeRate: 1000n,
     maxFundingFee: CKB,
     maxWalletDebit: amount + CKB,
   };
 }
 
+const depKey = (d: SdkCellDep) => `${d.out_point.tx_hash.toLowerCase()}:${BigInt(d.out_point.index)}:${d.dep_type}`;
+
+/** What checkFunding found: the inputs to approve, the whole fee, and which inputs are the wallet's. */
+export interface CheckedFunding {
+  inputs: OutPoint[];
+  fee: bigint;
+  walletInputs: number[];
+}
+
 /**
- * The funding side of opening a channel. Before signing, it checks the LSP's
- * proposed transaction against the agreed terms using the chain directly: only
- * this wallet's and the LSP's plain CKB go in, the channel output is the
- * agreed total under Fiber's funding lock, change returns to its owner, and
- * this wallet pays at most the amount plus 1 CKB.
+ * Checks the LSP's proposed funding transaction against the agreed terms using
+ * the chain directly: only the wallet's (`lock`) and the LSP's plain CKB go in,
+ * the cell deps are exactly the agreed ones, the channel output is the agreed
+ * total under Fiber's funding lock, change returns to its owner, and the
+ * wallet pays at most the amount plus 1 CKB.
+ */
+export async function checkFunding(
+  cfg: OwnWalletConfig,
+  lock: SdkScript,
+  expected: FundingTerms,
+  tx: Transaction,
+  terms: FundingTerms
+): Promise<CheckedFunding> {
+  const fail = (why: string): never => {
+    throw new Error(`The channel's funding was refused: ${why}`);
+  };
+  if (terms.fundingAmount !== expected.fundingAmount || terms.maxWalletDebit !== expected.maxWalletDebit) fail("the terms changed");
+  // A resumed opening carries the terms it started with: they must name this wallet, so closing pays it back.
+  if (!sameScript(terms.fundingLockScript, lock) || !sameScript(terms.shutdownScript, lock)) fail("the terms changed");
+  if (terms.udtTypeScript || tx.version !== "0x0" || tx.header_deps.length || !tx.inputs.length) fail("unexpected transaction");
+  if (tx.outputs.length !== tx.outputs_data.length) fail("malformed outputs");
+  // Exactly the agreed dependencies, each once (for the built-in key: just the default lock's).
+  const agreed = new Set((expected.fundingLockScriptCellDeps ?? []).map(depKey));
+  const deps = tx.cell_deps.map(depKey);
+  if (deps.length !== agreed.size || new Set(deps).size !== deps.length || deps.some((d) => !agreed.has(d))) {
+    fail("unknown dependencies");
+  }
+  const seen = new Set<string>();
+  const walletInputs: number[] = [];
+  let total = 0n;
+  let mine = 0n;
+  let lsp = 0n;
+  for (const [i, input] of tx.inputs.entries()) {
+    const id = `${input.previous_output.tx_hash}:${BigInt(input.previous_output.index)}`;
+    if (seen.has(id) || BigInt(input.since) !== 0n) fail("a repeated or time-locked input");
+    seen.add(id);
+    const cell = await ckb<LiveCellResponse>(cfg, "get_live_cell", [input.previous_output, true]);
+    if (cell.status !== "live" || !cell.cell || cell.cell.output.type || cell.cell.data.content !== "0x") {
+      fail("an input that is not plain, unspent CKB");
+    }
+    const out = cell.cell!.output;
+    const capacity = BigInt(out.capacity);
+    total += capacity;
+    if (sameScript(out.lock, lock)) {
+      mine += capacity;
+      walletInputs.push(i);
+    } else if (sameScript(out.lock, cfg.wallet.remoteLock)) lsp += capacity;
+    else fail("an input that belongs to someone else");
+  }
+  const channel = tx.outputs[0];
+  if (
+    channel.lock.code_hash !== cfg.network.fundingLock.code_hash ||
+    channel.lock.hash_type !== cfg.network.fundingLock.hash_type ||
+    !/^0x[0-9a-f]{40}$/.test(channel.lock.args) ||
+    BigInt(channel.capacity) !== expected.fundingAmount + expected.remoteFundingAmount
+  ) {
+    fail("the channel output does not match");
+  }
+  let outputs = 0n;
+  tx.outputs.forEach((output, i) => {
+    if (output.type || tx.outputs_data[i] !== "0x") fail("an output that is not plain CKB");
+    const capacity = BigInt(output.capacity);
+    outputs += capacity;
+    if (i === 0) return;
+    if (sameScript(output.lock, lock)) mine -= capacity;
+    else if (sameScript(output.lock, cfg.wallet.remoteLock)) lsp -= capacity;
+    else fail("change going to someone else");
+  });
+  if (
+    total < outputs ||
+    total - outputs > CKB ||
+    mine < expected.fundingAmount ||
+    mine > expected.maxWalletDebit ||
+    lsp < expected.remoteFundingAmount
+  ) {
+    fail("the amounts or the fee are off");
+  }
+  return { inputs: tx.inputs.map((input) => input.previous_output), fee: total - outputs, walletInputs };
+}
+
+/** The SDK's JSON transaction as a CCC transaction (same raw bytes, same hash). */
+export function toCccTransaction(transaction: Transaction): ccc.Transaction {
+  return JsonRpcTransformers.transactionTo({
+    ...transaction,
+    outputs: transaction.outputs.map((o) => ({ ...o, type: o.type ?? undefined })),
+  } as unknown as Parameters<typeof JsonRpcTransformers.transactionTo>[0]);
+}
+
+/**
+ * The funding side of opening a channel from the built-in key. Before signing,
+ * it checks the LSP's proposed transaction (checkFunding).
  */
 function fundingWallet(cfg: OwnWalletConfig, key: OwnKey, amount: bigint): FundingWallet {
   let approved: FundingTerms | undefined;
   const expected = fundingTerms(cfg, key.lock, amount);
-  const fail = (why: string): never => {
-    throw new Error(`The channel's funding was refused: ${why}`);
-  };
   return {
     async getFundingTerms() {
       return expected;
     },
     async verifyFunding(tx, terms) {
-      if (terms.fundingAmount !== expected.fundingAmount || terms.maxWalletDebit !== expected.maxWalletDebit) fail("the terms changed");
-      if (terms.udtTypeScript || tx.version !== "0x0" || tx.header_deps.length || !tx.inputs.length) fail("unexpected transaction");
-      if (tx.outputs.length !== tx.outputs_data.length) fail("malformed outputs");
-      if (tx.cell_deps.length !== 1 || JSON.stringify(tx.cell_deps[0]) !== JSON.stringify(cfg.wallet.defaultLockDep)) {
-        fail("unknown dependencies");
-      }
-      const seen = new Set<string>();
-      let total = 0n;
-      let mine = 0n;
-      let lsp = 0n;
-      for (const input of tx.inputs) {
-        const id = `${input.previous_output.tx_hash}:${BigInt(input.previous_output.index)}`;
-        if (seen.has(id) || BigInt(input.since) !== 0n) fail("a repeated or time-locked input");
-        seen.add(id);
-        const cell = await ckb<LiveCellResponse>(cfg, "get_live_cell", [input.previous_output, true]);
-        if (cell.status !== "live" || !cell.cell || cell.cell.output.type || cell.cell.data.content !== "0x") {
-          fail("an input that is not plain, unspent CKB");
-        }
-        const out = cell.cell!.output;
-        const capacity = BigInt(out.capacity);
-        total += capacity;
-        if (sameScript(out.lock, key.lock)) mine += capacity;
-        else if (sameScript(out.lock, cfg.wallet.remoteLock)) lsp += capacity;
-        else fail("an input that belongs to someone else");
-      }
-      const channel = tx.outputs[0];
-      if (
-        channel.lock.code_hash !== cfg.network.fundingLock.code_hash ||
-        channel.lock.hash_type !== cfg.network.fundingLock.hash_type ||
-        !/^0x[0-9a-f]{40}$/.test(channel.lock.args) ||
-        BigInt(channel.capacity) !== expected.fundingAmount + expected.remoteFundingAmount
-      ) {
-        fail("the channel output does not match");
-      }
-      let outputs = 0n;
-      tx.outputs.forEach((output, i) => {
-        if (output.type || tx.outputs_data[i] !== "0x") fail("an output that is not plain CKB");
-        const capacity = BigInt(output.capacity);
-        outputs += capacity;
-        if (i === 0) return;
-        if (sameScript(output.lock, key.lock)) mine -= capacity;
-        else if (sameScript(output.lock, cfg.wallet.remoteLock)) lsp -= capacity;
-        else fail("change going to someone else");
-      });
-      if (
-        total < outputs ||
-        total - outputs > CKB ||
-        mine < expected.fundingAmount ||
-        mine > expected.maxWalletDebit ||
-        lsp < expected.remoteFundingAmount
-      ) {
-        fail("the amounts or the fee are off");
-      }
+      const checked = await checkFunding(cfg, key.lock, expected, tx, terms);
       approved = terms;
-      return tx.inputs.map((input) => input.previous_output);
+      return checked.inputs;
     },
     async signFundingTransaction(transaction) {
       if (!approved) throw new Error("Check the funding transaction first");
-      const tx = JsonRpcTransformers.transactionTo({
-        ...transaction,
-        outputs: transaction.outputs.map((o) => ({ ...o, type: o.type ?? undefined })),
-      } as unknown as Parameters<typeof JsonRpcTransformers.transactionTo>[0]);
+      const tx = toCccTransaction(transaction);
       const lock = JsonRpcTransformers.scriptTo(key.lock as unknown as Parameters<typeof JsonRpcTransformers.scriptTo>[0]);
       await tx.prepareSighashAllWitness(lock, 65, key.client);
       const signed = await key.signer.signOnlyTransaction(tx);
@@ -480,12 +529,17 @@ export async function registerSession(session: OwnSession): Promise<void> {
   session.client = session.lsp.createClient(tenant.tenantId);
 }
 
-/** Open (or resume opening) the channel with `amount` shannons from this wallet. */
-export async function openOwnChannel(session: OwnSession, amount: bigint): Promise<ChannelInfo> {
+/**
+ * Open (or resume opening) the channel with `amount` shannons. Without `wallet`
+ * the built-in key funds it; a connected wallet passes its own FundingWallet
+ * (connect-wallet.ts externalFundingWallet). Channel updates are signed by the
+ * SDK in this browser either way.
+ */
+export async function openOwnChannel(session: OwnSession, amount: bigint, wallet?: FundingWallet): Promise<ChannelInfo> {
   if (!session.client) throw new Error("Register the wallet first.");
   const client = session.client;
   return expect({ kind: "openChannel", amount }, () =>
-    client.openChannel({ wallet: fundingWallet(session.cfg, session.key, amount) })
+    client.openChannel({ wallet: wallet ?? fundingWallet(session.cfg, session.key, amount) })
   );
 }
 
