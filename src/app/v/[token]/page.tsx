@@ -178,7 +178,7 @@ function VendorScreen({
               Amounts in {mo.local.name} use {view.rate?.live ? "the live rate" : "an indicative rate"} of {mo.rate} ({rateSourceLine(view.rate)}).{" "}
               {view.mode === "sim"
                 ? "This is a demonstration running on simulated payments: no real money is involved."
-                : "This demo runs on a test network; cash-out to a bank account is not connected yet."}
+                : `This demo runs on a test network, so no real ${mo.local.name} is paid out. On mainnet, cash-out to a bank account goes through a licensed payout partner.`}
             </span>
           </p>
         </main>

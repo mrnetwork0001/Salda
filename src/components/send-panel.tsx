@@ -619,9 +619,10 @@ function ProviderNote({
       text = `${localAmount > provider.realUpTo ? `This is more than ${formatLocal(provider.realUpTo)}` : "Today's real budget is used up"}, so ${
         provider.fallback ? `${provider.fallback} runs it in its test mode: nothing real is sent` : "nothing would be delivered"
       }. ${limits}`;
-  } else if (!provider?.provider) text = `This is not connected in this country yet. The money still arrives on ${mum}'s side, but nothing is delivered.`;
-  else if (!provider.connected)
-    text = `${provider.provider} is not connected on this server yet. The money still arrives on ${mum}'s side, but ${what} is not delivered.`;
+  } else if (kind === "bank" && !provider?.connected)
+    text = `On this test network the money arrives on ${mum}'s side in Salda, ready to cash out; no real money is paid to a bank. On mainnet the payout goes to the bank account through a licensed partner${provider?.provider ? ` (${provider.provider})` : ""}.`;
+  else if (!provider?.provider || !provider.connected)
+    text = `The money arrives on ${mum}'s side in Salda, ready to use. Delivering ${what} in this country comes with mainnet${provider?.provider ? `, through ${provider.provider}` : ""}.`;
   else if (provider.testMode) text = `${provider.provider} delivers ${what}, in its test mode: nothing real is sent.`;
   else text = `${provider.provider} delivers ${what} a few seconds after the payment arrives.`;
   return (

@@ -129,7 +129,7 @@ export default function AskPage() {
               {mo.local.name.charAt(0).toUpperCase() + mo.local.name.slice(1)} amounts use {config.rate?.live ? "the live rate" : "an indicative rate"} of {mo.rate} ({rateSourceLine(config.rate)}).{" "}
               {config.mode === "sim"
                 ? "This is a demonstration on simulated payments: no real money moves."
-                : "This demo runs on a test network; cash-out to a bank account is not connected yet."}
+                : `This demo runs on a test network, so no real ${mo.local.name} is paid out. On mainnet, cash-out to a bank account goes through a licensed payout partner.`}
             </p>
           )}
         </main>

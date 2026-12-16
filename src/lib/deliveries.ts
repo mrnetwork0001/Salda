@@ -148,9 +148,10 @@ export function queueDelivery(receipt: Receipt, req: DeliveryRequest): Delivery 
   const notConnected = (provider: string | null, what: string) => {
     d.provider = provider ?? "none";
     d.status = "not_connected";
-    d.detail = provider
-      ? `${provider} is not connected on this server yet. The money arrived on the recipient's side; nothing was delivered.`
-      : `${what} in ${corridor.recipient.country} are not connected yet. The money arrived on the recipient's side; nothing was delivered.`;
+    d.detail =
+      req.kind === "bank"
+        ? `The money arrived on the recipient's side in Salda. On this test network no real ${corridor.recipient.currency.code} is paid out; on mainnet, the payout to the bank goes through a licensed partner${provider ? ` (${provider})` : ""}.`
+        : `The money arrived on the recipient's side in Salda. ${what} in ${corridor.recipient.country} are added with mainnet${provider ? `, through ${provider}` : ""}.`;
   };
 
   if (req.kind === "airtime" && ng) {

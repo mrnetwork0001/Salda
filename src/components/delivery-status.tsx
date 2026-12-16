@@ -23,7 +23,7 @@ export function deliveryWords(d: Delivery): { tone: "green" | "gold" | "red" | "
     case "failed":
       return { tone: "red", status: "Not delivered", what };
     default:
-      return { tone: "neutral", status: "Not connected", what };
+      return { tone: "neutral", status: d.kind === "bank" ? "Ready to cash out" : "Arrived as money", what };
   }
 }
 
