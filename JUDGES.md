@@ -40,6 +40,7 @@ Start at **`/app?tour=1`**, or press **Take the 90-second tour** in the app. The
 7. **Switch to Indonesia (15 s).** Use the corridor switch in the header (EUR–NGN / MYR–IDR), or open `/app?corridor=my-id`. Amounts become RM and Rp, Mum becomes Ibu, the builder Pak Budi, the checker Siti in Surabaya, and the circle is the **Arisan**: it pays out only when every member has locked in their share. Switch back with the same control.
 
 8. **Keep the keys yourself (optional, about 1 minute; live mode only).** Open **Your own wallet** in the sidebar. Press **Make my wallet**, **Send me test CKB**, then **Open my channel**. Your browser makes a CKB key, funds its own Fiber channel to Salda's LSP node, and signs every channel update itself.
+   - Or, at step 2, choose **Use your own wallet** and **Connect wallet**: JoyID, MetaMask, UTXO Global, OKX, UniSat, or **Email or Google** (Privy makes a wallet for you). Fund it with **Send test CKB to this wallet**, then **Open my channel from <wallet>**: the wallet signs once, and the CKB goes back to it when the channel closes.
    - Then in **Send money**, choose **Pay from: Your own wallet** and send €1. It arrives in about 4 seconds. In **Protected payments**, **Set aside from your own wallet** locks a stage from your channel; cancelling sends it back there.
    - *Inspector:* these calls appear on the **Salda LSP** node, marked "from your own wallet, signed in your browser". Details: [docs/FIBER_LSP.md](docs/FIBER_LSP.md).
 

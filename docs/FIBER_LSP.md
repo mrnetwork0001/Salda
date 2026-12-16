@@ -34,6 +34,30 @@ browser (keys, SDK) ──HTTPS──▶ Salda /api/lsp/rpc ──▶ salda-lsp 
    - The SDK then opens a channel funded from the browser's own CKB. The browser checks and signs the funding transaction.
    - About 70 CKB stays outside the channel for fees and watchtower claims.
 
+### Or fund it from a wallet you already have
+
+Step 2 has a second path, **Use your own wallet**. **Connect wallet** opens a themed picker:
+
+| Wallet | How it holds CKB |
+|---|---|
+| JoyID (passkey) | JoyID lock |
+| Email or Google, through Privy | Privy makes an Ethereum wallet for the user; its CKB lives under Omnilock |
+| MetaMask and other browser wallets (EIP-6963) | Omnilock |
+| UTXO Global | its own CKB lock |
+| OKX, UniSat (Bitcoin accounts) | Omnilock |
+
+The connected wallet only funds the channel. **Open my channel from <wallet>** shows the amount, the fee and what comes back on close, then asks the wallet for one signature. The channel's own keys are still made in this browser, so every later payment is signed here without a wallet prompt. When the channel closes, the money returns to the connected wallet's address.
+
+How the funding fits fnn rc1:
+
+- fnn accepts any funding lock, so the wallet's lock is the funding and shutdown lock. The browser refuses terms whose locks are not the wallet's own.
+- fnn sizes the fee for a 65-byte secp256k1 signature. Connected wallets use a funding fee rate of 4,000 shannons/KB, so larger JoyID or Omnilock witnesses still clear the network minimum.
+- The cell deps are the wallet's deps plus the default lock's dep group (the LSP's inputs need it).
+- The wallet signs with `signOnlyTransaction`, never `prepareTransaction`, so nothing it adds can change the transaction fnn agreed to.
+- JoyID sub-key accounts are refused.
+
+Measured on the hosted demo with an EIP-6963 wallet (the MetaMask path): channel of 500 CKB ready in 81 s with one signature, then a €1 send in 12.2 s with no wallet prompt.
+
 After that, **Send money** and **Protected payments** offer a **Pay from: Your own wallet** choice.
 
 - **Instant send:**
@@ -80,6 +104,9 @@ Both corrections only change what the relay reports. The relay never signs, and 
 | `src/app/api/lsp/route.ts`, `api/lsp/rpc/route.ts` | Configuration, registration and station endpoint; the tenant relay |
 | `src/lib/own-sends.ts` | Server half of own-wallet sends and holds: invoices, waiting for Paid or Received, release and refund |
 | `src/components/own-wallet.ts` | Browser half: key, cached CKB chain provider, SDK session, signing checks, funding |
+| `src/components/connect-wallet.ts` | Connected wallets through CCC (JoyID, EIP-6963, UTXO Global, OKX, UniSat) and Privy: connect, restore, balance, funding terms and signing |
+| `src/components/privy-bridge.tsx` | Privy provider (email and Google), loaded only when Privy is chosen; hands its embedded Ethereum wallet to CCC |
+| `src/components/wallet-modal.tsx` | The wallet picker and the funding review and progress dialog |
 | `src/components/use-own-wallet.tsx`, `own-wallet-panel.tsx` | React state and the "Your own wallet" screen |
 | `scripts/vendor-lsp-sdk.mjs` | Serves the SDK as static ES modules from `/vendor/fiber-lsp-sdk` (runs on `predev` and `prebuild`) |
 | `scripts/fiber/station.mjs` | Gas station balance and manual sends |
@@ -90,6 +117,7 @@ Both corrections only change what the relay reports. The relay never signs, and 
 FIBER_LSP_RPC_URL=http://127.0.0.1:8267
 FIBER_LSP_TOKEN_FILE=/path/to/lsp/operator-token   # or FIBER_LSP_RPC_TOKEN
 SALDA_STATION_KEY_FILE=/path/to/station/key         # optional gas station
+NEXT_PUBLIC_PRIVY_APP_ID=...                        # optional: the "Email or Google" wallet (build time)
 # SALDA_STATION_DROP_CKB=1000  SALDA_STATION_DAY_CKB=20000
 ```
 
@@ -106,7 +134,7 @@ Without `FIBER_LSP_RPC_URL`, the tab says it is not available and the rest of th
 
 - **Testnet only.** fnn v0.11.0 is a release candidate. The SDK and the node are pinned to rc1.
 - **One browser holds the keys.** There is no backup or export yet, so clearing site data loses the wallet. Never restore an old copy of the signer store: reusing a nonce exposes keys.
-- **Salda serves the page that makes the keys.** A production version would keep the key logic in an installed app or wallet (JoyID through CCC).
+- **Salda serves the page that makes the channel keys.** A connected wallet holds the CKB that funds the channel and gets it back on close, but the channel's own keys are still made in the browser. A production version would keep that key logic in an installed app or wallet.
 - **The circle, payment requests and the daily stream** still pay from Salda's sender node.
 - **The browser must be online** to sign each update. The LSP holds incoming changes until it comes back.
 

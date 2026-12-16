@@ -21,6 +21,7 @@
 - `src/components/story.ts` — The family story: three goals and the cross-feature "what needs you" list.
 - `src/components/release-keys.ts`, `device-key.ts` — Release keys made and kept in the sender's browser; the device secret that owns a job.
 - `src/components/own-wallet.ts`, `use-own-wallet.tsx`, `own-wallet-panel.tsx` — The sender's own CKB key and Fiber channel in the browser (fiber-lsp-sdk, served from `/vendor` by `scripts/vendor-lsp-sdk.mjs`).
+- `src/components/connect-wallet.ts`, `wallet-modal.tsx`, `privy-bridge.tsx` — Connect a wallet the user already has (JoyID, MetaMask/EIP-6963, UTXO Global, OKX, UniSat, or email/Google via Privy) to fund the own-wallet channel; themed picker and funding dialog.
 - `src/components/tour.tsx` — Guided judge tour.
 - `src/app/v/[token]/page.tsx` — Vendor's no-login page (see locked funds, upload photo proof, try to take it early).
 - `src/app/c/[token]/page.tsx` — Trusted checker's no-login page; the release key travels in the URL fragment.
