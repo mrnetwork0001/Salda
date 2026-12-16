@@ -486,6 +486,9 @@ export async function startSession(cfg: OwnWalletConfig): Promise<OwnSession> {
     signingPolicy: "auto",
     // Each payment takes a few signing rounds with the LSP over HTTP; poll briskly so it lands in seconds.
     pollIntervalMs: 300,
+    // The LSP builds the funding transaction against the CKB chain before it answers; that takes 20-30 s
+    // on testnet, past the SDK's default 30 s. The relay and nginx allow 85 s and 90 s.
+    requestTimeoutMs: 80_000,
   });
   const session: OwnSession = { cfg, key, lsp, client: null, tenantId: null };
   const saved = stored(TENANT_STORAGE);

@@ -150,7 +150,12 @@ export function useOwnWallet(): OwnWallet {
   return v;
 }
 
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
+/** The error in plain words: the SDK's transport messages mean Salda's network did not answer in time. */
+const message = (err: unknown) => {
+  const text = err instanceof Error ? err.message : String(err);
+  if (/^RPC request (was interrupted|failed)/.test(text)) return "Salda's network did not answer in time. Please try again.";
+  return text;
+};
 
 export function OwnWalletProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<OwnWallet["phase"]>("loading");

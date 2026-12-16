@@ -167,7 +167,9 @@ export async function ownWalletStatus(): Promise<OwnWalletStatus> {
         fundingCellDeps: [await typeIdDep(TESTNET_CHANNEL.fundingTypeId), TESTNET_CHANNEL.ckbAuth],
       },
       wallet: {
-        minFunding: min.toString(),
+        // fnn keeps a cell's worth (61-63 CKB) of the amount back as a reserve and auto-accepts only when
+        // what is left reaches the LSP's minimum; below that the opening waits for a manual accept that never comes.
+        minFunding: (min + 100n * CKB).toString(),
         remoteFunding: remote.toString(),
         remoteLock: info.default_funding_lock_script,
         defaultLockDep: TESTNET_CHANNEL.defaultLockDep,

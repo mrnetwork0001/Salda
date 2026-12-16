@@ -227,7 +227,8 @@ export async function relayTenant(
       body: JSON.stringify(body),
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(30_000),
+      // Opening a channel waits for the LSP to build the funding transaction (20-30 s on testnet).
+      signal: AbortSignal.timeout(85_000),
     });
     status = res.status;
     payload = await res.json().catch(() => ({ jsonrpc: "2.0", id: body.id, error: { code: -32603, message: "Bad reply" } }));
