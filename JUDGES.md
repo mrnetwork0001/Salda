@@ -2,7 +2,7 @@
 
 A two-minute path through the app, what to look for, and exactly what is real.
 
-- **Hosted demo:** TBD
+- **Hosted demo:** [salda.mrnetwork.tech](https://salda.mrnetwork.tech) — live Fiber testnet nodes (LIVE FIBER badge)
 - **Video (2.5 min):** TBD
 - **Mode of the hosted demo:** read the badge in the header. `SIMULATED` means the in-process simulator answers the Fiber RPC calls; `LIVE FIBER` means real `fnn` nodes do.
 

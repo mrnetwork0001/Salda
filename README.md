@@ -4,7 +4,7 @@
 
 Salda (from the Italian *saldare*, "to settle") is a consumer payments app for families split across borders, built on **Nervos CKB and Fiber Network** for the *Show Me the Use Case* Fiber Network Product Hackathon. It follows one story: someone in Milan looking after family in Lagos (or, with one switch, someone in Kuala Lumpur looking after family in Surabaya).
 
-- **Hosted demo:** TBD
+- **Hosted demo:** [salda.mrnetwork.tech](https://salda.mrnetwork.tech) — live Fiber testnet nodes (LIVE FIBER badge)
 - **Video (2.5 min):** TBD
 - **For judges:** [JUDGES.md](JUDGES.md), a two-minute path through the app
 - **Screenshot:** TBD

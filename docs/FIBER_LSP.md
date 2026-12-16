@@ -50,7 +50,7 @@ Measured on testnet:
 
 | Action | Time |
 |---|---|
-| €1 send arrives | 3.2–4.2 s |
+| €1 send arrives | 3.2–4.2 s with the browser next to the server; about 12 s over the internet to the hosted demo |
 | Stage set aside | about 3 s |
 | Release or refund | about 1 s |
 

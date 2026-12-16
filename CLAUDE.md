@@ -64,7 +64,7 @@ Built: all three pillars on one live/sim code path, vendor page, verifiable rece
 
 Remaining, in order:
 1. ~~Run live nodes.~~ Done 15 Dec 2026: two fnn v0.10.1 testnet nodes run from `~/salda-fiber` (outside the repo; `fiber.sh start|stop|status|balance`), smoke test and all app flows pass. Since then: a routing hub and the builder's node (fnn v0.10.1), and a Fiber LSP node (fnn v0.11.0-rc1, port 8267) for "Your own wallet", run 16 Dec 2026. Not yet live: RUSD channels.
-2. **Deploy.** Host the app next to the nodes (a VPS, not serverless, so the JSON store and the sweeper timer persist).
+2. ~~Deploy.~~ Done 16 Dec 2026: https://salda.mrnetwork.tech on a VPS, the app and all five nodes as systemd services (nodes moved from the Mac with their channels).
 3. **Record the video** following `docs/DEMO_SCRIPT.md`.
 4. **Update the submission text** with live-node status and verified market figures.
 
