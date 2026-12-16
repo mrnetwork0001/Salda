@@ -2,66 +2,165 @@
 
 **Send money home. Release it when the job is done.**
 
-Salda (from the Italian *saldare*, "to settle") is a consumer payments app for families split across borders, built on **Nervos CKB and Fiber Network** for the *Show Me the Use Case* Fiber Network Product Hackathon. It follows one story: someone in Milan looking after family in Lagos (or, with one switch, someone in Kuala Lumpur looking after family in Surabaya).
+Salda (from the Italian *saldare*, "to settle") is a payments app for families split across borders, built on **Nervos CKB and Fiber Network**. Someone in Milan sends €4 for Mum's electricity in Lagos and it arrives in under a second. They set aside €150 for the builder fixing the family roof, and he is paid only when they, or a sister on site, approve. And the family's savings circle (*Ajo / Esusu* in Nigeria, *Arisan* in Indonesia) pays out only when every member is in.
 
-- **Hosted demo:** [salda.mrnetwork.tech](https://salda.mrnetwork.tech) — live Fiber testnet nodes (LIVE FIBER badge)
-- **Video (2.5 min):** TBD
-- **For judges:** [JUDGES.md](JUDGES.md), a two-minute path through the app
-- **Screenshot:** TBD
+It runs today on **real Fiber nodes on CKB testnet**, with people using it.
 
-<!-- Replace the line above with: ![Salda, Home screen](docs/screenshot.png) once docs/screenshot.png (Home at 1440px) is added. -->
+| | |
+|---|---|
+| **Use it now** | [salda.mrnetwork.tech](https://salda.mrnetwork.tech) (no sign-up; the header shows **LIVE FIBER**) |
+| **For judges** | [JUDGES.md](JUDGES.md): a two-minute path through the app, and exactly what is real |
+| **Demo video** | Being recorded ([script](docs/DEMO_SCRIPT.md)) |
+| **Built for** | *Show Me the Use Case*, the Fiber Network Product Hackathon |
 
-## What it does
+---
+
+## Status
+
+Everything below is built, deployed and running on live Fiber testnet nodes. **The only item left before submission is the demo video.**
+
+| | Status |
+|---|---|
+| Consumer app: send, bills, daily support, protected payments, savings circle, payment requests, receipts | ✅ Live |
+| Five Fiber nodes on CKB testnet (sender, routing hub, recipient, the builder's own node, a Fiber LSP) | ✅ Live, open channels |
+| Release keys made and kept on the sender's device | ✅ Live |
+| Your own wallet: a Fiber channel signed only in your browser, through Salda's LSP | ✅ Live |
+| Connect a wallet you already have (JoyID, MetaMask, Rabby, UTXO Global, OKX, UniSat, or email / Google through Privy) | ✅ Live, tested with an EIP-6963 wallet and Rabby |
+| Two corridors: Europe → Nigeria and Malaysia → Indonesia | ✅ Live |
+| Live exchange rates (ExchangeRate-API), with source and time on every screen | ✅ Live |
+| Nigerian airtime and data top-ups (ClubKonnect, live account, capped) | ✅ Connected |
+| Electricity tokens (VTpass) | ✅ Connected, provider's test mode |
+| Hosted at salda.mrnetwork.tech, with the nodes as services | ✅ Live |
+| Users trying it, feedback collected | ✅ 18+ people |
+| Demo video | ⏳ Recording |
+
+## Traction
+
+- **People have used it.** We have shown Salda running on Fiber testnet to **more than 18 people** and collected their feedback and suggestions.
+- **Users waiting for mainnet.** We have **users in Europe ready to start using Salda as soon as Fiber runs on mainnet**.
+- **A working product, not a mock-up.** Every payment in the hosted app is a real Fiber payment between real `fnn` nodes. Every receipt can be checked by anyone in their own browser, and the Fiber Inspector shows every network call, unedited.
+
+## The problem
+
+1. **Sending small amounts home is expensive.** Sending $200 across borders costs **6.49%** on average, and Sub-Saharan Africa is the most expensive region to send to, at **8.78%** (World Bank Remittance Prices Worldwide, Q1 2025). Fixed minimum fees make €4 for electricity or €5 a day for food impractical.
+2. **Money sent for a job is gone before you see the work.** Diaspora families pay builders, landlords and schools at home with no way to hold the money until the job is done. There is no mainstream consumer escrow for this.
+3. **Savings circles run on trust and WhatsApp.** *Ajo*, *Esusu* and *Arisan* move a great deal of money between relatives and friends, and one late member stalls the whole round.
+
+The market is large. Nigeria alone received about **$20.9 billion** in remittances in 2024.
+
+## What Salda does
 
 | | What the user does | What Fiber does |
 |---|---|---|
-| **Send and pay bills** | Sends €4 for Mum's electricity | `new_invoice` → `send_payment` |
-| **Daily support** | Streams €5 a day for a month | 30 separate channel payments |
-| **Protected payments** | Sets money aside for each stage of the roof; pays the builder on approval; it comes back automatically if the window ends | Hold invoices, `settle_invoice`, `cancel_invoice` |
-| **Release key on your device** | The key that pays each stage is made in the sender's browser and never leaves it until they approve | The hold invoice is created from a `payment_hash` the browser sent. The node cannot settle without the preimage. |
-| **Trusted checker** | Amaka, a sister in Lagos, opens a no-login link, looks at the work and approves for you | The link carries the release key after the `#`; approval calls `settle_invoice` with it |
-| **"Try to take it early"** | The builder presses a button on his page and is refused | `settle_invoice` with a random key fails with `Hash mismatch`; the hold stays `Received` |
-| **Mum asks, you pay** | Mum asks for ₦20,000 for electricity with a link; you pay in one tap | An invoice on the recipient's node, paid with `send_payment` |
-| **Savings circle (Ajo / Esusu, Arisan)** | All-or-nothing round: the pot pays only when everyone is in | One hold invoice per member |
-| **Two corridors** | Europe → Nigeria (EUR → NGN, *Ajo*) or Malaysia → Indonesia (MYR → IDR, *Arisan*) | Same calls; amounts and cast change |
-| **Receipts** | Anyone verifies a payment in their browser | `SHA-256(preimage) = payment_hash` |
-| **Guided tour** | A "Take the 90-second tour" walk-through of the story (`/app?tour=1`) | |
+| **Send and pay bills** | Sends €4 for Mum's electricity, or airtime and data | `new_invoice` on the recipient node → `send_payment` |
+| **Daily support** | Sends €5 a day for a month | One channel payment per day |
+| **Protected payments** | Sets money aside for each stage of the roof; the builder is paid on approval; it comes back automatically if the window ends | Hold invoices: `new_invoice` with only a `payment_hash`, then `settle_invoice` or `cancel_invoice` |
+| **Release key on your device** | The key that pays each stage is made in your browser and never leaves it until you approve | The node cannot settle the hold without the preimage, and only your browser has it |
+| **Trusted checker** | Amaka, a sister in Lagos, opens a no-login link, looks at the roof and approves for you | The key travels in the link after the `#`; approval calls `settle_invoice` with it |
+| **The builder tries to take it early** | Chinedu presses "Try to take it now" on his page and is refused | `settle_invoice` with a guessed key fails with `Hash mismatch`; the money stays held |
+| **Mum asks, you pay** | Mum asks for ₦20,000 with a link; you pay in one tap | An invoice on the recipient node, paid with `send_payment` |
+| **Savings circle** | An all-or-nothing round: the pot pays only when everyone has locked in | One hold invoice per member, settled together or cancelled together |
+| **Your own wallet** | A channel whose keys never leave your browser; fund it from Salda's test CKB or from a wallet you already have | Fiber LSP (fnn v0.11) and `fiber-lsp-sdk`: every channel update is signed in the browser |
+| **Two corridors** | Europe → Nigeria (EUR → NGN, *Ajo*) or Malaysia → Indonesia (MYR → IDR, *Arisan*) | Same calls; amounts, people and payout partners change |
+| **Receipts** | Anyone verifies a payment in their own browser | `SHA-256(preimage) = payment_hash` |
 | **Fiber Inspector** | Shows every JSON-RPC call and the channel balance before and after each action | |
+
+## What runs live
+
+Five `fnn` nodes on CKB testnet run as services on Salda's server, joined by real channels:
+
+| Node | Version | Role |
+|---|---|---|
+| Milan | fnn 0.10.1 | Sender node (Kuala Lumpur in the Indonesia corridor) |
+| Salda hub | fnn 0.10.1 | Routing node |
+| Lagos | fnn 0.10.1 | Recipient node (Surabaya in the Indonesia corridor) |
+| Chinedu's node | fnn 0.10.1 | The builder's own node: protected stages can pay him directly |
+| Salda LSP | fnn 0.11.0-rc1 | Hosts senders' own channels; the keys stay in their browsers |
+
+| Channel | Funding transaction |
+|---|---|
+| Milan ↔ Lagos | [`0x24d6cc68…`](https://testnet.explorer.nervos.org/transaction/0x24d6cc68eb303970b650de56e916165829def19cc15fc2ef8351edc01e8038d5) |
+| Milan ↔ hub | [`0xdb12d1f7…`](https://testnet.explorer.nervos.org/transaction/0xdb12d1f7941af8d98e9329af470f26bca32ae1cc8a5c3e2532a45f385c5548e4) |
+| Hub ↔ Lagos | [`0x16a90a37…`](https://testnet.explorer.nervos.org/transaction/0x16a90a37756fe9d24f5214e44ef09ca5138278d45a57a17e9d76357dadea6b89) |
+| Hub ↔ Chinedu | [`0x099c2751…`](https://testnet.explorer.nervos.org/transaction/0x099c2751b6051c1b475b80f1b9d7ed7d11abaa2982a8da092a18483469b4c583) |
+| Hub ↔ LSP | [`0x5780962a…`](https://testnet.explorer.nervos.org/transaction/0x5780962a287fd146284d07624144bdceac80f53038b6f1b50bc74d99aa408af8) |
+
+Measured on the hosted app:
+
+| Action | Time |
+|---|---|
+| A send arrives (Salda's sender node) | 25–60 ms |
+| A protected stage is paid to the builder's own node | about 65 ms |
+| The builder's early claim | refused by the node (`Hash mismatch`); nothing moves |
+| A send from your own wallet (keys in the browser, over the internet) | about 12 s |
+| Opening your own channel from a connected wallet | about 80 s, one signature, mostly waiting for the CKB chain |
+
+## What is real, and what is testnet
+
+Every Fiber payment in the hosted app is real: real nodes, real channels and real hold invoices on CKB testnet. What testnet changes is the money itself.
+
+| | On the hosted app today | On mainnet |
+|---|---|---|
+| Fiber payments, holds, refunds, the early-claim refusal | Real, on testnet nodes | The same calls |
+| Money | Testnet CKB, shown in euros at €1 = 1 CKB. Testnet CKB has no market value. | A stablecoin (UDT) channel; `SALDA_ASSET=UDT` is supported in code |
+| Exchange rates | Live (ExchangeRate-API) | Live, from the payout partner |
+| Airtime and data in Nigeria | Bought through a live ClubKonnect account, capped at ₦1,000 a send and ₦2,000 a day | The same, without the cap |
+| Electricity tokens | VTpass in its test mode (a test token) | VTpass live |
+| Payout to a Nigerian or Indonesian bank | Not paid out on testnet: the money arrives on the recipient's side and is shown as "Ready to cash out" | A licensed partner (Flutterwave in Nigeria, Xendit in Indonesia; both written in code) |
+| Starting balance for visitors | Each browser gets €300 of test money on Salda's sender node, so anyone can try it without a wallet | Your own funded wallet |
+| The family, the builder, the circle members | One story (Mum, Chinedu, Amaka) so anyone can try every feature alone | Your own people |
+
+## Where trust sits
+
+- **Protected payments: Salda cannot pay the builder on its own.** The release key for each stage is made and kept in the sender's browser; Salda's server sees only its hash. Refunds need no key, so Salda can always return held money to the sender, but cannot send it anywhere else.
+- **Your own wallet: Salda cannot move your channel at all.** The channel's keys are made in your browser and every update is signed there. A wallet you connect only funds the channel, and the money goes back to it when the channel closes.
+- **The visitor wallet is hosted.** For visitors without their own wallet, the balance sits on Salda's sender node. That is what makes the demo usable from a link.
+- **No accounts or KYC yet.** A licensed partner and identity checks come with mainnet.
+
+More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#where-trust-sits).
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    S["Sender's browser<br/>/app<br/>keeps the release keys"] --> API["/api/salda"]
+    S["Sender's browser<br/>/app<br/>release keys, own-wallet keys"] --> API["/api/salda"]
+    S -->|"own wallet:<br/>signed in the browser"| RELAY["/api/lsp/rpc"]
     C["Checker's phone<br/>/c/{token}#k=key"] --> CAPI["/api/checker"]
-    V["Builder's phone<br/>/v/{token}"] --> VAPI["/api/vendor<br/>proof, early claim"]
-    M["Mum's phone<br/>/ask, then /q/{id}"] --> QAPI["/api/request"]
-    R["Anyone<br/>/r/{id}"] --> RAPI["/api/receipt"]
-    API --> GW["gateway.ts<br/>logs every call"]
+    V["Builder's phone<br/>/v/{token}"] --> VAPI["/api/vendor"]
+    M["Mum's phone<br/>/ask, /q/{id}"] --> QAPI["/api/request"]
+    API --> GW["gateway.ts<br/>every call logged"]
     CAPI --> GW
     VAPI --> GW
     QAPI --> GW
-    RAPI --> DB
-    GW --> DB[("JSON store<br/>./data, one file per corridor")]
-    GW -->|live| A["fnn: sender node<br/>Milan / Kuala Lumpur"]
-    GW -->|live| B["fnn: recipient node<br/>Lagos / Surabaya"]
-    GW -->|sim| SIM["sim-network.ts<br/>sender → hub → recipient"]
-    A <-->|"payment channel(s),<br/>optionally via a hub"| B
-    A -.->|open / close| CKB["Nervos CKB"]
-    B -.-> CKB
+    RELAY --> LSP["fnn 0.11: Salda LSP"]
+    GW --> MI["fnn: Milan"]
+    GW --> LA["fnn: Lagos"]
+    MI <--> HUB["fnn: hub"]
+    MI <--> LA
+    HUB <--> LA
+    HUB <--> CH["fnn: Chinedu"]
+    HUB <--> LSP
+    LA -.->|"airtime, data,<br/>electricity"| P["ClubKonnect, VTpass"]
 ```
 
-Every Fiber call goes through one function, `gateway.rpc`, which sends it to a real `fnn` node or to the simulator and records it for the Inspector.
-
-A protected stage works like this:
+Every Fiber call goes through one function, `gateway.rpc`, which sends it to a real `fnn` node and records it for the Inspector. A protected stage works like this:
 
 1. **Set aside.** The sender's browser makes a random 32-byte release key and keeps it. It sends Salda only the key's SHA-256 hash. Salda asks the recipient node for a hold invoice with that hash, and the sender node pays it. The recipient node now holds the money but cannot claim it.
-2. **Approve and pay.** The sender, or the checker through their link, sends the key. Salda checks it against the hash and passes it to the recipient node with `settle_invoice`. The builder is paid, and the key becomes the receipt's proof of payment.
+2. **Approve and pay.** The sender, or the checker through their link, sends the key. Salda checks it against the hash and passes it to the node with `settle_invoice`. The builder is paid, and the key becomes the receipt's proof of payment.
 3. **Or get it back.** Cancelling, or the end of the window, calls `cancel_invoice`. No key is needed.
 
-More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/FIBER_INTEGRATION.md](docs/FIBER_INTEGRATION.md), [docs/FIBER_LSP.md](docs/FIBER_LSP.md).
 
-## Run it
+## Business model and path to mainnet
+
+- **Fees:** 0.25–0.40% on settled payments, 0.5% on released protected payments (nothing on refunds), and routing fees on Salda's hub.
+- **First market:** people in Europe sending money to Nigeria, starting with the users waiting for mainnet. Then Malaysia → Indonesia, already in the app.
+- **Wedge:** protected payments. Every job brings a builder or vendor in Nigeria onto Salda, and every circle brings its members.
+- **To mainnet:** stablecoin channels, a licensed payout partner per corridor, accounts and KYC tiers, and the release key and wallet logic in an installed app.
+
+Market, unit economics, go-to-market and roadmap: [docs/SUBMISSION_GTM.md](docs/SUBMISSION_GTM.md).
+
+## Run it yourself
 
 ```bash
 npm install
@@ -69,68 +168,37 @@ cp .env.example .env.local
 npm run dev
 ```
 
-- `http://localhost:3000` — landing page
-- `http://localhost:3000/app` — the app. Deep links: `?tab=protected`, `?inspector=1`, `?corridor=my-id` (or `eu-ng`), `?tour=1`
-- `/v/<token>` — the builder's no-login page, with photo proof and "Try to take it now"
-- `/c/<token>?m=<stage>#k=<key>` — the trusted checker's no-login page
-- `/ask` — Mum's page for asking (`?corridor=my-id` to ask in rupiah); `/q/<id>` — the page where a request is paid
-- `/r/<id>` — a public, verifiable receipt
+- `http://localhost:3000`: landing page. `http://localhost:3000/app`: the app. Deep links: `?tab=protected`, `?inspector=1`, `?corridor=my-id`, `?tour=1`
+- `/v/<token>`: the builder's page. `/c/<token>`: the checker's page. `/ask` and `/q/<id>`: payment requests. `/r/<id>`: a public receipt
 
-To try the vendor or checker page on a phone, open the app through your computer's network address (for example `http://192.168.1.20:3000/app`) so the shared link is reachable.
-
-## Live and simulated modes
-
-The header badge on every screen, and every receipt, says which one you are in.
-
-- **`SALDA_FIBER_MODE=sim`** (default). Requests go to an in-process simulator of three Fiber nodes (sender → hub → recipient) that answers the same JSON-RPC methods with the same field names as `fnn`. No node, channel or coin is involved.
-- **`SALDA_FIBER_MODE=live`**. The same requests go over HTTP to real `fnn` nodes. See [docs/FIBER_INTEGRATION.md](docs/FIBER_INTEGRATION.md).
-
-Both modes run one code path ([src/lib/gateway.ts](src/lib/gateway.ts)); only the transport differs.
-
-## What is real and what is not
-
-**Works in this build, in simulated mode and on live Fiber testnet nodes:** instant payments, the daily stream, multi-stage protected payments with a sender-held release key and automatic refund, the vendor link with photo proof and the early-claim attempt, the trusted checker, payment requests, all-or-nothing circle rounds, both corridors, verifiable receipts, the Fiber Inspector, and JSON-file persistence.
-
-**Simulated or not built:**
-- **Live mode is verified on two `fnn` v0.10.1 nodes on CKB testnet** over a direct 2,000 CKB channel (funding transaction [`0x24d6cc68…`](https://testnet.explorer.nervos.org/transaction/0x24d6cc68eb303970b650de56e916165829def19cc15fc2ef8351edc01e8038d5)): sends, protected stages (set aside, early claim refused by the node, approve, cancel), the circle, payment requests and the daily stream. A routing hub and stablecoin channels have not been run live yet.
-- Cash-out to naira or rupiah, and delivery to real billers. The corridor ends at the recipient's Fiber node.
-- Exchange rates are fixed indicative figures (EUR → NGN 1,710; EUR → MYR 4.80; MYR → IDR 4,350), and with CKB channels the EUR/CKB rate is a fixed demo peg.
-- No accounts, sign-in or identity checks, so judges can use a hosted link. Anyone who can open the app acts as the sender for sends, the circle and requests. Protected jobs are bound to the device that created them (only it can set stages aside, cancel, or see the builder's and checker's links), and a stage already set aside can only be paid with its release key.
-- The release key is made by code Salda's server sends to the browser; a production version would keep it in an installed app or wallet.
-- Salda's server runs both the sender and the recipient node. The release key stops Salda from paying out money that is set aside; it does not make the sender's whole balance non-custodial.
-- The savings circle, instant payments, the daily stream and payment requests still use secrets made by Salda's server. For the circle, Salda decides when to release the pot.
-- The circle demo pays every member's contribution from the one sender node.
+By default (`SALDA_FIBER_MODE=sim`) the app answers Fiber calls with a built-in simulator of the same JSON-RPC methods, so it runs without nodes. Set `SALDA_FIBER_MODE=live` and the node URLs to use real `fnn` nodes, as the hosted app does. The header badge on every screen and every receipt says which one is running. Live setup: [docs/FIBER_INTEGRATION.md](docs/FIBER_INTEGRATION.md).
 
 ## Layout
 
 ```
 src/app/page.tsx              Landing page
-src/app/app/page.tsx          The app (Home, Send, Protected, Circle, Activity)
-src/app/v/[token]/            Vendor page, with the early-claim panel
+src/app/app/page.tsx          The app (Home, Send, Protected, Circle, Activity, Your own wallet)
+src/app/v/[token]/            Builder's page, with the early-claim attempt
 src/app/c/[token]/page.tsx    Trusted checker's page
-src/app/ask/page.tsx          Mum's page for asking
-src/app/q/[id]/page.tsx       Paying a request
-src/app/r/[id]/page.tsx       Public receipt with in-browser verification
-src/app/api/                  salda (sender), vendor (+ claim), checker, request, receipt, proof
-src/components/               Panels, Inspector, shared UI
-src/components/release-keys.ts  Release keys made and kept in the sender's browser
-src/lib/gateway.ts            Every RPC call goes through here and is logged
-src/lib/sim-network.ts        The simulator
-src/lib/payments.ts           Instant payment and hold-invoice primitives
-src/lib/escrow.ts             Protected jobs and the trusted checker
-src/lib/claim-attempt.ts      The vendor's early-claim attempt
-src/lib/requests.ts           Payment requests
-src/lib/drip.ts circle.ts     Daily stream and savings circle
-src/lib/corridors.ts world.ts Corridors, and one data file per corridor
-src/lib/engine.ts             Auto-refunds, payouts, stream ticks, request expiry
-src/lib/db.ts                 JSON persistence (./data)
+src/app/ask, src/app/q/[id]   Payment requests
+src/app/r/[id]/page.tsx       Public receipt, verified in the browser
+src/app/api/                  salda, vendor, checker, request, receipt, proof, lsp
+src/components/               Panels, Inspector, wallet dialogs, shared UI
+src/components/own-wallet.ts, connect-wallet.ts   Own wallet and connected wallets (browser side)
+src/lib/gateway.ts            Every Fiber call goes through here and is logged
+src/lib/payments.ts, escrow.ts, circle.ts, drip.ts, requests.ts   The products
+src/lib/deliveries.ts, providers/   Airtime, data, electricity and bank payouts
+src/lib/lsp.ts, own-sends.ts  Fiber LSP: registration, test CKB, own-wallet sends
 scripts/fiber/                Open channels and smoke-test live nodes
 ```
 
 ## Docs
 
-- [JUDGES.md](JUDGES.md) — a two-minute path for judges
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the pieces fit and where trust sits
-- [docs/FIBER_INTEGRATION.md](docs/FIBER_INTEGRATION.md) — RPC methods used, running live nodes
-- [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) — the 2.5-minute video
-- [docs/SUBMISSION_GTM.md](docs/SUBMISSION_GTM.md) — submission text, market and roadmap
+- [JUDGES.md](JUDGES.md): a two-minute path for judges
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the pieces fit and where trust sits
+- [docs/FIBER_INTEGRATION.md](docs/FIBER_INTEGRATION.md): the RPC methods used, running live nodes
+- [docs/FIBER_LSP.md](docs/FIBER_LSP.md): your own wallet and connected wallets
+- [docs/SUBMISSION_GTM.md](docs/SUBMISSION_GTM.md): submission text, market and roadmap
+- [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md): the demo video
+
+Sources: World Bank, [Remittance Prices Worldwide, Q1 2025](https://remittanceprices.worldbank.org/sites/default/files/rpw_main_report_and_annex_q125_1_0.pdf) (global average); [South African Reserve Bank, citing RPW Q1 2025](https://www.resbank.co.za/content/dam/sarb/what-we-do/payments-and-settlements/cross-border-payments-conference/documents/paper-cost-patterns-remittance.pdf) (Sub-Saharan Africa); [Nairametrics, citing World Bank data](https://nairametrics.com/2025/07/26/diaspora-remittances-to-nigeria-hit-20-93b-in-2024) (Nigeria, 2024).

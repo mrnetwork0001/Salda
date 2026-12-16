@@ -3,10 +3,10 @@
 A two-minute path through the app, what to look for, and exactly what is real.
 
 - **Hosted demo:** [salda.mrnetwork.tech](https://salda.mrnetwork.tech) — live Fiber testnet nodes (LIVE FIBER badge)
-- **Video (2.5 min):** TBD
-- **Mode of the hosted demo:** read the badge in the header. `SIMULATED` means the in-process simulator answers the Fiber RPC calls; `LIVE FIBER` means real `fnn` nodes do.
+- **Video (2.5 min):** being recorded ([script](docs/DEMO_SCRIPT.md))
+- **Mode of the hosted demo:** `LIVE FIBER`, shown in the header of every screen and on every receipt: real `fnn` nodes answer every Fiber call. (Run locally without nodes, the same app shows `SIMULATED`.)
 
-> **Verified on live Fiber testnet nodes (15 Dec 2026).** Two `fnn` v0.10.1 nodes on CKB testnet, joined by a 2,000 CKB channel (funding transaction [`0x24d6cc68…`](https://testnet.explorer.nervos.org/transaction/0x24d6cc68eb303970b650de56e916165829def19cc15fc2ef8351edc01e8038d5)). Through the app's own buttons: an instant send arrived in 25 ms; a protected stage was set aside, the builder's early claim was refused by the node itself (`settle_invoice` → `Hash mismatch`), approval paid it in 22 ms, and a second stage was cancelled and came back; a circle round paid out; Mum's request was paid; the daily stream paid each day in about 24 ms. Not yet run live: a routing hub (three nodes) and stablecoin channels.
+> **Live on five Fiber testnet nodes (17 Dec 2026).** Sender (Milan), routing hub, recipient (Lagos), the builder's own node (Chinedu) on fnn v0.10.1, and a Fiber LSP on fnn v0.11.0-rc1, joined by real channels (funding transactions listed in the [README](README.md#what-runs-live)). Through the app's own buttons on the hosted site: a send arrives in 25–60 ms; a protected stage is set aside, the builder's early claim is refused by the node itself (`settle_invoice` → `Hash mismatch`), and approval pays the builder's own node in about 65 ms; a cancelled stage comes back; a circle round pays out; Mum's request is paid; the daily stream pays each day. Your own wallet: a channel funded from a connected wallet opens in about 80 s with one signature, and its sends arrive in about 12 s over the internet.
 
 ## The story
 
@@ -16,7 +16,7 @@ You live in Milan. Your family is in Lagos. You have three goals: everyday suppo
 
 Start at **`/app?tour=1`**, or press **Take the 90-second tour** in the app. The tour has 11 stops that follow the same story: it switches tabs and spotlights each screen, but it never presses a payment button. You do that, following the steps below. To skip the tour, open `/app?inspector=1` instead. The tour stays in the active corridor; the switch to Indonesia is step 7.
 
-1. **Send (15 s).** Open **Send money**, pick Electricity, send €4. It arrives in milliseconds. In simulated mode the hub charges 0.1%; on the live direct channel there is no routing fee.
+1. **Send (15 s).** Open **Send money**, pick Electricity, send €4. It arrives in milliseconds; on the direct channel there is no routing fee.
    - *Inspector:* open the action. You will see `new_invoice` on the Lagos node, `send_payment` on the Milan node, `get_payment`, and the channel balances before and after. The `new_invoice` preimage is shown as hidden until the payment settles.
 
 2. **Set aside money for the roof (25 s).** Open **Protected payments**, open the roof job, or create it (the form is pre-filled with Chinedu and Amaka; choose the 1-hour window so it does not refund while you look), and press **Set aside €150**. The 2-minute window is there if you want to watch the automatic refund.
@@ -39,9 +39,9 @@ Start at **`/app?tour=1`**, or press **Take the 90-second tour** in the app. The
 
 7. **Switch to Indonesia (15 s).** Use the corridor switch in the header (EUR–NGN / MYR–IDR), or open `/app?corridor=my-id`. Amounts become RM and Rp, Mum becomes Ibu, the builder Pak Budi, the checker Siti in Surabaya, and the circle is the **Arisan**: it pays out only when every member has locked in their share. Switch back with the same control.
 
-8. **Keep the keys yourself (optional, about 1 minute; live mode only).** Open **Your own wallet** in the sidebar. Press **Make my wallet**, **Send me test CKB**, then **Open my channel**. Your browser makes a CKB key, funds its own Fiber channel to Salda's LSP node, and signs every channel update itself.
+8. **Keep the keys yourself (optional, about 2 minutes).** Open **Your own wallet** in the sidebar. Press **Make my wallet**, **Send me test CKB**, then **Open my channel**. Your browser makes a CKB key, funds its own Fiber channel to Salda's LSP node, and signs every channel update itself.
    - Or, at step 2, choose **Use your own wallet** and **Connect wallet**: JoyID, MetaMask, UTXO Global, OKX, UniSat, or **Email or Google** (Privy makes a wallet for you). Fund it with **Send test CKB to this wallet**, then **Open my channel from <wallet>**: the wallet signs once, and the CKB goes back to it when the channel closes.
-   - Then in **Send money**, choose **Pay from: Your own wallet** and send €1. It arrives in about 4 seconds. In **Protected payments**, **Set aside from your own wallet** locks a stage from your channel; cancelling sends it back there.
+   - Then in **Send money**, choose **Pay from: Your own wallet** and send €1. It arrives in about 12 seconds on the hosted app (each channel update is signed in your browser and travels over the internet). In **Protected payments**, **Set aside from your own wallet** locks a stage from your channel; cancelling sends it back there.
    - *Inspector:* these calls appear on the **Salda LSP** node, marked "from your own wallet, signed in your browser". Details: [docs/FIBER_LSP.md](docs/FIBER_LSP.md).
 
 ## What to look for in the Inspector
@@ -50,19 +50,22 @@ Start at **`/app?tour=1`**, or press **Take the 90-second tour** in the app. The
 - The channel balance before and after each action. A set-aside shows money leaving the spendable balance. A refund shows it coming back. The early claim shows no change at all.
 - Unsettled preimages never appear. Protected stages have no server-side preimage to show.
 
-## What is real and what is simulated
+## What is real, and what is testnet
 
 | | Status |
 |---|---|
-| Fiber calls (`new_invoice`, `send_payment`, `get_payment`, `get_invoice`, `settle_invoice`, `cancel_invoice`, `list_channels`, `node_info`) | Real code path through `gateway.rpc`, used in both modes. **Run against live `fnn` v0.10.1 testnet nodes** over a direct channel. |
-| The simulator | Three nodes (sender, hub, recipient), 0.1% hub fee, hold-invoice states, SHA-256 preimage checks. Its `settle_invoice` error (`Hash mismatch`) matches what a running fnn node returned. |
-| Release key on the sender's device | Real: generated with Web Crypto in your browser, only its hash sent to the server. |
-| Receipts | Real SHA-256 verification in your browser. In simulated mode the receipt says so. |
-| Exchange rates | Indicative, fixed in code. EUR → NGN 1,710; EUR → MYR 4.80; MYR → IDR 4,350. Not live quotes. |
-| Cash-out to naira or rupiah, bill payment to real billers | Not built. The corridor ends at the recipient's Fiber node. |
-| Savings circle | All members' contributions are paid from the one sender node in the demo. |
-| Accounts, sign-in, KYC | None. |
-| Stablecoin channels | Supported in code (`SALDA_ASSET=UDT`), not tested. |
+| Fiber calls (`new_invoice`, `send_payment`, `get_payment`, `get_invoice`, `settle_invoice`, `cancel_invoice`, `list_channels`, `node_info`) | **Real**, on five live `fnn` testnet nodes, all through `gateway.rpc` |
+| Money | Testnet CKB, shown in euros at €1 = 1 CKB. **Testnet CKB has no market value.** Stablecoin (UDT) channels are supported in code (`SALDA_ASSET=UDT`) for mainnet. |
+| Release key on the sender's device | **Real**: made with Web Crypto in your browser; only its hash reaches the server |
+| Your own wallet and connected wallets | **Real**: channel keys in your browser through a Fiber LSP; JoyID, MetaMask/Rabby (EIP-6963), UTXO Global, OKX, UniSat, or email / Google through Privy |
+| Receipts | **Real** SHA-256 verification in your browser |
+| Exchange rates | **Live**, from ExchangeRate-API, with source and time on every screen |
+| Nigerian airtime and data | Bought through a **live** ClubKonnect account, capped at ₦1,000 a send and ₦2,000 a day |
+| Electricity tokens | VTpass in its **test mode**: a test token, no real electricity |
+| Cash-out to a naira or rupiah bank account | **Not paid out on testnet**: the money arrives on the recipient's side and shows "Ready to cash out". On mainnet, a licensed partner (Flutterwave, Xendit; both written in code). |
+| Visitor balance | Each browser starts with €300 of test money on Salda's sender node, so you can try everything without a wallet |
+| The people in the story and the circle | One family story so one person can try every feature; every circle contribution leaves the sender node |
+| Accounts, sign-in, KYC | None yet |
 
 ## Where trust sits
 
