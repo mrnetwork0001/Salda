@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Copy, KeyRound, Link2, Loader2, Lock, ShieldCheck, Sparkles, Unlink, Wallet, Zap } from "lucide-react";
+import { Check, Copy, KeyRound, Link2, Loader2, Lock, RefreshCw, Search, ShieldCheck, Sparkles, Unlink, Wallet, Zap } from "lucide-react";
 import type { SenderView } from "@/lib/types";
 import { CKB } from "./own-wallet";
 import type { TabId } from "./story";
@@ -451,32 +451,97 @@ function Path({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-/** The connected wallet: icon, name, short address, balance, and a way to disconnect. */
+/**
+ * The connected wallet: who it is, the test CKB it holds (read from the public
+ * CKB testnet), and ways to copy its address, see it on the explorer, check the
+ * balance again, or disconnect.
+ */
 function WalletChip({ w }: { w: OwnWallet }) {
   const ext = w.external;
+  const [copied, setCopied] = useState(false);
+  const [checking, setChecking] = useState(false);
   if (!ext) return null;
+  const bal = w.externalBalance;
+  const whole = bal === null ? null : Number(bal) / Number(CKB);
+  const link = "inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-moss-700 hover:bg-moss-50 disabled:opacity-50";
   return (
-    <div className="flex items-center gap-2.5 rounded-xl bg-sand-50 p-2 ring-1 ring-inset ring-sand-200">
-      <WalletIcon src={ext.icon} name={ext.name} className="h-9 w-9" />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-ink">{ext.name}</p>
-        <p className="truncate text-xs text-ink/55">
-          <span className="font-mono" title={ext.address}>
+    <div className="overflow-hidden rounded-xl bg-sand-50 ring-1 ring-inset ring-sand-200">
+      <div className="flex items-center gap-2.5 p-2">
+        <WalletIcon src={ext.icon} name={ext.name} className="h-9 w-9" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-ink">{ext.name}</p>
+          <p className="truncate font-mono text-xs text-ink/55" title={ext.address}>
             {shortAddress(ext.address)}
-          </span>
-          {" · "}
-          {w.externalBalance === null ? "…" : ckbText(w.externalBalance)}
-        </p>
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void w.disconnect().catch(() => undefined)}
+          disabled={!!w.busy}
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-ink/60 hover:bg-white hover:text-clay-600 disabled:opacity-50"
+        >
+          <Unlink className="h-3.5 w-3.5" />
+          Disconnect
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={() => void w.disconnect().catch(() => undefined)}
-        disabled={!!w.busy}
-        className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-ink/60 hover:bg-white hover:text-clay-600 disabled:opacity-50"
-      >
-        <Unlink className="h-3.5 w-3.5" />
-        Disconnect
-      </button>
+      <div className="border-t border-sand-200 bg-white/70 px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink/45">Holds</p>
+          <Pill tone="gold">CKB testnet</Pill>
+        </div>
+        <p className="mt-1 flex items-baseline gap-1.5" aria-live="polite">
+          {whole === null ? (
+            <span className="inline-flex items-center gap-1.5 text-sm text-ink/50">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Reading the chain…
+            </span>
+          ) : (
+            <>
+              <span className="font-display text-2xl font-semibold tabular-nums text-ink">
+                {whole.toLocaleString("en-GB", { maximumFractionDigits: 2 })}
+              </span>
+              <span className="text-sm font-semibold text-ink/55">test CKB</span>
+            </>
+          )}
+        </p>
+        <p className="mt-0.5 text-xs text-ink/50">Plain CKB this page can put in a channel. Testnet CKB has no market value.</p>
+        <div className="-ml-1.5 mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-0.5">
+          <button
+            type="button"
+            className={link}
+            onClick={() => {
+              void navigator.clipboard.writeText(ext.address).then(() => {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              });
+            }}
+          >
+            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? "Copied" : "Copy address"}
+          </button>
+          <a
+            className={link}
+            href={`https://testnet.explorer.nervos.org/address/${ext.address}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Search className="h-3.5 w-3.5" />
+            See on CKB explorer
+          </a>
+          <button
+            type="button"
+            className={link}
+            disabled={checking}
+            onClick={() => {
+              setChecking(true);
+              void w.refresh().catch(() => undefined).finally(() => setChecking(false));
+            }}
+          >
+            <RefreshCw className={cx("h-3.5 w-3.5", checking && "animate-spin")} />
+            {checking ? "Checking…" : "Check again"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
