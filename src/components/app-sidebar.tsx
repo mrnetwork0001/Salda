@@ -6,7 +6,7 @@ import type { ComponentType, ReactNode } from "react";
 import { ChevronLeft, Terminal, Wallet } from "lucide-react";
 import { moneyOf, rateSourceLine, rateWord } from "@/lib/corridors";
 import type { SenderView } from "@/lib/types";
-import { cx } from "./ui";
+import { cx, SaldaTile } from "./ui";
 
 export interface NavItem<Id extends string> {
   id: Id;
@@ -50,9 +50,7 @@ export function AppSidebar<Id extends string>({
     >
       <div className={cx("flex h-16 items-center", collapsed ? "justify-center" : "px-1.5")}>
         <Link href="/" aria-label="Salda home" className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-moss-600 to-moss-800 font-display text-lg font-semibold text-white shadow-button">
-            S
-          </span>
+          <SaldaTile className="h-9 w-9 rounded-xl" />
           {!collapsed && <span className="font-display text-xl font-semibold tracking-tight">Salda</span>}
         </Link>
       </div>

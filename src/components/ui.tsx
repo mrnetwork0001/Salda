@@ -12,17 +12,39 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 
 type IconType = ComponentType<{ className?: string }>;
 
+/**
+ * Salda's mark: six shares around one ring, the gold one is this round's turn
+ * (Ajo / Esusu / Arisan). Strokes use currentColor; the gold share uses `accent`.
+ */
+export function SaldaMark({ className, accent = "#E9A23B" }: { className?: string; accent?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true" focusable="false">
+      <circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" strokeWidth="6" strokeDasharray="16.94 4" transform="rotate(-84 32 32)" />
+      <circle cx="32" cy="32" r="20" fill="none" stroke={accent} strokeWidth="6" strokeDasharray="16.94 108.72" transform="rotate(-84 32 32)" />
+      <circle cx="32" cy="32" r="5" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** The mark on its green tile, as in the app icon. */
+export function SaldaTile({ className, light = false }: { className?: string; light?: boolean }) {
+  return (
+    <span
+      className={cx(
+        "flex shrink-0 items-center justify-center",
+        light ? "bg-white text-moss-800" : "bg-gradient-to-br from-moss-600 to-moss-800 text-white shadow-button",
+        className
+      )}
+    >
+      <SaldaMark className="h-[72%] w-[72%]" accent={light ? "#C98A2B" : "#E9A23B"} />
+    </span>
+  );
+}
+
 export function Logo({ href = "/", light = false }: { href?: string; light?: boolean }) {
   return (
     <Link href={href} className="inline-flex items-center gap-2" aria-label="Salda home">
-      <span
-        className={cx(
-          "flex h-8 w-8 items-center justify-center rounded-[10px] font-display text-lg font-semibold",
-          light ? "bg-white text-moss-800" : "bg-gradient-to-br from-moss-600 to-moss-800 text-white shadow-button"
-        )}
-      >
-        S
-      </span>
+      <SaldaTile light={light} className="h-8 w-8 rounded-[10px]" />
       <span className={cx("font-display text-xl font-semibold tracking-tight", light ? "text-white" : "text-ink")}>
         Salda
       </span>

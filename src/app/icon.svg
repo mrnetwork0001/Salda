@@ -6,5 +6,9 @@
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <text x="32" y="45" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="700" fill="#ffffff">S</text>
+  <g transform="translate(32 32) scale(0.82) translate(-32 -32)">
+    <circle cx="32" cy="32" r="20" fill="none" stroke="#ffffff" stroke-width="6" stroke-dasharray="16.94 4" transform="rotate(-84 32 32)"/>
+    <circle cx="32" cy="32" r="20" fill="none" stroke="#E9A23B" stroke-width="6" stroke-dasharray="16.94 108.72" transform="rotate(-84 32 32)"/>
+    <circle cx="32" cy="32" r="5" fill="#ffffff"/>
+  </g>
 </svg>
