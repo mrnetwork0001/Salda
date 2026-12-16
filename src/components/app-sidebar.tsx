@@ -6,7 +6,9 @@ import type { ComponentType, ReactNode } from "react";
 import { ChevronLeft, Terminal, Wallet } from "lucide-react";
 import { moneyOf, rateSourceLine, rateWord } from "@/lib/corridors";
 import type { SenderView } from "@/lib/types";
+import { CKB } from "./own-wallet";
 import { cx, SaldaTile } from "./ui";
+import { useOwnWallet } from "./use-own-wallet";
 
 export interface NavItem<Id extends string> {
   id: Id;
@@ -39,6 +41,9 @@ export function AppSidebar<Id extends string>({
   const live = state.mode === "live";
   const { s: send, rate, corridor } = moneyOf(state);
   const online = state.nodes.length > 0 && state.nodes.every((n) => n.reachable);
+  // The sender's own channel, when there is one: shown under the demo balance Salda holds, so the two are not confused.
+  const own = useOwnWallet();
+  const ownEur = own.channel?.ready ? Number(own.spendable) / Number(CKB) / (own.cfg?.unitsPerEur || 1) : null;
 
   return (
     <aside
@@ -137,7 +142,9 @@ export function AppSidebar<Id extends string>({
         ) : (
           <div className="overflow-hidden rounded-2xl bg-moss-900 p-4 text-white shadow-lift">
             <div className="flex items-center justify-between">
-              <p className="text-xs text-white/60">{state.wallet ? "Your test wallet" : "Available to send"}</p>
+              <p className="text-xs text-white/60">
+                {ownEur !== null ? "Demo balance, held by Salda" : state.wallet ? "Your test wallet" : "Available to send"}
+              </p>
               <Wallet className="h-4 w-4 text-moss-200" />
             </div>
             <p className="mt-1 font-display text-2xl font-semibold tabular-nums">
@@ -147,6 +154,15 @@ export function AppSidebar<Id extends string>({
               <p className="mt-1 text-xs text-white/60">{send(state.balance.lockedEur)} set aside</p>
             ) : (
               <p className="mt-1 text-xs text-white/60">Nothing set aside</p>
+            )}
+            {ownEur !== null && (
+              <div className="mt-3 border-t border-white/10 pt-3">
+                <p className="text-xs text-white/60">Your own wallet</p>
+                <p className="mt-0.5 font-display text-lg font-semibold tabular-nums">{send(ownEur)}</p>
+                <p className="truncate text-[11px] text-white/45">
+                  {own.funder ? `Funded from ${own.funder.name} · ` : ""}keys in this browser
+                </p>
+              </div>
             )}
             <div className="mt-3 border-t border-white/10 pt-3" title={`${corridor.label}. ${rateSourceLine(state.rate)}.`}>
               <p className="flex items-center gap-1.5 truncate text-xs font-medium text-white/80">
