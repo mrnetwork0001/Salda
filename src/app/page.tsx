@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import {
+  ArrowUpRight,
   BookOpen,
   Camera,
   Check,
@@ -27,7 +28,7 @@ import { LivePhone } from "@/components/landing/live-phone";
 import { MotionRoot } from "@/components/landing/motion-root";
 import { SettlementField } from "@/components/landing/settlement-field";
 import { Words } from "@/components/landing/words";
-import { Logo } from "@/components/ui";
+import { Logo, SaldaMark } from "@/components/ui";
 import { TYPICAL_TRANSFER_PCT } from "@/lib/fees";
 import "./landing.css";
 
@@ -589,17 +590,90 @@ function FinalCta() {
   );
 }
 
+const FOOTER_COLUMNS: { title: string; links: { label: string; href: string; external?: boolean }[] }[] = [
+  {
+    title: "App",
+    links: [
+      { label: "Send money", href: "/app?tab=send" },
+      { label: "Protected payments", href: "/app?tab=protected" },
+      { label: "Family circle", href: "/app?tab=circle" },
+      { label: "Your own wallet", href: "/app?tab=wallet" },
+      { label: "Activity and receipts", href: "/app?tab=activity" },
+    ],
+  },
+  {
+    title: "How it works",
+    links: [
+      { label: "Three ways to send", href: "#products" },
+      { label: "Money set aside", href: "#protection" },
+      { label: "What it costs", href: "#fees" },
+      { label: "What is real today", href: "#honest" },
+      { label: "Take the tour", href: "/app?tour=1" },
+    ],
+  },
+  {
+    title: "Built on",
+    links: [
+      { label: "Fiber Network", href: "https://github.com/nervosnetwork/fiber", external: true },
+      { label: "Nervos CKB", href: "https://www.nervos.org", external: true },
+      { label: "Fiber LSP SDK", href: "https://github.com/joii2020/fiber-lsp-sdk-ts", external: true },
+      { label: "Every Fiber call, live", href: "/app?inspector=1" },
+    ],
+  },
+];
+
 function Footer() {
   return (
-    <footer className="border-t border-sand-200">
-      <div className="mx-auto flex max-w-[calc(50%+36rem)] flex-col gap-4 px-5 py-8 text-sm text-ink/55 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <Logo />
-          <span>From the Italian saldare, &quot;to settle&quot;.</span>
+    <footer
+      className="border-t border-white/10 bg-[#0A1813] text-white"
+      style={{ backgroundImage: "radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px)", backgroundSize: "26px 26px" }}
+    >
+      <div className="mx-auto grid max-w-[calc(50%+36rem)] gap-12 px-5 pb-12 pt-16 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:gap-10 lg:pt-20">
+        <div className="max-w-md">
+          <Link href="/" aria-label="Salda home" className="inline-flex items-center gap-3">
+            <SaldaMark className="h-10 w-10 text-moss-300" />
+            <span className="font-display text-4xl font-semibold tracking-tight">Salda</span>
+          </Link>
+          <p className="mt-6 text-[17px] leading-8 text-white/55">
+            Send money home in seconds, keep it safe until the work is done, and save together as a family. Built on
+            Nervos CKB and the Fiber Network for Europe to Nigeria and Malaysia to Indonesia.
+          </p>
         </div>
-        <p>
-          Built for the Fiber Network Product Hackathon on Nervos CKB. Test funds only; not a licensed payment service.
-        </p>
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-3 lg:col-span-3">
+          {FOOTER_COLUMNS.map((column) => (
+            <div key={column.title}>
+              <h2 className="font-mono text-xs uppercase tracking-[0.3em] text-white/55">{column.title}</h2>
+              <ul className="mt-6 space-y-4">
+                {column.links.map((link) => (
+                  <li key={link.label}>
+                    {link.external ? (
+                      <a
+                        href={link.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[17px] text-white/70 transition hover:text-white"
+                      >
+                        {link.label}
+                        <ArrowUpRight className="h-4 w-4 text-white/45" aria-hidden="true" />
+                        <span className="sr-only">(opens in a new tab)</span>
+                      </a>
+                    ) : (
+                      <Link href={link.href} className="text-[17px] text-white/70 transition hover:text-white">
+                        {link.label}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </div>
+      <div className="border-t border-white/10">
+        <div className="mx-auto flex max-w-[calc(50%+36rem)] flex-col gap-2 px-5 py-6 text-sm text-white/55 sm:flex-row sm:items-center sm:justify-between">
+          <p>© 2026 Salda. From the Italian saldare, &quot;to settle&quot;.</p>
+          <p>Built for the Fiber Network Product Hackathon. Test funds only; not a licensed payment service.</p>
+        </div>
       </div>
     </footer>
   );
