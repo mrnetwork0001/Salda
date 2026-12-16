@@ -62,6 +62,9 @@ export function DeliveryDetail({ delivery, className }: { delivery: Delivery; cl
         </p>
       )}
       {delivery.detail && <p className="text-xs text-ink/60">{delivery.detail}</p>}
+      {delivery.status === "failed" && (
+        <p className="text-xs text-ink/60">The money itself still arrived in full; only the {w.what.toLowerCase()} was not issued.</p>
+      )}
       {by && delivery.status !== "not_connected" && <p className="text-xs text-ink/45">{by}</p>}
     </div>
   );

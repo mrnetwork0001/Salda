@@ -99,7 +99,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
             <Line label="For" value={receipt.title} />
             <Line label="Paid on" value={dateTime(receipt.settledAt)} />
             <Line
-              label="Route"
+              label="Corridor"
               value={`${m.corridor.sender.city} to ${m.corridor.recipient.city} (${m.send.code} to ${m.local.code})`}
             />
             <Line label="Time to arrive" value={`${receipt.latencyMs} ms`} />
