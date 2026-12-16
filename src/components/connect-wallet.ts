@@ -196,13 +196,14 @@ const monogram = (bg: string, fg: string, text: string) =>
     `<rect width="40" height="40" rx="10" fill="${bg}"/><text x="20" y="26" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="${text.length > 1 ? 14 : 18}" font-weight="700" fill="${fg}">${text}</text>`
   );
 
+/** The wallets' own logos (public/wallets, from the CCC wallet connector); a browser wallet announces its own. */
 const ICON = {
-  joyid: monogram("#C8F860", "#111111", "J"),
+  joyid: "/wallets/joyid.svg",
   evm: monogram("#627EEA", "#FFFFFF", "Ξ"),
-  metamask: monogram("#F6851B", "#FFFFFF", "M"),
-  okx: monogram("#000000", "#FFFFFF", "OKX"),
-  unisat: monogram("#F7931A", "#FFFFFF", "U"),
-  utxo: monogram("#1E2A44", "#FFFFFF", "UG"),
+  metamask: "/wallets/metamask.svg",
+  okx: "/wallets/okx.svg",
+  unisat: "/wallets/unisat.svg",
+  utxo: "/wallets/utxo-global.svg",
   privy: svg(
     `<rect width="40" height="40" rx="10" fill="#0F6B4F"/><rect x="10" y="13" width="20" height="14" rx="2.5" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M11 15l9 6.5 9-6.5" fill="none" stroke="#E9A23B" stroke-width="2" stroke-linejoin="round"/>`
   ),
