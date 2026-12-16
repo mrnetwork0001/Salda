@@ -3,7 +3,9 @@
 // One session of the sender's own wallet for the whole app, so the wallet
 // section and Send money see the same channel. See own-wallet.ts.
 
+import dynamic from "next/dynamic";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { ConnectedWallet, FundingStage, WalletOption } from "./connect-wallet";
 import {
   askForStarterCkb,
   channelAmount,
@@ -25,6 +27,43 @@ import {
   type OwnWalletStatus,
   type PaymentInfo,
 } from "./own-wallet";
+
+/** Where the "open my channel from my wallet" dialog is: null when it is not in use. */
+export type FundStage = null | "review" | FundingStage | "chain" | "done";
+
+/** The wallet that put the money into the current channel, when it was a connected one. */
+export interface ChannelFunder {
+  name: string;
+  icon: string;
+  address: string;
+}
+
+type ConnectModule = typeof import("./connect-wallet");
+let connectModule: Promise<ConnectModule> | null = null;
+/** The wallet libraries load only when someone uses them. */
+const loadConnect = () => (connectModule ??= import("./connect-wallet"));
+
+/** Same key connect-wallet.ts keeps the chosen wallet under. */
+const EXTERNAL_STORAGE = "salda.own.external";
+const FUNDER_STORAGE = "salda.own.funder";
+
+function readFunder(): ChannelFunder | null {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(FUNDER_STORAGE) ?? "null") as ChannelFunder | null;
+    return v && typeof v.name === "string" && typeof v.address === "string" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeFunder(v: ChannelFunder | null): void {
+  try {
+    if (v) window.localStorage.setItem(FUNDER_STORAGE, JSON.stringify(v));
+    else window.localStorage.removeItem(FUNDER_STORAGE);
+  } catch {
+    /* storage blocked: the funder line is only a hint */
+  }
+}
 
 export interface OwnWallet {
   /** off: no LSP here; none: no wallet in this browser yet; retry: it exists but did not open; ready: open. */
@@ -56,9 +95,54 @@ export interface OwnWallet {
   canStartOver: boolean;
   startOver(): Promise<void>;
   clearError(): void;
+
+  // ---------- A wallet the sender already has (JoyID, MetaMask, ...) funds the channel ----------
+  /** The connected wallet, restored silently on load; null when none. */
+  external: ConnectedWallet | null;
+  /** Its plain CKB in shannons; null until read. */
+  externalBalance: bigint | null;
+  /** What it can put into a channel (shannons, whole CKB); null when it holds too little. */
+  externalRange: { min: bigint; max: bigint } | null;
+  externalStarterTx: string | null;
+  walletOptions: WalletOption[];
+  /** The connected wallet that funded the current channel, if this browser knows. */
+  funder: ChannelFunder | null;
+  loadWalletOptions(): Promise<void>;
+  /** Call straight from a click: JoyID opens its window from it. */
+  connect(id: string): Promise<void>;
+  disconnect(): Promise<void>;
+  fundStage: FundStage;
+  /**
+   * The funding transaction is checked and waits for the sender's click before the
+   * wallet is asked, so the wallet's window opens from a user gesture (JoyID needs one).
+   */
+  awaitingApproval: boolean;
+  /** Call from that click: the wallet opens and asks for its signature. */
+  approveSigning(): void;
+  /** Stop before the wallet is asked; nothing is signed. */
+  cancelSigning(): void;
+  /** Show the amount screen (clears an old error). */
+  reviewFunding(): void;
+  /** Done with the dialog; ignored while an opening is still running. */
+  endFunding(): void;
+  openFromExternal(amount: bigint): Promise<void>;
+  getStarterForExternal(): Promise<void>;
 }
 
 const Ctx = createContext<OwnWallet | null>(null);
+
+/** Privy (email or Google sign-in) is loaded only when the wallet picker opens or a Privy wallet is to be restored. */
+const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
+const PrivyHost = dynamic(() => import("./privy-bridge"), { ssr: false });
+
+function privyRemembered(): boolean {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem("salda.own.external") ?? "null") as { id?: string } | null;
+    return saved?.id === "privy" || window.sessionStorage.getItem("salda.own.privy-pending") === "1";
+  } catch {
+    return false;
+  }
+}
 
 export function useOwnWallet(): OwnWallet {
   const v = useContext(Ctx);
@@ -81,6 +165,43 @@ export function OwnWalletProvider({ children }: { children: ReactNode }) {
   const [starterTx, setStarterTx] = useState<string | null>(null);
   const session = useRef<OwnSession | null>(null);
   const unsubscribe = useRef<(() => void)[]>([]);
+
+  const [external, setExternal] = useState<ConnectedWallet | null>(null);
+  const [externalBal, setExternalBal] = useState<bigint | null>(null);
+  const [externalRange, setExternalRange] = useState<{ min: bigint; max: bigint } | null>(null);
+  const [externalStarterTx, setExternalStarterTx] = useState<string | null>(null);
+  const [walletOptions, setWalletOptions] = useState<WalletOption[]>([]);
+  const [funder, setFunder] = useState<ChannelFunder | null>(null);
+  const [fundStage, setFundStage] = useState<FundStage>(null);
+  const connectMod = useRef<ConnectModule | null>(null);
+  const [privyWanted, setPrivyWanted] = useState(false);
+  const funding = useRef(false);
+  const approval = useRef<{ resolve: () => void; reject: (err: Error) => void } | null>(null);
+  const [awaitingApproval, setAwaitingApproval] = useState(false);
+  const settleApproval = useCallback((err?: Error) => {
+    const a = approval.current;
+    approval.current = null;
+    setAwaitingApproval(false);
+    if (a) {
+      if (err) a.reject(err);
+      else a.resolve();
+    }
+  }, []);
+
+  const connectLib = useCallback(async () => {
+    connectMod.current ??= await loadConnect();
+    return connectMod.current;
+  }, []);
+
+  const readExternal = useCallback(
+    async (c: OwnWalletConfig, w: ConnectedWallet) => {
+      const mod = await connectLib();
+      const bal = await mod.externalBalance(c, w);
+      setExternalBal(bal);
+      setExternalRange(mod.fundingRange(c, bal));
+    },
+    [connectLib]
+  );
 
   const readChannels = useCallback(async () => {
     const client = session.current?.client;
@@ -132,6 +253,23 @@ export function OwnWalletProvider({ children }: { children: ReactNode }) {
           return;
         }
         setCfg(status);
+        setFunder(readFunder());
+        // A wallet connected on an earlier visit comes back without asking; it never blocks the rest.
+        const privyBack = !!PRIVY_APP_ID && privyRemembered();
+        if (privyBack) setPrivyWanted(true);
+        if (window.localStorage.getItem(EXTERNAL_STORAGE) || privyBack) {
+          void (async () => {
+            try {
+              const mod = await connectLib();
+              const w = await mod.restoreConnectedWallet(status);
+              if (!live) return;
+              setExternal(w);
+              if (w) await readExternal(status, w);
+            } catch {
+              /* not connected any more: the connect button is there */
+            }
+          })();
+        }
         if (!hasOwnKey()) {
           setPhase("none");
           return;
@@ -167,10 +305,11 @@ export function OwnWalletProvider({ children }: { children: ReactNode }) {
       unsubscribe.current.forEach((stop) => stop());
       unsubscribe.current = [];
     };
-  }, [open]);
+  }, [open, connectLib, readExternal]);
 
   // While money is on its way on chain (starter CKB, a channel opening), look again every 8 seconds.
-  const waiting = phase === "ready" && (!channel?.ready || balance === 0n);
+  // (A channel funded from a connected wallet leaves this browser's own key empty: nothing to wait for then.)
+  const waiting = phase === "ready" && (!channel?.ready || (balance === 0n && !funder));
   useEffect(() => {
     if (!waiting) return;
     const t = setInterval(() => {
@@ -179,6 +318,24 @@ export function OwnWalletProvider({ children }: { children: ReactNode }) {
     }, 8000);
     return () => clearInterval(t);
   }, [waiting, readBalance, readChannels]);
+
+  // The connected wallet's balance: looked at again while a channel opening is on its way, or while there
+  // is no channel and too little CKB to open one (starter CKB or a faucet drop may still be confirming,
+  // even after a reload).
+  const externalWaiting =
+    !!external &&
+    !!cfg &&
+    ((fundStage !== null && fundStage !== "done") || (!channel && !externalRange));
+  useEffect(() => {
+    if (!externalWaiting || !external || !cfg) return;
+    const t = setInterval(() => void readExternal(cfg, external).catch(() => undefined), 8000);
+    return () => clearInterval(t);
+  }, [externalWaiting, external, cfg, readExternal]);
+
+  // The opening was handed to the chain; it is done once the SDK sees the channel ready.
+  useEffect(() => {
+    if (channel?.ready && (fundStage === "chain" || fundStage === "submitted") && !funding.current) setFundStage("done");
+  }, [channel?.ready, fundStage]);
 
   const run = useCallback(async <T,>(label: string, fn: () => Promise<T>): Promise<T> => {
     setBusy(label);
@@ -211,6 +368,8 @@ export function OwnWalletProvider({ children }: { children: ReactNode }) {
       run("Starting over", async () => {
         if (!cfg) throw new Error("Own wallets are not available here.");
         await resetChannelStore(cfg);
+        writeFunder(null);
+        setFunder(null);
         setChannel(null);
         setPayments([]);
         await open(cfg);
@@ -222,7 +381,7 @@ export function OwnWalletProvider({ children }: { children: ReactNode }) {
         await open(cfg);
       }),
     refresh: async () => {
-      await Promise.all([readBalance(), readChannels()]);
+      await Promise.all([readBalance(), readChannels(), cfg && external ? readExternal(cfg, external) : undefined]);
     },
     create: () =>
       run("Making your wallet", async () => {
@@ -246,6 +405,8 @@ export function OwnWalletProvider({ children }: { children: ReactNode }) {
         setBalance(bal);
         const amount = channelAmount(s.cfg, bal);
         if (!amount) throw new Error("Your wallet needs more test CKB to open a channel.");
+        writeFunder(null);
+        setFunder(null);
         let result = await openOwnChannel(s, amount);
         // The SDK asks for the wallet again when it resumes an opening; one more pass finishes it.
         if (result.needsWallet) result = await openOwnChannel(s, amount);
@@ -262,7 +423,121 @@ export function OwnWalletProvider({ children }: { children: ReactNode }) {
         await readChannels();
         return done;
       }),
+
+    external,
+    externalBalance: externalBal,
+    externalRange,
+    externalStarterTx,
+    walletOptions,
+    funder,
+    fundStage,
+    awaitingApproval,
+    approveSigning: () => settleApproval(),
+    cancelSigning: () => settleApproval(new Error("You stopped before signing. Nothing left your wallet.")),
+    loadWalletOptions: async () => {
+      if (!cfg) return;
+      if (PRIVY_APP_ID) setPrivyWanted(true);
+      const mod = await connectLib();
+      setWalletOptions(await mod.listWalletOptions(cfg));
+    },
+    connect: (id) =>
+      run("Connecting your wallet", async () => {
+        if (!cfg) throw new Error("Own wallets are not available here.");
+        // No await before the wallet's call: JoyID must open its window inside the click.
+        const mod = connectMod.current ?? (await connectLib());
+        const w = await mod.connectWallet(cfg, id);
+        setExternal(w);
+        setExternalBal(null);
+        setExternalRange(null);
+        setExternalStarterTx(null);
+        await readExternal(cfg, w).catch(() => undefined);
+      }),
+    disconnect: () =>
+      run("Disconnecting your wallet", async () => {
+        const mod = await connectLib();
+        await mod.disconnectWallet();
+        setExternal(null);
+        setExternalBal(null);
+        setExternalRange(null);
+        setExternalStarterTx(null);
+        if (!funding.current) setFundStage(null);
+      }),
+    reviewFunding: () => {
+      if (funding.current) return;
+      setError(null);
+      setFundStage("review");
+      if (cfg && external) void readExternal(cfg, external).catch(() => undefined);
+    },
+    endFunding: () => {
+      if (funding.current) return;
+      setFundStage(null);
+    },
+    getStarterForExternal: () =>
+      run("Sending test CKB to your wallet", async () => {
+        if (!external) throw new Error("Connect a wallet first.");
+        const { txHash } = await askForStarterCkb(external.address);
+        setExternalStarterTx(txHash);
+      }),
+    openFromExternal: (amount) =>
+      run("Opening from your wallet", async () => {
+        const c = cfg;
+        const w = external;
+        if (!c) throw new Error("Own wallets are not available here.");
+        if (!w) throw new Error("Connect a wallet first.");
+        if (funding.current) throw new Error("A channel is already opening.");
+        funding.current = true;
+        setFundStage("checking");
+        try {
+          // The channel's identity still lives in this browser: make its key if there is none yet.
+          if (!session.current) {
+            createOwnKey();
+            await open(c);
+          }
+          const s = session.current as OwnSession | null;
+          if (!s) throw new Error("Your wallet did not open.");
+          await registerSession(s);
+          await listen();
+          const mod = await connectLib();
+          const wallet = () =>
+            mod.externalFundingWallet(c, w, amount, (stage) => {
+              setFundStage(stage);
+              if (stage !== "signing") return;
+              // Hold the wallet back until the sender clicks "Sign with ..." in the dialog.
+              return new Promise<void>((resolve, reject) => {
+                approval.current = { resolve, reject };
+                setAwaitingApproval(true);
+              });
+            });
+          const record = { name: w.name, icon: w.icon, address: w.address };
+          writeFunder(record);
+          setFunder(record);
+          let result = await openOwnChannel(s, amount, wallet());
+          // The SDK asks for the wallet again when it resumes an opening; one more pass finishes it.
+          if (result.needsWallet) result = await openOwnChannel(s, amount, wallet());
+          setChannel(result);
+          await readChannels().catch(() => undefined);
+          setFundStage(result.ready ? "done" : "chain");
+          void readExternal(c, w).catch(() => undefined);
+        } catch (err) {
+          // Nothing opened (refused before signing, wallet said no): this wallet did not fund a channel.
+          const client = session.current?.client;
+          const left = client ? await client.listChannels().then(currentChannel, () => null) : null;
+          if (!left) {
+            writeFunder(null);
+            setFunder(null);
+          }
+          throw err;
+        } finally {
+          settleApproval(new Error("The channel opening stopped."));
+          funding.current = false;
+        }
+      }),
   };
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={value}>
+      {children}
+      {PRIVY_APP_ID && privyWanted && <PrivyHost appId={PRIVY_APP_ID} />}
+    </Ctx.Provider>
+  );
 }

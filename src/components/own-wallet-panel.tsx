@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Copy, KeyRound, Loader2, Lock, ShieldCheck, Sparkles, Wallet, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Copy, KeyRound, Link2, Loader2, Lock, ShieldCheck, Sparkles, Unlink, Wallet, Zap } from "lucide-react";
 import type { SenderView } from "@/lib/types";
 import { CKB } from "./own-wallet";
 import type { TabId } from "./story";
 import { Button, Card, cx, Pill, SectionHeading, Stat } from "./ui";
 import { useMoney } from "./use-money";
-import { useOwnWallet } from "./use-own-wallet";
+import { useOwnWallet, type OwnWallet } from "./use-own-wallet";
+import { ConnectWalletModal, FundChannelModal, shortAddress, WalletIcon } from "./wallet-modal";
 
 const ckbText = (shannons: bigint) =>
   `${(Number(shannons) / Number(CKB)).toLocaleString("en-GB", { maximumFractionDigits: 2 })} CKB`;
@@ -21,6 +22,41 @@ export function OwnWalletPanel({ onNavigate }: { state: SenderView; onNavigate: 
   const w = useOwnWallet();
   const m = useMoney();
   const eurOf = (shannons: bigint) => Number(shannons) / Number(CKB) / (w.cfg?.unitsPerEur || 1);
+
+  // The two dialogs. The funding one follows the hook's stage; it comes back by itself when the wallet must sign.
+  const [picking, setPicking] = useState(false);
+  const [pickingId, setPickingId] = useState<string | null>(null);
+  const [loadingOptions, setLoadingOptions] = useState(false);
+  const [fundOpen, setFundOpen] = useState(false);
+  useEffect(() => {
+    if (w.fundStage === "signing") setFundOpen(true);
+  }, [w.fundStage]);
+
+  const openPicker = () => {
+    w.clearError();
+    setPicking(true);
+    setLoadingOptions(true);
+    void w
+      .loadWalletOptions()
+      .catch(() => undefined)
+      .finally(() => setLoadingOptions(false));
+  };
+  const pick = (id: string) => {
+    setPickingId(id);
+    w.connect(id)
+      .then(() => setPicking(false))
+      .catch(() => undefined)
+      .finally(() => setPickingId(null));
+  };
+  const openFunding = () => {
+    w.reviewFunding();
+    setFundOpen(true);
+  };
+  const closeFunding = () => {
+    setFundOpen(false);
+    // Ignored while an opening is still running: it carries on, and the dialog comes back if the wallet must sign.
+    w.endFunding();
+  };
 
   if (w.phase === "loading") {
     return (
@@ -86,7 +122,9 @@ export function OwnWalletPanel({ onNavigate }: { state: SenderView; onNavigate: 
   }
 
   const step1 = w.phase === "ready";
-  const funded = (w.balance ?? 0n) > 0n || !!w.channel;
+  const ext = w.external;
+  const extBusy = w.busy === "Opening from your wallet";
+  const funded = (w.balance ?? 0n) > 0n || (w.externalBalance ?? 0n) > 0n || !!w.channel;
   const opening = !!w.channel && !w.channel.ready;
   const ready = !!w.channel?.ready;
   const amount = w.balance !== null && w.cfg ? ((w.balance - 70n * CKB) / CKB) * CKB : null;
@@ -117,7 +155,11 @@ export function OwnWalletPanel({ onNavigate }: { state: SenderView; onNavigate: 
               icon={Sparkles}
               label="In your wallet, not yet in the channel"
               value={w.balance === null ? "—" : ckbText(w.balance)}
-              hint="Test CKB on the CKB testnet"
+              hint={
+                ext && w.externalBalance !== null
+                  ? `Plus ${ckbText(w.externalBalance)} in ${ext.name}`
+                  : "Test CKB on the CKB testnet"
+              }
             />
             <Stat
               tone="dark"
@@ -132,82 +174,160 @@ export function OwnWalletPanel({ onNavigate }: { state: SenderView; onNavigate: 
         <Card>
           <SectionHeading eyebrow="Set up once" title="Three steps" description="About two minutes, most of it waiting for the chain." />
           <ol className="mt-5 space-y-3">
-            <Step n={1} done={step1} title="Make your wallet" active={w.phase === "none"}>
+            <Step n={1} done={step1 || !!ext} title="Make your wallet" active={w.phase === "none" && !ext}>
               {step1 ? (
                 <AddressLine address={w.address ?? ""} />
+              ) : ext ? (
+                <p>
+                  Using {ext.name} for your CKB. The channel&apos;s own keys are made in this browser when you open it.
+                </p>
               ) : (
                 <>
                   <p>A new key, made in this browser and kept here. Nothing is sent to Salda.</p>
-                  <Button className="mt-3" onClick={() => void w.create().catch(() => undefined)} disabled={!!w.busy}>
-                    {w.busy === "Making your wallet" ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-                    Make my wallet
-                  </Button>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button onClick={() => void w.create().catch(() => undefined)} disabled={!!w.busy}>
+                      {w.busy === "Making your wallet" ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+                      Make my wallet
+                    </Button>
+                    <Button variant="secondary" onClick={openPicker} disabled={!!w.busy}>
+                      <Link2 className="h-4 w-4" />
+                      Use a wallet I have
+                    </Button>
+                  </div>
                 </>
               )}
             </Step>
 
-            <Step n={2} done={funded} title="Add test CKB" active={step1 && !funded}>
-              {funded ? (
-                <p>{w.balance !== null ? `${ckbText(w.balance)} arrived.` : "Funded."}</p>
+            <Step n={2} done={funded} title="Add test CKB" active={(step1 || !!ext) && !funded}>
+              {w.channel ? (
+                <p>{w.funder ? `Funded from ${w.funder.name}.` : w.balance !== null ? `${ckbText(w.balance)} arrived.` : "Funded."}</p>
               ) : (
                 <>
                   <p>
-                    The channel is funded from your wallet.
+                    The channel is funded from a wallet: this browser&apos;s, or one you already have.
                     {w.cfg?.station.enabled
-                      ? ` Salda can send you ${w.cfg.station.dropCkb.toLocaleString("en-GB")} test CKB to start, or use the CKB testnet faucet.`
+                      ? ` Salda can send either one ${w.cfg.station.dropCkb.toLocaleString("en-GB")} test CKB to start, or use the CKB testnet faucet.`
                       : " Get free test CKB from the CKB testnet faucet."}
                   </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {w.cfg?.station.enabled && (
-                      <Button onClick={() => void w.getStarter().catch(() => undefined)} disabled={!step1 || !!w.busy || !!w.starterTx}>
-                        {w.busy === "Asking for test CKB" && <Loader2 className="h-4 w-4 animate-spin" />}
-                        {w.starterTx ? "On its way…" : "Send me test CKB"}
-                      </Button>
-                    )}
-                    <a
-                      href="https://faucet.nervos.org"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-[46px] items-center rounded-xl border border-sand-300 bg-white px-4 text-[15px] font-semibold text-ink shadow-sm hover:bg-sand-50"
-                    >
-                      Open the faucet
-                    </a>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <Path title="This browser's wallet">
+                      {!step1 ? (
+                        <p className="text-xs text-ink/55">Make your wallet first (step 1).</p>
+                      ) : (
+                        <>
+                          <p className="text-xs text-ink/55">
+                            {w.balance === null ? "Reading…" : (w.balance ?? 0n) > 0n ? `${ckbText(w.balance)} arrived.` : "Empty for now."}
+                          </p>
+                          <div className="mt-2.5 flex flex-wrap gap-2">
+                            {w.cfg?.station.enabled && (
+                              <Button size="sm" onClick={() => void w.getStarter().catch(() => undefined)} disabled={!!w.busy || !!w.starterTx}>
+                                {w.busy === "Asking for test CKB" && <Loader2 className="h-4 w-4 animate-spin" />}
+                                {w.starterTx ? "On its way…" : "Send me test CKB"}
+                              </Button>
+                            )}
+                            <FaucetLink />
+                          </div>
+                          {w.starterTx && <ExplorerLine tx={w.starterTx} />}
+                        </>
+                      )}
+                    </Path>
+                    <Path title="Your own wallet">
+                      {!ext ? (
+                        <>
+                          <p className="text-xs text-ink/55">JoyID with a passkey, MetaMask and other wallets.</p>
+                          <Button size="sm" className="mt-2.5" onClick={openPicker} disabled={!!w.busy}>
+                            <Link2 className="h-4 w-4" />
+                            Connect wallet
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <WalletChip w={w} />
+                          <div className="mt-2.5 flex flex-wrap gap-2">
+                            {w.cfg?.station.enabled && (
+                              <Button
+                                size="sm"
+                                onClick={() => void w.getStarterForExternal().catch(() => undefined)}
+                                disabled={!!w.busy || !!w.externalStarterTx}
+                              >
+                                {w.busy === "Sending test CKB to your wallet" && <Loader2 className="h-4 w-4 animate-spin" />}
+                                {w.externalStarterTx ? "On its way…" : "Send test CKB to this wallet"}
+                              </Button>
+                            )}
+                            <FaucetLink />
+                          </div>
+                          {w.externalStarterTx && <ExplorerLine tx={w.externalStarterTx} />}
+                        </>
+                      )}
+                    </Path>
                   </div>
-                  {w.starterTx && (
-                    <p className="mt-2 text-xs text-ink/50">
-                      Usually confirmed within a minute.{" "}
-                      <a className="underline" href={`https://testnet.explorer.nervos.org/transaction/${w.starterTx}`} target="_blank" rel="noreferrer">
-                        See it on the explorer
-                      </a>
-                    </p>
-                  )}
                 </>
               )}
             </Step>
 
-            <Step n={3} done={ready} title="Open your channel" active={step1 && funded && !ready}>
+            <Step n={3} done={ready} title="Open your channel" active={(step1 || !!ext) && funded && !ready}>
               {ready ? (
-                <p>Open. Send money can now pay from your own wallet.</p>
+                <p>
+                  Open{w.funder ? `, funded from ${w.funder.name}` : ""}. Send money can now pay from your own wallet.
+                  {w.funder && ` When it closes, the money goes back to ${w.funder.name}.`}
+                </p>
               ) : opening ? (
                 <p className="flex items-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Opening: waiting for the CKB chain to confirm it. You can
-                  leave this page; it carries on when you come back.
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> Opening{w.funder ? ` from ${w.funder.name}` : ""}: waiting
+                  for the CKB chain to confirm it. You can leave this page; it carries on when you come back.
                 </p>
               ) : (
                 <>
                   <p>
-                    Puts {amount !== null && amount > 0n ? ckbText(amount) : "your test CKB"} into a payment channel with
-                    Salda&apos;s network. You sign it here; you can close it and take the money back at any time.
+                    Puts test CKB into a payment channel with Salda&apos;s network. You can close it and take the money
+                    back at any time.
                   </p>
-                  <Button className="mt-3" onClick={() => void w.open().catch(() => undefined)} disabled={!canOpen || !!w.busy}>
-                    {w.busy === "Opening your channel" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
-                    Open my channel
-                  </Button>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <Path title="This browser's wallet">
+                      <p className="text-xs text-ink/55">
+                        {amount !== null && amount > 0n ? `Puts in ${ckbText(amount)}, signed here.` : "Needs test CKB in this browser's wallet."}
+                      </p>
+                      <Button size="sm" className="mt-2.5" onClick={() => void w.open().catch(() => undefined)} disabled={!canOpen || !!w.busy}>
+                        {w.busy === "Opening your channel" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
+                        Open my channel
+                      </Button>
+                    </Path>
+                    <Path title="Your own wallet">
+                      {!ext ? (
+                        <>
+                          <p className="text-xs text-ink/55">Your wallet signs once to fund it.</p>
+                          <Button size="sm" className="mt-2.5" onClick={openPicker} disabled={!!w.busy}>
+                            <Link2 className="h-4 w-4" />
+                            Connect wallet
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-xs text-ink/55">
+                            {w.externalRange
+                              ? `Up to ${ckbText(w.externalRange.max)} from ${ext.name}; you choose how much.`
+                              : w.externalBalance === null
+                                ? `Reading ${ext.name}…`
+                                : `Add test CKB to ${ext.name} first (at least ${ckbText(BigInt(w.cfg?.wallet.minFunding ?? "0"))} plus fees).`}
+                          </p>
+                          <Button
+                            size="sm"
+                            className="mt-2.5"
+                            onClick={openFunding}
+                            disabled={!w.externalRange || (!!w.busy && !extBusy)}
+                          >
+                            {extBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
+                            {extBusy ? "Opening…" : `Open my channel from ${ext.name}`}
+                          </Button>
+                        </>
+                      )}
+                    </Path>
+                  </div>
                 </>
               )}
             </Step>
           </ol>
-          {w.error && (
+          {w.error && !picking && !fundOpen && (
             <p role="alert" className="mt-4 rounded-xl bg-clay-100 p-3 text-sm text-clay-600">
               {w.error}
             </p>
@@ -248,6 +368,10 @@ export function OwnWalletPanel({ onNavigate }: { state: SenderView; onNavigate: 
             <li>Your channel connects to Salda&apos;s LSP, a Fiber node that forwards your payments to Nigeria or Indonesia.</li>
             <li>The LSP and Salda only pass messages along. Each change to your channel needs your signature, made here.</li>
             <li>The CKB chain is checked directly from this browser, not through Salda.</li>
+            <li>
+              A wallet you connect, such as JoyID or MetaMask, only funds the channel: it signs once to put the CKB in and
+              gets the money back when the channel closes.
+            </li>
           </ul>
           <details className="mt-4 rounded-2xl bg-sand-50 p-3 text-xs text-ink/60">
             <summary className="cursor-pointer font-semibold text-ink/70">Technical details</summary>
@@ -261,6 +385,20 @@ export function OwnWalletPanel({ onNavigate }: { state: SenderView; onNavigate: 
                 <dd>{w.channel?.channelId ?? "not open"}</dd>
               </div>
               <div>
+                <dt className="font-sans font-semibold">Funded from</dt>
+                <dd>{w.funder ? `${w.funder.name} · ${w.funder.address}` : w.channel ? `this browser · ${w.address ?? "—"}` : "—"}</dd>
+              </div>
+              {ext && (
+                <div>
+                  <dt className="font-sans font-semibold">Connected wallet</dt>
+                  <dd>
+                    {ext.name} · {ext.address}
+                    <br />
+                    lock {ext.lock.code_hash} ({ext.lock.hash_type}) · {ext.cellDeps.length} cell deps
+                  </dd>
+                </div>
+              )}
+              <div>
                 <dt className="font-sans font-semibold">Channel state</dt>
                 <dd>{w.channel?.state ?? "—"}</dd>
               </div>
@@ -272,7 +410,98 @@ export function OwnWalletPanel({ onNavigate }: { state: SenderView; onNavigate: 
           </details>
         </Card>
       </aside>
+
+      <ConnectWalletModal
+        open={picking}
+        onClose={() => setPicking(false)}
+        options={w.walletOptions}
+        onPick={pick}
+        busyId={pickingId}
+        error={picking ? w.error : null}
+        loading={loadingOptions}
+      />
+      {ext && (
+        <FundChannelModal
+          open={fundOpen && w.fundStage !== null}
+          onClose={closeFunding}
+          onBack={() => w.reviewFunding()}
+          wallet={ext}
+          balance={w.externalBalance}
+          range={w.externalRange}
+          stage={w.fundStage}
+          error={w.error}
+          onConfirm={(amt) => void w.openFromExternal(amt).catch(() => undefined)}
+          awaitingApproval={w.awaitingApproval}
+          onApprove={w.approveSigning}
+          onCancelSigning={w.cancelSigning}
+          valueHint={(shannons) => `About ${m.s(eurOf(shannons))}`}
+        />
+      )}
     </div>
+  );
+}
+
+/** One of the two ways to do a step, side by side. */
+function Path({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0 rounded-2xl border border-sand-200 bg-white/80 p-3.5">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-moss-600">{title}</p>
+      <div className="mt-1.5">{children}</div>
+    </div>
+  );
+}
+
+/** The connected wallet: icon, name, short address, balance, and a way to disconnect. */
+function WalletChip({ w }: { w: OwnWallet }) {
+  const ext = w.external;
+  if (!ext) return null;
+  return (
+    <div className="flex items-center gap-2.5 rounded-xl bg-sand-50 p-2 ring-1 ring-inset ring-sand-200">
+      <WalletIcon src={ext.icon} name={ext.name} className="h-9 w-9" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold text-ink">{ext.name}</p>
+        <p className="truncate text-xs text-ink/55">
+          <span className="font-mono" title={ext.address}>
+            {shortAddress(ext.address)}
+          </span>
+          {" · "}
+          {w.externalBalance === null ? "…" : ckbText(w.externalBalance)}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={() => void w.disconnect().catch(() => undefined)}
+        disabled={!!w.busy}
+        className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-ink/60 hover:bg-white hover:text-clay-600 disabled:opacity-50"
+      >
+        <Unlink className="h-3.5 w-3.5" />
+        Disconnect
+      </button>
+    </div>
+  );
+}
+
+function FaucetLink() {
+  return (
+    <a
+      href="https://faucet.nervos.org"
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex min-h-[36px] items-center rounded-lg border border-sand-300 bg-white px-3 text-sm font-semibold text-ink shadow-sm hover:bg-sand-50"
+    >
+      Open the faucet
+    </a>
+  );
+}
+
+function ExplorerLine({ tx }: { tx: string }) {
+  return (
+    <p className="mt-2 text-xs text-ink/50">
+      Usually confirmed within a minute.{" "}
+      <a className="underline" href={`https://testnet.explorer.nervos.org/transaction/${tx}`} target="_blank" rel="noreferrer">
+        See it on the explorer
+      </a>
+    </p>
   );
 }
 
