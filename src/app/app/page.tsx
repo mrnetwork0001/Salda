@@ -317,7 +317,7 @@ function TourBanner({ onStart, onHide }: { onStart: () => void; onHide: () => vo
         <Compass className="h-5 w-5" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-ink">New here? Take the 90-second tour</p>
+        <p className="font-semibold text-ink">New here? Take the tour</p>
         <p className="mt-0.5 text-sm leading-relaxed text-ink/60">
           It walks you through the whole story, from an everyday payment home to the raw Fiber calls behind it.
           You press the buttons; the tour never pays for you.

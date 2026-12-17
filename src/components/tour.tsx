@@ -1,6 +1,6 @@
 "use client";
 
-// The guided tour for people who review Salda on their own ("Take the 90-second tour", or /app?tour=1).
+// The guided tour for people who review Salda on their own ("Take the tour", or /app?tour=1).
 // It walks the one story in order and visits the real screens: it switches tabs, scrolls each stop into
 // view and spotlights it, but it never presses a payment button. The judge does that.
 //
@@ -703,7 +703,7 @@ function Welcome({
         <div className="relative max-h-[88vh] overflow-y-auto p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-8">
           <div className="flex items-start justify-between gap-3">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-moss-100 ring-1 ring-inset ring-white/15">
-              <Compass className="h-3.5 w-3.5" /> The 90-second tour
+              <Compass className="h-3.5 w-3.5" /> The tour
             </span>
             <button type="button" onClick={onClose} aria-label="Close the tour" className="-mr-2 -mt-1 rounded-lg p-1.5 text-white/50 transition hover:bg-white/10 hover:text-white">
               <X className="h-4 w-4" />
