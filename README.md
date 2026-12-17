@@ -13,6 +13,8 @@ It runs today on **real Fiber nodes on CKB testnet**, with people using it.
 | **Demo video** | Recorded, link added at submission ([script](docs/DEMO_SCRIPT.md)) |
 | **Built for** | *Show Me the Use Case*, the Fiber Network Product Hackathon |
 
+![Salda's landing page: send money home, release it when the job is done](docs/images/landing.png)
+
 ---
 
 ## Status
@@ -27,7 +29,7 @@ Everything below is built, deployed and running on live Fiber testnet nodes. The
 | Your own wallet: a Fiber channel signed only in your browser, through Salda's LSP | ✅ Live |
 | Connect a wallet you already have (JoyID, MetaMask, Rabby, UTXO Global, OKX, UniSat, or email / Google through Privy) | ✅ Live, tested with an EIP-6963 wallet and Rabby |
 | Two corridors: Europe → Nigeria and Malaysia → Indonesia | ✅ Live |
-| Live exchange rates (ExchangeRate-API), with source and time on every screen | ✅ Live |
+| Live exchange rates (ExchangeRate-API), with the source and time shown in the app | ✅ Live |
 | Nigerian airtime and data top-ups (ClubKonnect, live account, capped) | ✅ Connected |
 | Electricity tokens (VTpass) | ✅ Connected, provider's test mode |
 | Hosted at salda.mrnetwork.tech, with the nodes as services | ✅ Live |
@@ -50,6 +52,9 @@ The market is large. Nigeria alone received about **$20.9 billion** in remittanc
 
 ## What Salda does
 
+![Home in the app: the balance, the three ways the family is looked after, and the people they are for](docs/images/home.png)
+*Home on the hosted app, in live Fiber mode. Every figure comes from real payments on CKB testnet.*
+
 | | What the user does | What Fiber does |
 |---|---|---|
 | **Send and pay bills** | Sends €4 for Mum's electricity, or airtime and data | `new_invoice` on the recipient node → `send_payment` |
@@ -63,7 +68,15 @@ The market is large. Nigeria alone received about **$20.9 billion** in remittanc
 | **Your own wallet** | A channel whose keys never leave your browser; fund it from Salda's test CKB or from a wallet you already have | Fiber LSP (fnn v0.11) and `fiber-lsp-sdk`: every channel update is signed in the browser |
 | **Two corridors** | Europe → Nigeria (EUR → NGN, *Ajo*) or Malaysia → Indonesia (MYR → IDR, *Arisan*) | Same calls; amounts, people and payout partners change |
 | **Receipts** | Anyone verifies a payment in their own browser | `SHA-256(preimage) = payment_hash` |
-| **Fiber Inspector** | Shows every JSON-RPC call and the channel balance before and after each action | |
+| **Fiber Inspector** | Shows the JSON-RPC calls behind each action and the channel balance before and after it | |
+
+### Protected payments, step by step
+
+![A protected job: the first stage is set aside, with the release key on the sender's device and a checker who can approve](docs/images/protected.png)
+*The sender sets €150 aside for the first stage of the roof. The key that pays it is made in their browser; Amaka, a sister in Lagos, can approve from a private link.*
+
+![On the left, the builder tries to take the money early and the node refuses; on the right, the checker approves and the builder is paid in 43 ms](docs/images/builder-and-checker.png)
+*Left: the builder presses "Try to take it now" on the no-login builder page. The node checks the guessed key against the lock and refuses; nothing moves. Right: Amaka approves on her phone and the builder is paid in 43 ms.*
 
 ## What runs live
 
@@ -94,6 +107,9 @@ Measured on the hosted app:
 | The builder's early claim | refused by the node (`Hash mismatch`); nothing moves |
 | A send from your own wallet (keys in the browser, over the internet) | about 12 s |
 | Opening your own channel from a connected wallet | about 80 s, one signature, mostly waiting for the CKB chain |
+
+![The Fiber Inspector beside the app, showing the builder's early claim: settle_invoice with a guessed key, the node's Hash mismatch error, and balances unchanged](docs/images/inspector.png)
+*The Fiber Inspector, open in the app. The builder's early claim: the `settle_invoice` request with the guessed key, the node's `Hash mismatch` error, and every balance unchanged before and after.*
 
 ## What is real, and what is testnet
 
