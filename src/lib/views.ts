@@ -33,7 +33,7 @@ function nodeMeta(key: NodeKey): { label: string; role: string } {
   const c = getCorridor(currentCorridor());
   if (key === "milan") return { label: c.sender.city, role: "Sender node" };
   if (key === "lagos") return { label: c.recipient.city, role: "Recipient node" };
-  if (key === "chinedu") return { label: `${c.people.builder.name}'s node`, role: "Builder's own node" };
+  if (key === "chinedu") return { label: `${c.people.builder.name}'s node`, role: "Builder's node, run by Salda for this demo" };
   if (key === "lsp") return { label: "Salda LSP", role: "For senders' own wallets" };
   return { label: "Salda hub", role: "Routing node" };
 }

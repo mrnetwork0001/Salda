@@ -99,7 +99,7 @@ export function Inspector({ salda, state, onClose }: { salda: Salda; state: Send
                   <p className="mt-0.5 text-xs text-white/50">
                     {n.key === "lsp"
                       ? "A hosted LSP (fnn v0.11). Senders with their own wallet hold a channel to it; it forwards their payments to the hub, and every update to their channel is signed in their browser."
-                      : "Reached through the hub. Protected-job money is held here, so the builder’s own node is what refuses a wrong key."}
+                      : "Reached through the hub. Protected-job money is held here, so the builder’s node is what refuses a wrong key. In this demo Salda runs it on the builder’s behalf; a real builder would run their own or use an LSP."}
                   </p>
                   <p className="mt-1 font-mono text-[10px] text-white/40">
                     {n.reachable ? `${shortHash(n.pubkey ?? "", 8, 4)} · ${n.version}` : "unreachable"}

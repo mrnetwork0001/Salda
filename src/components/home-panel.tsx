@@ -176,8 +176,9 @@ export function WalletHero({ state, onNavigate }: { state: SenderView; onNavigat
       ) : (
         state.wallet && (
           <p className="relative border-t border-white/10 px-6 py-2.5 text-xs text-white/50 sm:px-8">
-            Your own test wallet: {send(state.wallet.allowanceEur, 0)} of testnet money to try Salda with. Every payment is a
-            real Fiber Network payment; the money has no cash value.
+            Test money: {send(state.wallet.allowanceEur, 0)} of testnet CKB that Salda holds for this browser so you can try it.
+            Every payment is a real Fiber Network payment; the money has no cash value. To pay from a key only you hold,
+            use Your own wallet.
             {state.rate?.live && state.rate.provider === "ExchangeRate-API" && <RatesCredit />}
           </p>
         )
@@ -291,7 +292,7 @@ function PeopleCard({ state, onNavigate }: { state: SenderView; onNavigate: (tab
   const people: { name: string; role: string; where: string; tab: TabId }[] = [
     { name: drip?.recipient ?? corridor.people.mum, role: "Bills and daily support", where: corridor.recipient.city, tab: "send" },
     ...vendors.map((v) => ({ name: v, role: "Building the house", where: corridor.people.builder.area, tab: "protected" as TabId })),
-    ...relatives.map((m) => ({ name: m.name, role: "In your family circle", where: m.city, tab: "circle" as TabId })),
+    ...relatives.map((m) => ({ name: m.name, role: "Demo member of your family circle", where: m.city, tab: "circle" as TabId })),
   ];
 
   return (
