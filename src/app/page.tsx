@@ -468,7 +468,7 @@ function Today() {
     {
       figure: "Europe",
       title: "users ready for mainnet",
-      text: "People in Europe are ready to start sending with Salda as soon as Fiber runs on mainnet.",
+      text: "People in Europe are ready to start sending with Salda as soon as it goes live on Fiber mainnet.",
     },
     {
       figure: "2",

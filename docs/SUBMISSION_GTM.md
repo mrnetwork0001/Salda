@@ -10,7 +10,7 @@ The release key is made on your phone, so Salda itself cannot pay the builder. A
 
 **Traction.**
 - We have shown Salda running on Fiber testnet to **more than 18 people** and collected their feedback and suggestions.
-- We have **users in Europe ready to start using Salda as soon as Fiber runs on mainnet**.
+- We have **users in Europe ready to start using Salda as soon as Salda goes live on Fiber mainnet**.
 
 **Running live** (hosted app, five `fnn` nodes on CKB testnet: sender, routing hub, recipient, the builder's own node on v0.10.1, and a Fiber LSP on v0.11.0-rc1):
 - Instant payments, bills and a daily stream: a send arrives in 25–60 ms.

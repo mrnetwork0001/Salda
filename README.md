@@ -37,7 +37,7 @@ Everything below is built, deployed and running on live Fiber testnet nodes. **T
 ## Traction
 
 - **People have used it.** We have shown Salda running on Fiber testnet to **more than 18 people** and collected their feedback and suggestions.
-- **Users waiting for mainnet.** We have **users in Europe ready to start using Salda as soon as Fiber runs on mainnet**.
+- **Users waiting for mainnet.** We have **users in Europe ready to start using Salda as soon as Salda goes live on Fiber mainnet**.
 - **A working product, not a mock-up.** Every payment in the hosted app is a real Fiber payment between real `fnn` nodes. Every receipt can be checked by anyone in their own browser, and the Fiber Inspector shows every network call, unedited.
 
 ## The problem
