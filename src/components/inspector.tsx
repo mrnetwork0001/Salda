@@ -29,7 +29,7 @@ export function Inspector({ salda, state, onClose }: { salda: Salda; state: Send
         <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
           <div>
             <h2 className="font-display text-lg font-semibold">Fiber Inspector</h2>
-            <p className="text-xs text-white/55">What the app is doing on Fiber Network, unedited.</p>
+            <p className="text-xs text-white/55">The Fiber calls behind each action, as the nodes answered them.</p>
           </div>
           <div className="flex items-center gap-2">
             <ModeBadge mode={state.mode} />
