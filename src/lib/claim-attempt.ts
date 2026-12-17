@@ -120,7 +120,7 @@ export async function attemptEarlyClaim(vendorToken: string, milestoneId: string
         throw new AttemptOutcome("CRITICAL: the node accepted a guessed key", attempt);
       }
       if (trace) trace.title = `Vendor tries to claim early · refused · "${milestone.title}"`;
-      const who = node === "chinedu" ? `${getCorridor(currentCorridor()).people.builder.name}'s own` : `the ${getCorridor(currentCorridor()).recipient.city}`;
+      const who = node === "chinedu" ? `${getCorridor(currentCorridor()).people.builder.name}'s` : `the ${getCorridor(currentCorridor()).recipient.city}`;
       throw new AttemptOutcome(`Refused by ${who} node: ${nodeMessage}`, attempt);
     });
   } catch (err) {
