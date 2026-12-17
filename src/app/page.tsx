@@ -137,6 +137,7 @@ function Hero() {
 
         <div className="hero-in" style={{ ["--d" as string]: "200ms" }}>
           <LivePhone />
+          <p className="mt-3 text-center text-xs text-ink/45">Illustration with example amounts. The app shows live ones.</p>
         </div>
       </div>
     </section>
@@ -414,7 +415,7 @@ function MoreWays() {
           </p>
           <DailyStream />
           <p className="mt-3 text-xs text-ink/50">
-            In the app you can watch a 30-day stream run in about a minute. Each square is its own payment with its own
+            Illustration. In the app you can watch a 30-day stream run in about a minute. Each square is its own payment with its own
             receipt.
           </p>
         </article>
@@ -429,6 +430,10 @@ function MoreWays() {
             chasing people on WhatsApp. Here, contributions are locked, not sent, until the whole circle is in.
           </p>
           <CircleDemo />
+          <p className="mt-3 text-xs text-ink/50">
+            Illustration. In the app the family circle runs on testnet: your share is yours, the other members are demo
+            members whose shares come from Salda.
+          </p>
         </article>
       </div>
     </section>
@@ -458,7 +463,7 @@ function Today() {
     {
       figure: "5",
       title: "Fiber nodes live on CKB testnet",
-      text: "A sender, a routing hub, a recipient, the builder's own node, and an LSP for wallets that keep their own keys.",
+      text: "A sender, a routing hub, a recipient, a node for the builder (run by Salda in this demo), and an LSP for wallets that keep their own keys.",
     },
     {
       figure: "18+",
@@ -506,8 +511,8 @@ function Honest() {
     "All-or-nothing savings circle rounds",
     "Your own wallet: a channel signed only in your browser, funded from JoyID, MetaMask, Rabby or an email login",
     "Nigerian airtime and data through a live provider account, with a small daily cap",
-    "Live exchange rates, with the source and time on every screen",
-    "Receipts anyone can verify, and an Inspector that shows every network call unedited",
+    "Live exchange rates in the app, with the source and time shown",
+    "Receipts anyone can verify, and an Inspector that shows the Fiber calls behind each action",
   ];
   const notYet = [
     "Real money: testnet CKB has no market value; mainnet settles in a stablecoin channel",

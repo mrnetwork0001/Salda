@@ -25,7 +25,7 @@ export function SettlementField({ className }: { className?: string }) {
     const GOLD = "233,162,59";
     const INK = "15,31,25";
     const WORDS = {
-      moss: ["settled", "€4.00", "₦6,840", "receipt", "€5.00 · day 19", "paid", "arrived"],
+      moss: ["settled", "€4.00", "₦5,840", "receipt", "€5.00 · day 19", "paid", "arrived"],
       gold: ["set aside", "€150 held", "released", "waiting for proof", "€25 locked in"],
     };
 

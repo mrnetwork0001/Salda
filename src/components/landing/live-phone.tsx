@@ -6,7 +6,8 @@ import { Camera, Check, Clock, Droplets, Lock, ShieldCheck, Users, Zap } from "l
 import { useLive, useLoopClock, useReducedMotion } from "./use-live";
 
 const CYCLE = 14;
-const RATE = 1710;
+/** An example rate near the live one (about ₦1,460 to the euro in Dec 2026). The app itself uses live rates. */
+const RATE = 1460;
 
 type Phase = "proof" | "paid" | "held";
 function phaseAt(t: number): Phase {
