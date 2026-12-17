@@ -1,5 +1,7 @@
 # Salda — 2.5-minute demo video script
 
+> **The finished film:** [https://www.youtube.com/watch?v=dBUXfV2xMis](https://www.youtube.com/watch?v=dBUXfV2xMis) (2 min 53 s). It was made from this plan, recorded from the live hosted app; its narration and order differ in places (source in `video/`, narration in `video/script.json`).
+
 One story: you live in Milan, your family is in Lagos. Mum needs help with bills, the family house needs a new roof, and the family saves together. Every scene is one of those three goals.
 
 ## Before recording

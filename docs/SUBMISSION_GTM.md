@@ -6,7 +6,7 @@
 The release key is made on your phone, so Salda itself cannot pay the builder. A sister in Lagos can approve for you, and refunds need no key. It runs today on live Fiber nodes on CKB testnet: [salda.mrnetwork.tech](https://salda.mrnetwork.tech).
 
 ## 2. Status, traction, and what is real
-**Status.** Built, deployed and running on live Fiber testnet nodes. The demo video is recorded.
+**Status.** Built, deployed and running on live Fiber testnet nodes. Demo video: [YouTube](https://www.youtube.com/watch?v=dBUXfV2xMis).
 
 **Traction.**
 - We have shown Salda running on Fiber testnet to **more than 18 people** and collected their feedback and suggestions.

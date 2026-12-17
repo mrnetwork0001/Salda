@@ -3,7 +3,7 @@
 A two-minute path through the app, what to look for, and exactly what is real.
 
 - **Hosted demo:** [salda.mrnetwork.tech](https://salda.mrnetwork.tech) — live Fiber testnet nodes (LIVE FIBER badge)
-- **Video (2.5 min):** being recorded ([script](docs/DEMO_SCRIPT.md))
+- **Video (2 min 53 s):** [YouTube](https://www.youtube.com/watch?v=dBUXfV2xMis), recorded from the hosted app ([script](docs/DEMO_SCRIPT.md))
 - **Mode of the hosted demo:** `LIVE FIBER`, shown in the header of every screen and on every receipt: real `fnn` nodes answer every Fiber call. (Run locally without nodes, the same app shows `SIMULATED`.)
 
 > **Live on five Fiber testnet nodes (17 Dec 2026).** Sender (Milan), routing hub, recipient (Lagos), the builder's node (Chinedu, run by Salda for this demo) on fnn v0.10.1, and a Fiber LSP on fnn v0.11.0-rc1, joined by real channels (funding transactions listed in the [README](README.md#what-runs-live)). Through the app's own buttons on the hosted site: a send arrives in about 30–90 ms (usually 60–80); a protected stage is set aside, the builder's early claim is refused by the node itself (`settle_invoice` → `Hash mismatch`), and approval pays the builder's node in about 75 ms; a cancelled stage comes back; a circle round pays out; Mum's request is paid; the daily stream pays each day. Your own wallet: a channel funded from a connected wallet opens in about 80 s with one signature, and its sends arrive in about 12 s over the internet.

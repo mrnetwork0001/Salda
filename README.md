@@ -10,7 +10,7 @@ It runs today on **real Fiber nodes on CKB testnet**, with people using it.
 |---|---|
 | **Use it now** | [salda.mrnetwork.tech](https://salda.mrnetwork.tech) (no sign-up; the header shows **LIVE FIBER**) |
 | **For judges** | [JUDGES.md](JUDGES.md): a two-minute path through the app, and exactly what is real |
-| **Demo video** | Recorded, link added at submission ([script](docs/DEMO_SCRIPT.md)) |
+| **Demo video** | [Watch on YouTube](https://www.youtube.com/watch?v=dBUXfV2xMis) (2 min 53 s, recorded from the live app) |
 | **Built for** | *Show Me the Use Case*, the Fiber Network Product Hackathon |
 
 ![Salda's landing page: send money home, release it when the job is done](docs/images/landing.png)
@@ -19,7 +19,7 @@ It runs today on **real Fiber nodes on CKB testnet**, with people using it.
 
 ## Status
 
-Everything below is built, deployed and running on live Fiber testnet nodes. The demo video is recorded; its link is added at submission.
+Everything below is built, deployed and running on live Fiber testnet nodes. The demo video is on [YouTube](https://www.youtube.com/watch?v=dBUXfV2xMis).
 
 | | Status |
 |---|---|
@@ -34,7 +34,7 @@ Everything below is built, deployed and running on live Fiber testnet nodes. The
 | Electricity tokens (VTpass) | ✅ Connected, provider's test mode |
 | Hosted at salda.mrnetwork.tech, with the nodes as services | ✅ Live |
 | Users trying it, feedback collected | ✅ 18+ people |
-| Demo video | ✅ Recorded |
+| Demo video | ✅ [On YouTube](https://www.youtube.com/watch?v=dBUXfV2xMis) |
 
 ## Traction
 
@@ -218,6 +218,6 @@ scripts/fiber/                Open channels and smoke-test live nodes
 - [docs/FIBER_INTEGRATION.md](docs/FIBER_INTEGRATION.md): the RPC methods used, running live nodes
 - [docs/FIBER_LSP.md](docs/FIBER_LSP.md): your own wallet and connected wallets
 - [docs/SUBMISSION_GTM.md](docs/SUBMISSION_GTM.md): submission text, market and roadmap
-- [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md): the demo video
+- [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md): the demo video's script ([watch it](https://www.youtube.com/watch?v=dBUXfV2xMis))
 
 Sources: World Bank, [Remittance Prices Worldwide, Q1 2025](https://remittanceprices.worldbank.org/sites/default/files/rpw_main_report_and_annex_q125_1_0.pdf) (global average); [South African Reserve Bank, citing RPW Q1 2025](https://www.resbank.co.za/content/dam/sarb/what-we-do/payments-and-settlements/cross-border-payments-conference/documents/paper-cost-patterns-remittance.pdf) (Sub-Saharan Africa); [Nairametrics, citing World Bank data](https://nairametrics.com/2025/07/26/diaspora-remittances-to-nigeria-hit-20-93b-in-2024) (Nigeria, 2024).
