@@ -5,7 +5,7 @@
 import { AsyncLocalStorage } from "async_hooks";
 import { readFileSync } from "fs";
 import { getDb, newId, saveDb } from "./db";
-import { buildRequest, httpRpc, isChannelReady } from "./fiber-rpc";
+import { FiberRpcError, buildRequest, httpRpc, isChannelReady } from "./fiber-rpc";
 import type { ChannelResult } from "./fiber-rpc";
 import { fromHex, getAsset, getMode, toHex } from "./money";
 import { freshSimState, simDelayMs, simRpc } from "./sim-network";
@@ -154,7 +154,7 @@ export async function rpc<T>(
       method,
       request: forLog(method, request, opts),
       response: error ? undefined : compact(responseForLog(method, result)),
-      error: error?.message,
+      error: error && (error instanceof FiberRpcError && error.code != null ? `${error.message} (code ${error.code})` : error.message),
       ms: Math.round((performance.now() - started) * 10) / 10,
       note: opts.note,
     });
