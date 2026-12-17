@@ -6,7 +6,7 @@ A two-minute path through the app, what to look for, and exactly what is real.
 - **Video (2.5 min):** being recorded ([script](docs/DEMO_SCRIPT.md))
 - **Mode of the hosted demo:** `LIVE FIBER`, shown in the header of every screen and on every receipt: real `fnn` nodes answer every Fiber call. (Run locally without nodes, the same app shows `SIMULATED`.)
 
-> **Live on five Fiber testnet nodes (17 Dec 2026).** Sender (Milan), routing hub, recipient (Lagos), the builder's own node (Chinedu) on fnn v0.10.1, and a Fiber LSP on fnn v0.11.0-rc1, joined by real channels (funding transactions listed in the [README](README.md#what-runs-live)). Through the app's own buttons on the hosted site: a send arrives in 25–60 ms; a protected stage is set aside, the builder's early claim is refused by the node itself (`settle_invoice` → `Hash mismatch`), and approval pays the builder's own node in about 65 ms; a cancelled stage comes back; a circle round pays out; Mum's request is paid; the daily stream pays each day. Your own wallet: a channel funded from a connected wallet opens in about 80 s with one signature, and its sends arrive in about 12 s over the internet.
+> **Live on five Fiber testnet nodes (17 Dec 2026).** Sender (Milan), routing hub, recipient (Lagos), the builder's node (Chinedu, run by Salda for this demo) on fnn v0.10.1, and a Fiber LSP on fnn v0.11.0-rc1, joined by real channels (funding transactions listed in the [README](README.md#what-runs-live)). Through the app's own buttons on the hosted site: a send arrives in about 30–90 ms (usually 60–80); a protected stage is set aside, the builder's early claim is refused by the node itself (`settle_invoice` → `Hash mismatch`), and approval pays the builder's node in about 75 ms; a cancelled stage comes back; a circle round pays out; Mum's request is paid; the daily stream pays each day. Your own wallet: a channel funded from a connected wallet opens in about 80 s with one signature, and its sends arrive in about 12 s over the internet.
 
 ## The story
 
@@ -14,7 +14,7 @@ You live in Milan. Your family is in Lagos. You have three goals: everyday suppo
 
 ## The two-minute path
 
-Start at **`/app?tour=1`**, or press **Take the 90-second tour** in the app. The tour has 11 stops that follow the same story: it switches tabs and spotlights each screen, but it never presses a payment button. You do that, following the steps below. To skip the tour, open `/app?inspector=1` instead. The tour stays in the active corridor; the switch to Indonesia is step 7.
+Start at **`/app?tour=1`**, or press **Take the tour** in the app. The tour has 11 stops that follow the same story: it switches tabs and spotlights each screen, but it never presses a payment button. You do that, following the steps below. To skip the tour, open `/app?inspector=1` instead. The tour stays in the active corridor; the switch to Indonesia is step 7.
 
 1. **Send (15 s).** Open **Send money**, pick Electricity, send €4. It arrives in milliseconds; on the direct channel there is no routing fee.
    - *Inspector:* open the action. You will see `new_invoice` on the Lagos node, `send_payment` on the Milan node, `get_payment`, and the channel balances before and after. The `new_invoice` preimage is shown as hidden until the payment settles.
@@ -26,7 +26,7 @@ Start at **`/app?tour=1`**, or press **Take the 90-second tour** in the app. The
 
 3. **The builder tries to take it early (15 s).** Press **Open vendor view** (no login; this is Chinedu's page). Under the set-aside stage, press **Try to take it now**.
    - The recipient node is asked to release the money with a random key and refuses. The page shows **Refused**, "Nothing moved", and the money still set aside.
-   - *Inspector:* the action **Vendor tries to claim early · refused** shows `settle_invoice` failing with `Hash mismatch` (code `-32000`), a `get_invoice` read-back still `Received`, and zero change in every balance. The random guess appears in the log labelled "vendor's guessed key".
+   - *Inspector:* the action **Vendor tries to claim early · refused** shows `settle_invoice` failing with `Hash mismatch (code -32000)`, a `get_invoice` read-back still `Received`, and zero change in every balance. The random guess appears in the log labelled "vendor's guessed key".
 
 4. **Amaka checks the roof from Lagos (20 s).** Back on the stage, press **Copy link** in the "Ask Amaka to check" panel and open it in a private window. This is what your sister sees: the builder's photo if he sent one, the amount in naira, and "You can approve this payment". Press **It's done, approve and pay**, then **Yes, pay now**.
    - The release key travelled in the link after the `#`, which the browser does not send when the page loads. It was sent only when Amaka approved, and checked against the stage's hash before anything was paid.
@@ -64,7 +64,10 @@ Start at **`/app?tour=1`**, or press **Take the 90-second tour** in the app. The
 | Electricity tokens | VTpass in its **test mode**: a test token, no real electricity |
 | Cash-out to a naira or rupiah bank account | **Not paid out on testnet**: the money arrives on the recipient's side and shows "Ready to cash out". On mainnet, a licensed partner (Flutterwave, Xendit; both written in code). |
 | Visitor balance | Each browser starts with €300 of test money on Salda's sender node, so you can try everything without a wallet |
-| The people in the story and the circle | One family story so one person can try every feature; every circle contribution leaves the sender node |
+| The people in the story and the circle | One family story so one person can try every feature. The other circle members are **demo members**: their shares are paid from Salda's demo funds, and every contribution is a real hold payment from the sender node |
+| The builder's node (Chinedu) | A real `fnn` node, but **run by Salda** for this demo; a real builder would run their own or use an LSP |
+| Landing page animations | **Illustrations** with example amounts, labelled as such; the app itself shows live figures |
+| Keeping the shared channel usable | When the recipient side holds more than €400, the Lagos and Chinedu nodes pay the surplus back to the sender node (`src/lib/recycle.ts`). These are real Fiber payments made in the background, outside any action, so they are not listed under an action in the Inspector; on mainnet a cash-out partner takes the money out instead |
 | Accounts, sign-in, KYC | None yet |
 
 ## Where trust sits
@@ -81,4 +84,4 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#where-trust-sits).
 
 ## Resetting between runs
 
-The app keeps demo data in `./data` (one file per corridor). Use Reset in the Inspector while a corridor is active to clear that corridor only.
+On the hosted site there is nothing to reset: each browser gets its own guest wallet, so a private window starts a fresh run with its own €300. Running locally in simulated mode (`SALDA_FIBER_MODE=sim`), **Reset the demo** in the Inspector clears the active corridor's data in `./data`.

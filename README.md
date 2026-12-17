@@ -10,19 +10,19 @@ It runs today on **real Fiber nodes on CKB testnet**, with people using it.
 |---|---|
 | **Use it now** | [salda.mrnetwork.tech](https://salda.mrnetwork.tech) (no sign-up; the header shows **LIVE FIBER**) |
 | **For judges** | [JUDGES.md](JUDGES.md): a two-minute path through the app, and exactly what is real |
-| **Demo video** | Being recorded ([script](docs/DEMO_SCRIPT.md)) |
+| **Demo video** | Recorded, link added at submission ([script](docs/DEMO_SCRIPT.md)) |
 | **Built for** | *Show Me the Use Case*, the Fiber Network Product Hackathon |
 
 ---
 
 ## Status
 
-Everything below is built, deployed and running on live Fiber testnet nodes. **The only item left before submission is the demo video.**
+Everything below is built, deployed and running on live Fiber testnet nodes. The demo video is recorded; its link is added at submission.
 
 | | Status |
 |---|---|
 | Consumer app: send, bills, daily support, protected payments, savings circle, payment requests, receipts | ✅ Live |
-| Five Fiber nodes on CKB testnet (sender, routing hub, recipient, the builder's own node, a Fiber LSP) | ✅ Live, open channels |
+| Five Fiber nodes on CKB testnet (sender, routing hub, recipient, the builder's node, a Fiber LSP) | ✅ Live, open channels |
 | Release keys made and kept on the sender's device | ✅ Live |
 | Your own wallet: a Fiber channel signed only in your browser, through Salda's LSP | ✅ Live |
 | Connect a wallet you already have (JoyID, MetaMask, Rabby, UTXO Global, OKX, UniSat, or email / Google through Privy) | ✅ Live, tested with an EIP-6963 wallet and Rabby |
@@ -32,13 +32,13 @@ Everything below is built, deployed and running on live Fiber testnet nodes. **T
 | Electricity tokens (VTpass) | ✅ Connected, provider's test mode |
 | Hosted at salda.mrnetwork.tech, with the nodes as services | ✅ Live |
 | Users trying it, feedback collected | ✅ 18+ people |
-| Demo video | ⏳ Recording |
+| Demo video | ✅ Recorded |
 
 ## Traction
 
 - **People have used it.** We have shown Salda running on Fiber testnet to **more than 18 people** and collected their feedback and suggestions.
 - **Users waiting for mainnet.** We have **users in Europe ready to start using Salda as soon as Salda goes live on Fiber mainnet**.
-- **A working product, not a mock-up.** Every payment in the hosted app is a real Fiber payment between real `fnn` nodes. Every receipt can be checked by anyone in their own browser, and the Fiber Inspector shows every network call, unedited.
+- **A working product, not a mock-up.** Every payment in the hosted app is a real Fiber payment between real `fnn` nodes. Every receipt can be checked by anyone in their own browser, and the Fiber Inspector shows the Fiber calls behind each action, with release keys masked until they are used.
 
 ## The problem
 
@@ -74,7 +74,7 @@ Five `fnn` nodes on CKB testnet run as services on Salda's server, joined by rea
 | Milan | fnn 0.10.1 | Sender node (Kuala Lumpur in the Indonesia corridor) |
 | Salda hub | fnn 0.10.1 | Routing node |
 | Lagos | fnn 0.10.1 | Recipient node (Surabaya in the Indonesia corridor) |
-| Chinedu's node | fnn 0.10.1 | The builder's own node: protected stages can pay him directly |
+| Chinedu's node | fnn 0.10.1 | The builder's node, run by Salda for this demo: protected stages pay it directly |
 | Salda LSP | fnn 0.11.0-rc1 | Hosts senders' own channels; the keys stay in their browsers |
 
 | Channel | Funding transaction |
@@ -89,8 +89,8 @@ Measured on the hosted app:
 
 | Action | Time |
 |---|---|
-| A send arrives (Salda's sender node) | 25–60 ms |
-| A protected stage is paid to the builder's own node | about 65 ms |
+| A send arrives (Salda's sender node) | about 30–90 ms, usually 60–80 |
+| A protected stage is paid to the builder's node | about 75 ms |
 | The builder's early claim | refused by the node (`Hash mismatch`); nothing moves |
 | A send from your own wallet (keys in the browser, over the internet) | about 12 s |
 | Opening your own channel from a connected wallet | about 80 s, one signature, mostly waiting for the CKB chain |
@@ -108,7 +108,10 @@ Every Fiber payment in the hosted app is real: real nodes, real channels and rea
 | Electricity tokens | VTpass in its test mode (a test token) | VTpass live |
 | Payout to a Nigerian or Indonesian bank | Not paid out on testnet: the money arrives on the recipient's side and is shown as "Ready to cash out" | A licensed partner (Flutterwave in Nigeria, Xendit in Indonesia; both written in code) |
 | Starting balance for visitors | Each browser gets €300 of test money on Salda's sender node, so anyone can try it without a wallet | Your own funded wallet |
-| The family, the builder, the circle members | One story (Mum, Chinedu, Amaka) so anyone can try every feature alone | Your own people |
+| The family, the builder, the circle members | One story (Mum, Chinedu, Amaka) so anyone can try every feature alone. The other circle members are demo members whose shares come from Salda's demo funds | Your own people |
+| The builder's node | A real `fnn` node, run by Salda for this demo | The builder's own node, or an LSP |
+| Keeping the shared channel usable | When the recipient side holds more than €400, the recipient nodes pay the surplus back to the sender node (`src/lib/recycle.ts`): real Fiber payments made in the background | A cash-out partner takes the money out |
+| Landing page animations | Illustrations with example amounts, labelled as such | |
 
 ## Where trust sits
 

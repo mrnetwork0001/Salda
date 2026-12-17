@@ -6,15 +6,15 @@
 The release key is made on your phone, so Salda itself cannot pay the builder. A sister in Lagos can approve for you, and refunds need no key. It runs today on live Fiber nodes on CKB testnet: [salda.mrnetwork.tech](https://salda.mrnetwork.tech).
 
 ## 2. Status, traction, and what is real
-**Status.** Built, deployed and running on live Fiber testnet nodes. The only item left is the demo video.
+**Status.** Built, deployed and running on live Fiber testnet nodes. The demo video is recorded.
 
 **Traction.**
 - We have shown Salda running on Fiber testnet to **more than 18 people** and collected their feedback and suggestions.
 - We have **users in Europe ready to start using Salda as soon as Salda goes live on Fiber mainnet**.
 
-**Running live** (hosted app, five `fnn` nodes on CKB testnet: sender, routing hub, recipient, the builder's own node on v0.10.1, and a Fiber LSP on v0.11.0-rc1):
-- Instant payments, bills and a daily stream: a send arrives in 25–60 ms.
-- Multi-stage protected payments: the release key is made and kept in the sender's browser, Salda receives only its hash, and the stage refunds automatically at its deadline without the key. Approval pays the builder's own node in about 65 ms.
+**Running live** (hosted app, five `fnn` nodes on CKB testnet: sender, routing hub, recipient, the builder's node (run by Salda for this demo) on v0.10.1, and a Fiber LSP on v0.11.0-rc1):
+- Instant payments, bills and a daily stream: a send arrives in about 30–90 ms (usually 60–80).
+- Multi-stage protected payments: the release key is made and kept in the sender's browser, Salda receives only its hash, and the stage refunds automatically at its deadline without the key. Approval pays the builder's node in about 75 ms.
 - The builder's no-login page with photo proof, and a "Try to take it now" button: the node is asked to release the money with a guessed key and refuses (`Hash mismatch`).
 - A trusted checker approving through a no-login link that carries the release key after the `#`.
 - Payment requests, all-or-nothing savings-circle rounds, two corridors (Europe → Nigeria, Malaysia → Indonesia), verifiable receipts, the Fiber Inspector and a guided tour.
