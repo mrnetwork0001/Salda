@@ -36,7 +36,8 @@ const DUCK: number[] = (() => {
 })();
 const musicVolume = (f: number) => {
   const end = T.totalFrames;
-  return (0.5 - 0.36 * DUCK[Math.min(end, Math.max(0, f))]) * interpolate(f, [0, 12], [0, 1], clamp) * interpolate(f, [end - 50, end], [1, 0], clamp);
+  // music is mastered at about -12.7 LUFS, the voice at -16: about -38 LUFS under speech, -28 in the pauses
+  return (0.17 - 0.115 * DUCK[Math.min(end, Math.max(0, f))]) * interpolate(f, [0, 12], [0, 1], clamp) * interpolate(f, [end - 50, end], [1, 0], clamp);
 };
 
 interface Fx { file: string; at: number; vol: number; dur?: number }

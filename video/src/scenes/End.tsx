@@ -41,13 +41,13 @@ export const Traction: React.FC = () => {
         <Card dark style={{ padding: "44px 46px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <LiveDot color={C.gold400} />
-            <span style={{ fontFamily: sans, fontSize: 22, fontWeight: 600, letterSpacing: "0.18em", textTransform: "uppercase", color: C.gold400 }}>Waiting for mainnet</span>
+            <span style={{ fontFamily: sans, fontSize: 22, fontWeight: 600, letterSpacing: "0.18em", textTransform: "uppercase", color: C.gold400 }}>Waiting for Salda on mainnet</span>
           </div>
           <div style={{ fontFamily: display, fontSize: 84, fontWeight: 500, color: C.sand50, marginTop: 20, letterSpacing: "-0.03em", lineHeight: 1 }}>Users in Europe</div>
-          <div style={{ fontFamily: sans, fontSize: 32, color: "rgba(251,249,244,0.72)", marginTop: 20, lineHeight: 1.4 }}>ready to start sending home the day Fiber reaches mainnet.</div>
-          <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 36, opacity: ramp(f, cue("Fiber") - 4, cue("Fiber") + 12) }}>
+          <div style={{ fontFamily: sans, fontSize: 32, color: "rgba(251,249,244,0.72)", marginTop: 20, lineHeight: 1.4 }}>ready to start sending home the day Salda goes live on Fiber mainnet.</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 36, opacity: ramp(f, cue("mainnet.") - 14, cue("mainnet.") + 2) }}>
             <Logo src="logos/fiber-wordmark.svg" h={40} />
-            <span style={{ fontFamily: mono, fontSize: 22, color: C.moss200 }}>testnet → mainnet</span>
+            <span style={{ fontFamily: mono, fontSize: 22, color: C.moss200 }}>Salda: testnet → mainnet</span>
           </div>
         </Card>
       </div>

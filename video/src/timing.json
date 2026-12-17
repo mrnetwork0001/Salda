@@ -1,6 +1,6 @@
 {
  "fps": 30,
- "totalFrames": 5171,
+ "totalFrames": 5174,
  "bpm": 100,
  "beats": [
   1,
@@ -2065,14 +2065,14 @@
   {
    "id": "traction",
    "from": 4329,
-   "durationInFrames": 321,
+   "durationInFrames": 324,
    "lines": [
     {
      "voice": "narrator",
-     "text": "We've shown Salda running on testnet to more than eighteen people, and we have users in Europe ready to start the day Fiber reaches mainnet.",
+     "text": "We've shown Salda running on testnet to more than eighteen people, and we have users in Europe ready to start the day Salda goes live on mainnet.",
      "file": "audio/vo/traction_0.mp3",
      "startFrame": 4337,
-     "durationFrames": 301,
+     "durationFrames": 304,
      "words": [
       {
        "word": "We've",
@@ -2081,123 +2081,133 @@
       },
       {
        "word": "shown",
-       "start": 4347,
-       "end": 4355
+       "start": 4345,
+       "end": 4351
       },
       {
        "word": "Salda",
-       "start": 4358,
-       "end": 4374
+       "start": 4353,
+       "end": 4363
       },
       {
        "word": "running",
-       "start": 4378,
-       "end": 4387
+       "start": 4365,
+       "end": 4374
       },
       {
        "word": "on",
-       "start": 4389,
-       "end": 4391
+       "start": 4376,
+       "end": 4380
       },
       {
        "word": "testnet",
-       "start": 4392,
-       "end": 4408
+       "start": 4382,
+       "end": 4398
       },
       {
        "word": "to",
-       "start": 4411,
-       "end": 4414
+       "start": 4400,
+       "end": 4403
       },
       {
        "word": "more",
-       "start": 4416,
-       "end": 4421
+       "start": 4405,
+       "end": 4409
       },
       {
        "word": "than",
-       "start": 4421,
-       "end": 4426
+       "start": 4411,
+       "end": 4415
       },
       {
        "word": "eighteen",
-       "start": 4429,
-       "end": 4442
+       "start": 4418,
+       "end": 4431
       },
       {
        "word": "people,",
-       "start": 4445,
-       "end": 4459
+       "start": 4433,
+       "end": 4449
       },
       {
        "word": "and",
-       "start": 4470,
-       "end": 4475
+       "start": 4456,
+       "end": 4461
       },
       {
        "word": "we",
-       "start": 4476,
-       "end": 4478
+       "start": 4462,
+       "end": 4464
       },
       {
        "word": "have",
-       "start": 4480,
-       "end": 4485
+       "start": 4466,
+       "end": 4471
       },
       {
        "word": "users",
-       "start": 4487,
-       "end": 4499
+       "start": 4473,
+       "end": 4485
       },
       {
        "word": "in",
-       "start": 4502,
-       "end": 4506
+       "start": 4488,
+       "end": 4492
       },
       {
        "word": "Europe",
-       "start": 4509,
-       "end": 4523
+       "start": 4495,
+       "end": 4508
       },
       {
        "word": "ready",
-       "start": 4526,
-       "end": 4534
+       "start": 4512,
+       "end": 4519
       },
       {
        "word": "to",
-       "start": 4536,
-       "end": 4538
+       "start": 4521,
+       "end": 4523
       },
       {
        "word": "start",
-       "start": 4540,
-       "end": 4548
+       "start": 4525,
+       "end": 4533
       },
       {
        "word": "the",
-       "start": 4550,
-       "end": 4552
+       "start": 4534,
+       "end": 4537
       },
       {
        "word": "day",
-       "start": 4554,
-       "end": 4562
+       "start": 4539,
+       "end": 4549
       },
       {
-       "word": "Fiber",
-       "start": 4569,
-       "end": 4585
+       "word": "Salda",
+       "start": 4557,
+       "end": 4574
       },
       {
-       "word": "reaches",
-       "start": 4591,
-       "end": 4606
+       "word": "goes",
+       "start": 4578,
+       "end": 4586
+      },
+      {
+       "word": "live",
+       "start": 4590,
+       "end": 4604
+      },
+      {
+       "word": "on",
+       "start": 4607,
+       "end": 4612
       },
       {
        "word": "mainnet.",
-       "start": 4611,
-       "end": 4638
+       "start": 4615,
+       "end": 4641
       }
      ]
     }
@@ -2205,120 +2215,120 @@
   },
   {
    "id": "money",
-   "from": 4650,
+   "from": 4653,
    "durationInFrames": 261,
    "lines": [
     {
      "voice": "narrator",
      "text": "Salda earns a small fee on each payment, and half a percent when a protected payment is released. Refunds are free.",
      "file": "audio/vo/money_0.mp3",
-     "startFrame": 4658,
+     "startFrame": 4661,
      "durationFrames": 242,
      "words": [
       {
        "word": "Salda",
-       "start": 4658,
-       "end": 4668
+       "start": 4661,
+       "end": 4671
       },
       {
        "word": "earns",
-       "start": 4670,
-       "end": 4679
+       "start": 4673,
+       "end": 4682
       },
       {
        "word": "a",
-       "start": 4680,
-       "end": 4681
+       "start": 4683,
+       "end": 4684
       },
       {
        "word": "small",
-       "start": 4683,
-       "end": 4692
+       "start": 4686,
+       "end": 4695
       },
       {
        "word": "fee",
-       "start": 4695,
-       "end": 4703
+       "start": 4698,
+       "end": 4706
       },
       {
        "word": "on",
-       "start": 4705,
-       "end": 4709
+       "start": 4708,
+       "end": 4712
       },
       {
        "word": "each",
-       "start": 4711,
-       "end": 4716
+       "start": 4714,
+       "end": 4719
       },
       {
        "word": "payment,",
-       "start": 4718,
-       "end": 4734
+       "start": 4721,
+       "end": 4737
       },
       {
        "word": "and",
-       "start": 4742,
-       "end": 4747
+       "start": 4745,
+       "end": 4750
       },
       {
        "word": "half",
-       "start": 4750,
-       "end": 4756
+       "start": 4753,
+       "end": 4759
       },
       {
        "word": "a",
-       "start": 4757,
-       "end": 4758
+       "start": 4760,
+       "end": 4761
       },
       {
        "word": "percent",
-       "start": 4760,
-       "end": 4776
+       "start": 4763,
+       "end": 4779
       },
       {
        "word": "when",
-       "start": 4779,
-       "end": 4785
+       "start": 4782,
+       "end": 4788
       },
       {
        "word": "a",
-       "start": 4787,
-       "end": 4787
+       "start": 4790,
+       "end": 4790
       },
       {
        "word": "protected",
-       "start": 4789,
-       "end": 4805
+       "start": 4792,
+       "end": 4808
       },
       {
        "word": "payment",
-       "start": 4807,
-       "end": 4820
+       "start": 4810,
+       "end": 4823
       },
       {
        "word": "is",
-       "start": 4823,
-       "end": 4828
+       "start": 4826,
+       "end": 4831
       },
       {
        "word": "released.",
-       "start": 4830,
-       "end": 4847
+       "start": 4833,
+       "end": 4850
       },
       {
        "word": "Refunds",
-       "start": 4858,
-       "end": 4873
+       "start": 4861,
+       "end": 4876
       },
       {
        "word": "are",
-       "start": 4875,
-       "end": 4880
+       "start": 4878,
+       "end": 4883
       },
       {
        "word": "free.",
-       "start": 4882,
-       "end": 4899
+       "start": 4885,
+       "end": 4902
       }
      ]
     }
@@ -2326,70 +2336,70 @@
   },
   {
    "id": "close",
-   "from": 4911,
+   "from": 4914,
    "durationInFrames": 260,
    "lines": [
     {
      "voice": "narrator",
      "text": "Salda. Send money home. Release it when the job is done.",
      "file": "audio/vo/close_0.mp3",
-     "startFrame": 4919,
+     "startFrame": 4922,
      "durationFrames": 152,
      "words": [
       {
        "word": "Salda.",
-       "start": 4919,
-       "end": 4940
+       "start": 4922,
+       "end": 4943
       },
       {
        "word": "Send",
-       "start": 4951,
-       "end": 4959
+       "start": 4954,
+       "end": 4962
       },
       {
        "word": "money",
-       "start": 4960,
-       "end": 4967
+       "start": 4963,
+       "end": 4970
       },
       {
        "word": "home.",
-       "start": 4969,
-       "end": 4982
+       "start": 4972,
+       "end": 4985
       },
       {
        "word": "Release",
-       "start": 4994,
-       "end": 5007
+       "start": 4997,
+       "end": 5010
       },
       {
        "word": "it",
-       "start": 5009,
-       "end": 5015
+       "start": 5012,
+       "end": 5018
       },
       {
        "word": "when",
-       "start": 5020,
-       "end": 5027
+       "start": 5023,
+       "end": 5030
       },
       {
        "word": "the",
-       "start": 5027,
-       "end": 5029
+       "start": 5030,
+       "end": 5032
       },
       {
        "word": "job",
-       "start": 5033,
-       "end": 5042
+       "start": 5036,
+       "end": 5045
       },
       {
        "word": "is",
-       "start": 5044,
-       "end": 5049
+       "start": 5047,
+       "end": 5052
       },
       {
        "word": "done.",
-       "start": 5052,
-       "end": 5071
+       "start": 5055,
+       "end": 5074
       }
      ]
     }
