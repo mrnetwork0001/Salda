@@ -1,0 +1,2399 @@
+{
+ "fps": 30,
+ "totalFrames": 5171,
+ "bpm": 100,
+ "beats": [
+  1,
+  19,
+  37,
+  55,
+  73,
+  91,
+  109,
+  127,
+  145,
+  163,
+  181,
+  199,
+  217,
+  235,
+  253,
+  271,
+  289,
+  307,
+  325,
+  343,
+  361,
+  379,
+  397,
+  415,
+  433,
+  451,
+  469,
+  487,
+  505,
+  523,
+  541,
+  559,
+  577,
+  595,
+  613,
+  631,
+  649,
+  667,
+  685,
+  703,
+  721,
+  739,
+  757,
+  775,
+  793,
+  811,
+  829,
+  847,
+  865,
+  883,
+  901,
+  919,
+  937,
+  955,
+  973,
+  991,
+  1009,
+  1027,
+  1045,
+  1063,
+  1081,
+  1099,
+  1117,
+  1135,
+  1153,
+  1171,
+  1189,
+  1207,
+  1225,
+  1243,
+  1261,
+  1279,
+  1297,
+  1315,
+  1333,
+  1351,
+  1369,
+  1387,
+  1405,
+  1423,
+  1441,
+  1459,
+  1477,
+  1495,
+  1513,
+  1531,
+  1549,
+  1567,
+  1585,
+  1603,
+  1621,
+  1639,
+  1657,
+  1675,
+  1693,
+  1711,
+  1729,
+  1747,
+  1765,
+  1783,
+  1801,
+  1819,
+  1837,
+  1855,
+  1873,
+  1891,
+  1909,
+  1927,
+  1945,
+  1963,
+  1981,
+  1999,
+  2017,
+  2035,
+  2053,
+  2071,
+  2089,
+  2107,
+  2125,
+  2143,
+  2161,
+  2179,
+  2197,
+  2215,
+  2233,
+  2251,
+  2269,
+  2287,
+  2305,
+  2323,
+  2341,
+  2359,
+  2377,
+  2395,
+  2413,
+  2431,
+  2449,
+  2467,
+  2485,
+  2503,
+  2521,
+  2539,
+  2557,
+  2575,
+  2593,
+  2611,
+  2629,
+  2647,
+  2665,
+  2683,
+  2701,
+  2719,
+  2737,
+  2755,
+  2773,
+  2791,
+  2809,
+  2827,
+  2845,
+  2863,
+  2881,
+  2899,
+  2917,
+  2935,
+  2953,
+  2971,
+  2989,
+  3007,
+  3025,
+  3043,
+  3061,
+  3079,
+  3097,
+  3115,
+  3133,
+  3151,
+  3169,
+  3187,
+  3205,
+  3223,
+  3241,
+  3259,
+  3277,
+  3295,
+  3313,
+  3331,
+  3349,
+  3367,
+  3385,
+  3403,
+  3421,
+  3439,
+  3457,
+  3475,
+  3493,
+  3511,
+  3529,
+  3547,
+  3565,
+  3583,
+  3601,
+  3619,
+  3637,
+  3655,
+  3673,
+  3691,
+  3709,
+  3727,
+  3745,
+  3763,
+  3781,
+  3799,
+  3817,
+  3835,
+  3853,
+  3871,
+  3889,
+  3907,
+  3925,
+  3943,
+  3961,
+  3979,
+  3997,
+  4015,
+  4033,
+  4051,
+  4069,
+  4087,
+  4105,
+  4123,
+  4141,
+  4159,
+  4177,
+  4195,
+  4213,
+  4231,
+  4249,
+  4267,
+  4285,
+  4303,
+  4321,
+  4339,
+  4357,
+  4375,
+  4393,
+  4411,
+  4429,
+  4447,
+  4465,
+  4483,
+  4501,
+  4519,
+  4537,
+  4555,
+  4573,
+  4591,
+  4609,
+  4627,
+  4645,
+  4663,
+  4681,
+  4699,
+  4717,
+  4735,
+  4753,
+  4771,
+  4789,
+  4807,
+  4825,
+  4843,
+  4861,
+  4879,
+  4897,
+  4915,
+  4933,
+  4951,
+  4969,
+  4987,
+  5005,
+  5023,
+  5041,
+  5059,
+  5077,
+  5095,
+  5113,
+  5131,
+  5149,
+  5167
+ ],
+ "music": {
+  "file": "audio/music.mp3",
+  "source": "elevenlabs-music"
+ },
+ "scenes": [
+  {
+   "id": "open",
+   "from": 0,
+   "durationInFrames": 345,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "You live in Milan. Your mum lives in Lagos. This month, she needs her electricity paid, and the family house needs a new roof.",
+     "file": "audio/vo/open_0.mp3",
+     "startFrame": 8,
+     "durationFrames": 320,
+     "words": [
+      {
+       "word": "You",
+       "start": 8,
+       "end": 13
+      },
+      {
+       "word": "live",
+       "start": 15,
+       "end": 20
+      },
+      {
+       "word": "in",
+       "start": 21,
+       "end": 22
+      },
+      {
+       "word": "Milan.",
+       "start": 24,
+       "end": 39
+      },
+      {
+       "word": "Your",
+       "start": 50,
+       "end": 56
+      },
+      {
+       "word": "mum",
+       "start": 58,
+       "end": 68
+      },
+      {
+       "word": "lives",
+       "start": 74,
+       "end": 85
+      },
+      {
+       "word": "in",
+       "start": 90,
+       "end": 95
+      },
+      {
+       "word": "Lagos.",
+       "start": 98,
+       "end": 118
+      },
+      {
+       "word": "This",
+       "start": 134,
+       "end": 141
+      },
+      {
+       "word": "month,",
+       "start": 145,
+       "end": 155
+      },
+      {
+       "word": "she",
+       "start": 156,
+       "end": 160
+      },
+      {
+       "word": "needs",
+       "start": 162,
+       "end": 168
+      },
+      {
+       "word": "her",
+       "start": 169,
+       "end": 172
+      },
+      {
+       "word": "electricity",
+       "start": 174,
+       "end": 200
+      },
+      {
+       "word": "paid,",
+       "start": 206,
+       "end": 223
+      },
+      {
+       "word": "and",
+       "start": 236,
+       "end": 241
+      },
+      {
+       "word": "the",
+       "start": 242,
+       "end": 244
+      },
+      {
+       "word": "family",
+       "start": 246,
+       "end": 258
+      },
+      {
+       "word": "house",
+       "start": 261,
+       "end": 276
+      },
+      {
+       "word": "needs",
+       "start": 281,
+       "end": 288
+      },
+      {
+       "word": "a",
+       "start": 290,
+       "end": 291
+      },
+      {
+       "word": "new",
+       "start": 294,
+       "end": 298
+      },
+      {
+       "word": "roof.",
+       "start": 301,
+       "end": 327
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "problem",
+   "from": 345,
+   "durationInFrames": 648,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Sending money home is expensive. On average, six and a half percent of every transfer goes in fees, and close to nine percent when it goes to Africa.",
+     "file": "audio/vo/problem_0.mp3",
+     "startFrame": 353,
+     "durationFrames": 332,
+     "words": [
+      {
+       "word": "Sending",
+       "start": 353,
+       "end": 366
+      },
+      {
+       "word": "money",
+       "start": 368,
+       "end": 375
+      },
+      {
+       "word": "home",
+       "start": 377,
+       "end": 386
+      },
+      {
+       "word": "is",
+       "start": 388,
+       "end": 393
+      },
+      {
+       "word": "expensive.",
+       "start": 395,
+       "end": 416
+      },
+      {
+       "word": "On",
+       "start": 420,
+       "end": 424
+      },
+      {
+       "word": "average,",
+       "start": 426,
+       "end": 444
+      },
+      {
+       "word": "six",
+       "start": 449,
+       "end": 457
+      },
+      {
+       "word": "and",
+       "start": 459,
+       "end": 462
+      },
+      {
+       "word": "a",
+       "start": 463,
+       "end": 464
+      },
+      {
+       "word": "half",
+       "start": 466,
+       "end": 470
+      },
+      {
+       "word": "percent",
+       "start": 472,
+       "end": 487
+      },
+      {
+       "word": "of",
+       "start": 491,
+       "end": 495
+      },
+      {
+       "word": "every",
+       "start": 499,
+       "end": 508
+      },
+      {
+       "word": "transfer",
+       "start": 509,
+       "end": 527
+      },
+      {
+       "word": "goes",
+       "start": 532,
+       "end": 541
+      },
+      {
+       "word": "in",
+       "start": 543,
+       "end": 545
+      },
+      {
+       "word": "fees,",
+       "start": 548,
+       "end": 566
+      },
+      {
+       "word": "and",
+       "start": 575,
+       "end": 579
+      },
+      {
+       "word": "close",
+       "start": 581,
+       "end": 592
+      },
+      {
+       "word": "to",
+       "start": 594,
+       "end": 596
+      },
+      {
+       "word": "nine",
+       "start": 600,
+       "end": 608
+      },
+      {
+       "word": "percent",
+       "start": 609,
+       "end": 626
+      },
+      {
+       "word": "when",
+       "start": 630,
+       "end": 636
+      },
+      {
+       "word": "it",
+       "start": 638,
+       "end": 640
+      },
+      {
+       "word": "goes",
+       "start": 642,
+       "end": 650
+      },
+      {
+       "word": "to",
+       "start": 652,
+       "end": 655
+      },
+      {
+       "word": "Africa.",
+       "start": 658,
+       "end": 685
+      }
+     ]
+    },
+    {
+     "voice": "narrator",
+     "text": "And money sent for a roof is spent before you ever see the work. Builders are paid on trust, and savings circles run on WhatsApp.",
+     "file": "audio/vo/problem_1.mp3",
+     "startFrame": 695,
+     "durationFrames": 281,
+     "words": [
+      {
+       "word": "And",
+       "start": 695,
+       "end": 701
+      },
+      {
+       "word": "money",
+       "start": 703,
+       "end": 710
+      },
+      {
+       "word": "sent",
+       "start": 711,
+       "end": 718
+      },
+      {
+       "word": "for",
+       "start": 719,
+       "end": 723
+      },
+      {
+       "word": "a",
+       "start": 725,
+       "end": 725
+      },
+      {
+       "word": "roof",
+       "start": 727,
+       "end": 736
+      },
+      {
+       "word": "is",
+       "start": 740,
+       "end": 745
+      },
+      {
+       "word": "spent",
+       "start": 747,
+       "end": 760
+      },
+      {
+       "word": "before",
+       "start": 765,
+       "end": 774
+      },
+      {
+       "word": "you",
+       "start": 775,
+       "end": 777
+      },
+      {
+       "word": "ever",
+       "start": 780,
+       "end": 786
+      },
+      {
+       "word": "see",
+       "start": 787,
+       "end": 793
+      },
+      {
+       "word": "the",
+       "start": 794,
+       "end": 796
+      },
+      {
+       "word": "work.",
+       "start": 798,
+       "end": 812
+      },
+      {
+       "word": "Builders",
+       "start": 827,
+       "end": 843
+      },
+      {
+       "word": "are",
+       "start": 845,
+       "end": 850
+      },
+      {
+       "word": "paid",
+       "start": 851,
+       "end": 861
+      },
+      {
+       "word": "on",
+       "start": 863,
+       "end": 867
+      },
+      {
+       "word": "trust,",
+       "start": 869,
+       "end": 889
+      },
+      {
+       "word": "and",
+       "start": 896,
+       "end": 901
+      },
+      {
+       "word": "savings",
+       "start": 903,
+       "end": 916
+      },
+      {
+       "word": "circles",
+       "start": 917,
+       "end": 934
+      },
+      {
+       "word": "run",
+       "start": 939,
+       "end": 944
+      },
+      {
+       "word": "on",
+       "start": 946,
+       "end": 948
+      },
+      {
+       "word": "WhatsApp.",
+       "start": 949,
+       "end": 975
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "turn",
+   "from": 993,
+   "durationInFrames": 206,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "This is Salda. Send money home, and release it when the job is done.",
+     "file": "audio/vo/turn_0.mp3",
+     "startFrame": 1001,
+     "durationFrames": 165,
+     "words": [
+      {
+       "word": "This",
+       "start": 1001,
+       "end": 1009
+      },
+      {
+       "word": "is",
+       "start": 1011,
+       "end": 1015
+      },
+      {
+       "word": "Salda.",
+       "start": 1017,
+       "end": 1037
+      },
+      {
+       "word": "Send",
+       "start": 1047,
+       "end": 1055
+      },
+      {
+       "word": "money",
+       "start": 1057,
+       "end": 1063
+      },
+      {
+       "word": "home,",
+       "start": 1066,
+       "end": 1079
+      },
+      {
+       "word": "and",
+       "start": 1088,
+       "end": 1093
+      },
+      {
+       "word": "release",
+       "start": 1095,
+       "end": 1105
+      },
+      {
+       "word": "it",
+       "start": 1107,
+       "end": 1112
+      },
+      {
+       "word": "when",
+       "start": 1117,
+       "end": 1123
+      },
+      {
+       "word": "the",
+       "start": 1124,
+       "end": 1126
+      },
+      {
+       "word": "job",
+       "start": 1128,
+       "end": 1135
+      },
+      {
+       "word": "is",
+       "start": 1137,
+       "end": 1139
+      },
+      {
+       "word": "done.",
+       "start": 1141,
+       "end": 1165
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "why",
+   "from": 1199,
+   "durationInFrames": 618,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Salda runs on Fiber Network, the payment channel network of Nervos CKB. Payments arrive in milliseconds, for a fraction of a cent, so four euros makes sense. And Fiber's hold invoices lock money on the way, until the right key releases it.",
+     "file": "audio/vo/why_0.mp3",
+     "startFrame": 1207,
+     "durationFrames": 598,
+     "words": [
+      {
+       "word": "Salda",
+       "start": 1207,
+       "end": 1224
+      },
+      {
+       "word": "runs",
+       "start": 1231,
+       "end": 1239
+      },
+      {
+       "word": "on",
+       "start": 1240,
+       "end": 1243
+      },
+      {
+       "word": "Fiber",
+       "start": 1245,
+       "end": 1255
+      },
+      {
+       "word": "Network,",
+       "start": 1257,
+       "end": 1280
+      },
+      {
+       "word": "the",
+       "start": 1289,
+       "end": 1292
+      },
+      {
+       "word": "payment",
+       "start": 1294,
+       "end": 1304
+      },
+      {
+       "word": "channel",
+       "start": 1305,
+       "end": 1313
+      },
+      {
+       "word": "network",
+       "start": 1315,
+       "end": 1329
+      },
+      {
+       "word": "of",
+       "start": 1332,
+       "end": 1336
+      },
+      {
+       "word": "Nervos",
+       "start": 1339,
+       "end": 1350
+      },
+      {
+       "word": "CKB",
+       "start": 1353,
+       "end": 1373
+      },
+      {
+       "word": "Payments",
+       "start": 1374,
+       "end": 1392
+      },
+      {
+       "word": "arrive",
+       "start": 1401,
+       "end": 1418
+      },
+      {
+       "word": "in",
+       "start": 1421,
+       "end": 1424
+      },
+      {
+       "word": "milliseconds,",
+       "start": 1426,
+       "end": 1457
+      },
+      {
+       "word": "for",
+       "start": 1466,
+       "end": 1471
+      },
+      {
+       "word": "a",
+       "start": 1472,
+       "end": 1473
+      },
+      {
+       "word": "fraction",
+       "start": 1475,
+       "end": 1490
+      },
+      {
+       "word": "of",
+       "start": 1493,
+       "end": 1497
+      },
+      {
+       "word": "a",
+       "start": 1500,
+       "end": 1501
+      },
+      {
+       "word": "cent,",
+       "start": 1503,
+       "end": 1520
+      },
+      {
+       "word": "so",
+       "start": 1529,
+       "end": 1534
+      },
+      {
+       "word": "four",
+       "start": 1538,
+       "end": 1545
+      },
+      {
+       "word": "euros",
+       "start": 1546,
+       "end": 1561
+      },
+      {
+       "word": "makes",
+       "start": 1566,
+       "end": 1574
+      },
+      {
+       "word": "sense.",
+       "start": 1575,
+       "end": 1595
+      },
+      {
+       "word": "And",
+       "start": 1608,
+       "end": 1612
+      },
+      {
+       "word": "Fiber's",
+       "start": 1616,
+       "end": 1631
+      },
+      {
+       "word": "hold",
+       "start": 1633,
+       "end": 1644
+      },
+      {
+       "word": "invoices",
+       "start": 1648,
+       "end": 1670
+      },
+      {
+       "word": "lock",
+       "start": 1680,
+       "end": 1687
+      },
+      {
+       "word": "money",
+       "start": 1689,
+       "end": 1697
+      },
+      {
+       "word": "on",
+       "start": 1701,
+       "end": 1706
+      },
+      {
+       "word": "the",
+       "start": 1707,
+       "end": 1710
+      },
+      {
+       "word": "way,",
+       "start": 1712,
+       "end": 1727
+      },
+      {
+       "word": "until",
+       "start": 1732,
+       "end": 1742
+      },
+      {
+       "word": "the",
+       "start": 1743,
+       "end": 1745
+      },
+      {
+       "word": "right",
+       "start": 1748,
+       "end": 1755
+      },
+      {
+       "word": "key",
+       "start": 1757,
+       "end": 1766
+      },
+      {
+       "word": "releases",
+       "start": 1772,
+       "end": 1787
+      },
+      {
+       "word": "it.",
+       "start": 1790,
+       "end": 1805
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "send",
+   "from": 1817,
+   "durationInFrames": 270,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Send money. Four euros for Mum's electricity. It arrives in milliseconds, with a receipt anyone can check.",
+     "file": "audio/vo/send_0.mp3",
+     "startFrame": 1825,
+     "durationFrames": 233,
+     "words": [
+      {
+       "word": "Send",
+       "start": 1825,
+       "end": 1835
+      },
+      {
+       "word": "money.",
+       "start": 1837,
+       "end": 1849
+      },
+      {
+       "word": "Four",
+       "start": 1853,
+       "end": 1861
+      },
+      {
+       "word": "euros",
+       "start": 1862,
+       "end": 1871
+      },
+      {
+       "word": "for",
+       "start": 1873,
+       "end": 1877
+      },
+      {
+       "word": "Mum's",
+       "start": 1879,
+       "end": 1887
+      },
+      {
+       "word": "electricity.",
+       "start": 1890,
+       "end": 1918
+      },
+      {
+       "word": "It",
+       "start": 1923,
+       "end": 1927
+      },
+      {
+       "word": "arrives",
+       "start": 1929,
+       "end": 1941
+      },
+      {
+       "word": "in",
+       "start": 1942,
+       "end": 1944
+      },
+      {
+       "word": "milliseconds,",
+       "start": 1946,
+       "end": 1977
+      },
+      {
+       "word": "with",
+       "start": 1982,
+       "end": 1988
+      },
+      {
+       "word": "a",
+       "start": 1989,
+       "end": 1989
+      },
+      {
+       "word": "receipt",
+       "start": 1992,
+       "end": 2005
+      },
+      {
+       "word": "anyone",
+       "start": 2011,
+       "end": 2025
+      },
+      {
+       "word": "can",
+       "start": 2027,
+       "end": 2033
+      },
+      {
+       "word": "check.",
+       "start": 2036,
+       "end": 2058
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "protect",
+   "from": 2087,
+   "durationInFrames": 375,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Protected payments. Set aside a hundred and fifty euros for the roof's first stage. The key that pays it is made on your phone, and Salda never sees it.",
+     "file": "audio/vo/protect_0.mp3",
+     "startFrame": 2095,
+     "durationFrames": 345,
+     "words": [
+      {
+       "word": "Protected",
+       "start": 2095,
+       "end": 2119
+      },
+      {
+       "word": "payments.",
+       "start": 2123,
+       "end": 2144
+      },
+      {
+       "word": "Set",
+       "start": 2155,
+       "end": 2162
+      },
+      {
+       "word": "aside",
+       "start": 2164,
+       "end": 2175
+      },
+      {
+       "word": "a",
+       "start": 2177,
+       "end": 2178
+      },
+      {
+       "word": "hundred",
+       "start": 2182,
+       "end": 2193
+      },
+      {
+       "word": "and",
+       "start": 2195,
+       "end": 2198
+      },
+      {
+       "word": "fifty",
+       "start": 2201,
+       "end": 2213
+      },
+      {
+       "word": "euros",
+       "start": 2215,
+       "end": 2226
+      },
+      {
+       "word": "for",
+       "start": 2228,
+       "end": 2233
+      },
+      {
+       "word": "the",
+       "start": 2234,
+       "end": 2236
+      },
+      {
+       "word": "roof's",
+       "start": 2238,
+       "end": 2249
+      },
+      {
+       "word": "first",
+       "start": 2252,
+       "end": 2262
+      },
+      {
+       "word": "stage.",
+       "start": 2265,
+       "end": 2283
+      },
+      {
+       "word": "The",
+       "start": 2297,
+       "end": 2301
+      },
+      {
+       "word": "key",
+       "start": 2303,
+       "end": 2310
+      },
+      {
+       "word": "that",
+       "start": 2311,
+       "end": 2315
+      },
+      {
+       "word": "pays",
+       "start": 2317,
+       "end": 2324
+      },
+      {
+       "word": "it",
+       "start": 2326,
+       "end": 2328
+      },
+      {
+       "word": "is",
+       "start": 2330,
+       "end": 2333
+      },
+      {
+       "word": "made",
+       "start": 2336,
+       "end": 2345
+      },
+      {
+       "word": "on",
+       "start": 2347,
+       "end": 2351
+      },
+      {
+       "word": "your",
+       "start": 2353,
+       "end": 2357
+      },
+      {
+       "word": "phone,",
+       "start": 2360,
+       "end": 2376
+      },
+      {
+       "word": "and",
+       "start": 2381,
+       "end": 2386
+      },
+      {
+       "word": "Salda",
+       "start": 2388,
+       "end": 2402
+      },
+      {
+       "word": "never",
+       "start": 2405,
+       "end": 2413
+      },
+      {
+       "word": "sees",
+       "start": 2415,
+       "end": 2422
+      },
+      {
+       "word": "it.",
+       "start": 2424,
+       "end": 2439
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "refuse",
+   "from": 2462,
+   "durationInFrames": 318,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Chinedu, the builder, can see the money is there. If he tries to take it early, the Fiber node itself refuses. Nothing moves.",
+     "file": "audio/vo/refuse_0.mp3",
+     "startFrame": 2470,
+     "durationFrames": 286,
+     "words": [
+      {
+       "word": "Chinedu,",
+       "start": 2470,
+       "end": 2486
+      },
+      {
+       "word": "the",
+       "start": 2488,
+       "end": 2491
+      },
+      {
+       "word": "builder,",
+       "start": 2492,
+       "end": 2508
+      },
+      {
+       "word": "can",
+       "start": 2514,
+       "end": 2519
+      },
+      {
+       "word": "see",
+       "start": 2520,
+       "end": 2525
+      },
+      {
+       "word": "the",
+       "start": 2526,
+       "end": 2528
+      },
+      {
+       "word": "money",
+       "start": 2530,
+       "end": 2539
+      },
+      {
+       "word": "is",
+       "start": 2541,
+       "end": 2545
+      },
+      {
+       "word": "there.",
+       "start": 2548,
+       "end": 2560
+      },
+      {
+       "word": "If",
+       "start": 2573,
+       "end": 2577
+      },
+      {
+       "word": "he",
+       "start": 2579,
+       "end": 2581
+      },
+      {
+       "word": "tries",
+       "start": 2583,
+       "end": 2593
+      },
+      {
+       "word": "to",
+       "start": 2594,
+       "end": 2596
+      },
+      {
+       "word": "take",
+       "start": 2598,
+       "end": 2605
+      },
+      {
+       "word": "it",
+       "start": 2607,
+       "end": 2610
+      },
+      {
+       "word": "early,",
+       "start": 2612,
+       "end": 2628
+      },
+      {
+       "word": "the",
+       "start": 2635,
+       "end": 2638
+      },
+      {
+       "word": "Fiber",
+       "start": 2641,
+       "end": 2651
+      },
+      {
+       "word": "node",
+       "start": 2653,
+       "end": 2660
+      },
+      {
+       "word": "itself",
+       "start": 2662,
+       "end": 2678
+      },
+      {
+       "word": "refuses.",
+       "start": 2682,
+       "end": 2709
+      },
+      {
+       "word": "Nothing",
+       "start": 2721,
+       "end": 2732
+      },
+      {
+       "word": "moves.",
+       "start": 2734,
+       "end": 2756
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "approve",
+   "from": 2780,
+   "durationInFrames": 405,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "When the work is done, your sister Amaka checks it in Lagos, and approves from a link. Chinedu is paid in a second. If no one approves in time, the money comes back to you.",
+     "file": "audio/vo/approve_0.mp3",
+     "startFrame": 2788,
+     "durationFrames": 375,
+     "words": [
+      {
+       "word": "When",
+       "start": 2788,
+       "end": 2794
+      },
+      {
+       "word": "the",
+       "start": 2795,
+       "end": 2797
+      },
+      {
+       "word": "work",
+       "start": 2799,
+       "end": 2805
+      },
+      {
+       "word": "is",
+       "start": 2807,
+       "end": 2809
+      },
+      {
+       "word": "done,",
+       "start": 2811,
+       "end": 2825
+      },
+      {
+       "word": "your",
+       "start": 2831,
+       "end": 2835
+      },
+      {
+       "word": "sister",
+       "start": 2837,
+       "end": 2848
+      },
+      {
+       "word": "Amaka",
+       "start": 2850,
+       "end": 2867
+      },
+      {
+       "word": "checks",
+       "start": 2869,
+       "end": 2880
+      },
+      {
+       "word": "it",
+       "start": 2882,
+       "end": 2886
+      },
+      {
+       "word": "in",
+       "start": 2888,
+       "end": 2892
+      },
+      {
+       "word": "Lagos,",
+       "start": 2895,
+       "end": 2916
+      },
+      {
+       "word": "and",
+       "start": 2920,
+       "end": 2925
+      },
+      {
+       "word": "approves",
+       "start": 2926,
+       "end": 2945
+      },
+      {
+       "word": "from",
+       "start": 2950,
+       "end": 2956
+      },
+      {
+       "word": "a",
+       "start": 2958,
+       "end": 2958
+      },
+      {
+       "word": "link.",
+       "start": 2960,
+       "end": 2973
+      },
+      {
+       "word": "Chinedu",
+       "start": 2981,
+       "end": 2996
+      },
+      {
+       "word": "is",
+       "start": 3001,
+       "end": 3006
+      },
+      {
+       "word": "paid",
+       "start": 3009,
+       "end": 3018
+      },
+      {
+       "word": "in",
+       "start": 3020,
+       "end": 3023
+      },
+      {
+       "word": "a",
+       "start": 3025,
+       "end": 3026
+      },
+      {
+       "word": "second.",
+       "start": 3028,
+       "end": 3046
+      },
+      {
+       "word": "If",
+       "start": 3054,
+       "end": 3059
+      },
+      {
+       "word": "no",
+       "start": 3061,
+       "end": 3064
+      },
+      {
+       "word": "one",
+       "start": 3066,
+       "end": 3069
+      },
+      {
+       "word": "approves",
+       "start": 3070,
+       "end": 3081
+      },
+      {
+       "word": "in",
+       "start": 3083,
+       "end": 3085
+      },
+      {
+       "word": "time,",
+       "start": 3087,
+       "end": 3100
+      },
+      {
+       "word": "the",
+       "start": 3104,
+       "end": 3108
+      },
+      {
+       "word": "money",
+       "start": 3111,
+       "end": 3121
+      },
+      {
+       "word": "comes",
+       "start": 3125,
+       "end": 3134
+      },
+      {
+       "word": "back",
+       "start": 3136,
+       "end": 3142
+      },
+      {
+       "word": "to",
+       "start": 3144,
+       "end": 3146
+      },
+      {
+       "word": "you.",
+       "start": 3148,
+       "end": 3163
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "circle",
+   "from": 3185,
+   "durationInFrames": 340,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "The family savings circle, the Ajo, pays out only when everyone is in. If someone is missing at the deadline, everyone gets their money back.",
+     "file": "audio/vo/circle_0.mp3",
+     "startFrame": 3193,
+     "durationFrames": 321,
+     "words": [
+      {
+       "word": "The",
+       "start": 3193,
+       "end": 3199
+      },
+      {
+       "word": "family",
+       "start": 3201,
+       "end": 3212
+      },
+      {
+       "word": "savings",
+       "start": 3214,
+       "end": 3227
+      },
+      {
+       "word": "circle,",
+       "start": 3229,
+       "end": 3248
+      },
+      {
+       "word": "the",
+       "start": 3252,
+       "end": 3255
+      },
+      {
+       "word": "Ajo,",
+       "start": 3258,
+       "end": 3277
+      },
+      {
+       "word": "pays",
+       "start": 3284,
+       "end": 3294
+      },
+      {
+       "word": "out",
+       "start": 3297,
+       "end": 3306
+      },
+      {
+       "word": "only",
+       "start": 3311,
+       "end": 3320
+      },
+      {
+       "word": "when",
+       "start": 3322,
+       "end": 3327
+      },
+      {
+       "word": "everyone",
+       "start": 3330,
+       "end": 3344
+      },
+      {
+       "word": "is",
+       "start": 3345,
+       "end": 3348
+      },
+      {
+       "word": "in.",
+       "start": 3352,
+       "end": 3363
+      },
+      {
+       "word": "If",
+       "start": 3374,
+       "end": 3379
+      },
+      {
+       "word": "someone",
+       "start": 3381,
+       "end": 3394
+      },
+      {
+       "word": "is",
+       "start": 3395,
+       "end": 3399
+      },
+      {
+       "word": "missing",
+       "start": 3403,
+       "end": 3414
+      },
+      {
+       "word": "at",
+       "start": 3418,
+       "end": 3422
+      },
+      {
+       "word": "the",
+       "start": 3424,
+       "end": 3426
+      },
+      {
+       "word": "deadline,",
+       "start": 3428,
+       "end": 3447
+      },
+      {
+       "word": "everyone",
+       "start": 3455,
+       "end": 3468
+      },
+      {
+       "word": "gets",
+       "start": 3469,
+       "end": 3476
+      },
+      {
+       "word": "their",
+       "start": 3477,
+       "end": 3482
+      },
+      {
+       "word": "money",
+       "start": 3483,
+       "end": 3490
+      },
+      {
+       "word": "back.",
+       "start": 3492,
+       "end": 3513
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wallet",
+   "from": 3525,
+   "durationInFrames": 360,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Want your own keys? Open your own Fiber channel, signed in your browser, and fund it from JoyID, MetaMask, Rabby, or just your email.",
+     "file": "audio/vo/wallet_0.mp3",
+     "startFrame": 3533,
+     "durationFrames": 307,
+     "words": [
+      {
+       "word": "Want",
+       "start": 3533,
+       "end": 3539
+      },
+      {
+       "word": "your",
+       "start": 3541,
+       "end": 3544
+      },
+      {
+       "word": "own",
+       "start": 3546,
+       "end": 3549
+      },
+      {
+       "word": "keys?",
+       "start": 3551,
+       "end": 3572
+      },
+      {
+       "word": "Open",
+       "start": 3586,
+       "end": 3594
+      },
+      {
+       "word": "your",
+       "start": 3595,
+       "end": 3598
+      },
+      {
+       "word": "own",
+       "start": 3600,
+       "end": 3604
+      },
+      {
+       "word": "Fiber",
+       "start": 3606,
+       "end": 3615
+      },
+      {
+       "word": "channel,",
+       "start": 3616,
+       "end": 3634
+      },
+      {
+       "word": "signed",
+       "start": 3642,
+       "end": 3652
+      },
+      {
+       "word": "in",
+       "start": 3654,
+       "end": 3656
+      },
+      {
+       "word": "your",
+       "start": 3657,
+       "end": 3661
+      },
+      {
+       "word": "browser,",
+       "start": 3662,
+       "end": 3681
+      },
+      {
+       "word": "and",
+       "start": 3688,
+       "end": 3693
+      },
+      {
+       "word": "fund",
+       "start": 3695,
+       "end": 3703
+      },
+      {
+       "word": "it",
+       "start": 3705,
+       "end": 3709
+      },
+      {
+       "word": "from",
+       "start": 3713,
+       "end": 3720
+      },
+      {
+       "word": "JoyID,",
+       "start": 3722,
+       "end": 3740
+      },
+      {
+       "word": "MetaMask,",
+       "start": 3746,
+       "end": 3771
+      },
+      {
+       "word": "Rabby,",
+       "start": 3775,
+       "end": 3794
+      },
+      {
+       "word": "or",
+       "start": 3803,
+       "end": 3806
+      },
+      {
+       "word": "just",
+       "start": 3808,
+       "end": 3813
+      },
+      {
+       "word": "your",
+       "start": 3814,
+       "end": 3819
+      },
+      {
+       "word": "email.",
+       "start": 3820,
+       "end": 3840
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "live",
+   "from": 3885,
+   "durationInFrames": 444,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Switch corridors, and the same app sends from Kuala Lumpur to Surabaya, with the Arisan. And it's all live: five Fiber nodes on testnet, every call shown in the Inspector.",
+     "file": "audio/vo/live_0.mp3",
+     "startFrame": 3893,
+     "durationFrames": 424,
+     "words": [
+      {
+       "word": "Switch",
+       "start": 3893,
+       "end": 3905
+      },
+      {
+       "word": "corridors,",
+       "start": 3907,
+       "end": 3934
+      },
+      {
+       "word": "and",
+       "start": 3939,
+       "end": 3944
+      },
+      {
+       "word": "the",
+       "start": 3946,
+       "end": 3948
+      },
+      {
+       "word": "same",
+       "start": 3950,
+       "end": 3960
+      },
+      {
+       "word": "app",
+       "start": 3961,
+       "end": 3970
+      },
+      {
+       "word": "sends",
+       "start": 3978,
+       "end": 3991
+      },
+      {
+       "word": "from",
+       "start": 3993,
+       "end": 3999
+      },
+      {
+       "word": "Kuala",
+       "start": 4002,
+       "end": 4012
+      },
+      {
+       "word": "Lumpur",
+       "start": 4014,
+       "end": 4029
+      },
+      {
+       "word": "to",
+       "start": 4034,
+       "end": 4038
+      },
+      {
+       "word": "Surabaya,",
+       "start": 4040,
+       "end": 4065
+      },
+      {
+       "word": "with",
+       "start": 4070,
+       "end": 4076
+      },
+      {
+       "word": "the",
+       "start": 4076,
+       "end": 4078
+      },
+      {
+       "word": "Arisan.",
+       "start": 4080,
+       "end": 4102
+      },
+      {
+       "word": "And",
+       "start": 4110,
+       "end": 4115
+      },
+      {
+       "word": "it's",
+       "start": 4116,
+       "end": 4121
+      },
+      {
+       "word": "all",
+       "start": 4124,
+       "end": 4129
+      },
+      {
+       "word": "live:",
+       "start": 4131,
+       "end": 4145
+      },
+      {
+       "word": "five",
+       "start": 4158,
+       "end": 4167
+      },
+      {
+       "word": "Fiber",
+       "start": 4169,
+       "end": 4180
+      },
+      {
+       "word": "nodes",
+       "start": 4182,
+       "end": 4193
+      },
+      {
+       "word": "on",
+       "start": 4196,
+       "end": 4200
+      },
+      {
+       "word": "testnet,",
+       "start": 4202,
+       "end": 4226
+      },
+      {
+       "word": "every",
+       "start": 4235,
+       "end": 4245
+      },
+      {
+       "word": "call",
+       "start": 4247,
+       "end": 4257
+      },
+      {
+       "word": "shown",
+       "start": 4260,
+       "end": 4271
+      },
+      {
+       "word": "in",
+       "start": 4274,
+       "end": 4278
+      },
+      {
+       "word": "the",
+       "start": 4279,
+       "end": 4281
+      },
+      {
+       "word": "Inspector.",
+       "start": 4283,
+       "end": 4317
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "traction",
+   "from": 4329,
+   "durationInFrames": 321,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "We've shown Salda running on testnet to more than eighteen people, and we have users in Europe ready to start the day Fiber reaches mainnet.",
+     "file": "audio/vo/traction_0.mp3",
+     "startFrame": 4337,
+     "durationFrames": 301,
+     "words": [
+      {
+       "word": "We've",
+       "start": 4337,
+       "end": 4345
+      },
+      {
+       "word": "shown",
+       "start": 4347,
+       "end": 4355
+      },
+      {
+       "word": "Salda",
+       "start": 4358,
+       "end": 4374
+      },
+      {
+       "word": "running",
+       "start": 4378,
+       "end": 4387
+      },
+      {
+       "word": "on",
+       "start": 4389,
+       "end": 4391
+      },
+      {
+       "word": "testnet",
+       "start": 4392,
+       "end": 4408
+      },
+      {
+       "word": "to",
+       "start": 4411,
+       "end": 4414
+      },
+      {
+       "word": "more",
+       "start": 4416,
+       "end": 4421
+      },
+      {
+       "word": "than",
+       "start": 4421,
+       "end": 4426
+      },
+      {
+       "word": "eighteen",
+       "start": 4429,
+       "end": 4442
+      },
+      {
+       "word": "people,",
+       "start": 4445,
+       "end": 4459
+      },
+      {
+       "word": "and",
+       "start": 4470,
+       "end": 4475
+      },
+      {
+       "word": "we",
+       "start": 4476,
+       "end": 4478
+      },
+      {
+       "word": "have",
+       "start": 4480,
+       "end": 4485
+      },
+      {
+       "word": "users",
+       "start": 4487,
+       "end": 4499
+      },
+      {
+       "word": "in",
+       "start": 4502,
+       "end": 4506
+      },
+      {
+       "word": "Europe",
+       "start": 4509,
+       "end": 4523
+      },
+      {
+       "word": "ready",
+       "start": 4526,
+       "end": 4534
+      },
+      {
+       "word": "to",
+       "start": 4536,
+       "end": 4538
+      },
+      {
+       "word": "start",
+       "start": 4540,
+       "end": 4548
+      },
+      {
+       "word": "the",
+       "start": 4550,
+       "end": 4552
+      },
+      {
+       "word": "day",
+       "start": 4554,
+       "end": 4562
+      },
+      {
+       "word": "Fiber",
+       "start": 4569,
+       "end": 4585
+      },
+      {
+       "word": "reaches",
+       "start": 4591,
+       "end": 4606
+      },
+      {
+       "word": "mainnet.",
+       "start": 4611,
+       "end": 4638
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "money",
+   "from": 4650,
+   "durationInFrames": 261,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Salda earns a small fee on each payment, and half a percent when a protected payment is released. Refunds are free.",
+     "file": "audio/vo/money_0.mp3",
+     "startFrame": 4658,
+     "durationFrames": 242,
+     "words": [
+      {
+       "word": "Salda",
+       "start": 4658,
+       "end": 4668
+      },
+      {
+       "word": "earns",
+       "start": 4670,
+       "end": 4679
+      },
+      {
+       "word": "a",
+       "start": 4680,
+       "end": 4681
+      },
+      {
+       "word": "small",
+       "start": 4683,
+       "end": 4692
+      },
+      {
+       "word": "fee",
+       "start": 4695,
+       "end": 4703
+      },
+      {
+       "word": "on",
+       "start": 4705,
+       "end": 4709
+      },
+      {
+       "word": "each",
+       "start": 4711,
+       "end": 4716
+      },
+      {
+       "word": "payment,",
+       "start": 4718,
+       "end": 4734
+      },
+      {
+       "word": "and",
+       "start": 4742,
+       "end": 4747
+      },
+      {
+       "word": "half",
+       "start": 4750,
+       "end": 4756
+      },
+      {
+       "word": "a",
+       "start": 4757,
+       "end": 4758
+      },
+      {
+       "word": "percent",
+       "start": 4760,
+       "end": 4776
+      },
+      {
+       "word": "when",
+       "start": 4779,
+       "end": 4785
+      },
+      {
+       "word": "a",
+       "start": 4787,
+       "end": 4787
+      },
+      {
+       "word": "protected",
+       "start": 4789,
+       "end": 4805
+      },
+      {
+       "word": "payment",
+       "start": 4807,
+       "end": 4820
+      },
+      {
+       "word": "is",
+       "start": 4823,
+       "end": 4828
+      },
+      {
+       "word": "released.",
+       "start": 4830,
+       "end": 4847
+      },
+      {
+       "word": "Refunds",
+       "start": 4858,
+       "end": 4873
+      },
+      {
+       "word": "are",
+       "start": 4875,
+       "end": 4880
+      },
+      {
+       "word": "free.",
+       "start": 4882,
+       "end": 4899
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "close",
+   "from": 4911,
+   "durationInFrames": 260,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Salda. Send money home. Release it when the job is done.",
+     "file": "audio/vo/close_0.mp3",
+     "startFrame": 4919,
+     "durationFrames": 152,
+     "words": [
+      {
+       "word": "Salda.",
+       "start": 4919,
+       "end": 4940
+      },
+      {
+       "word": "Send",
+       "start": 4951,
+       "end": 4959
+      },
+      {
+       "word": "money",
+       "start": 4960,
+       "end": 4967
+      },
+      {
+       "word": "home.",
+       "start": 4969,
+       "end": 4982
+      },
+      {
+       "word": "Release",
+       "start": 4994,
+       "end": 5007
+      },
+      {
+       "word": "it",
+       "start": 5009,
+       "end": 5015
+      },
+      {
+       "word": "when",
+       "start": 5020,
+       "end": 5027
+      },
+      {
+       "word": "the",
+       "start": 5027,
+       "end": 5029
+      },
+      {
+       "word": "job",
+       "start": 5033,
+       "end": 5042
+      },
+      {
+       "word": "is",
+       "start": 5044,
+       "end": 5049
+      },
+      {
+       "word": "done.",
+       "start": 5052,
+       "end": 5071
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

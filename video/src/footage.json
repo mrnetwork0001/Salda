@@ -1,0 +1,322 @@
+{
+ "approve": {
+  "file": "footage/approve.mp4",
+  "width": 800,
+  "height": 1720,
+  "durationFrames": 332,
+  "marks": {
+   "approve_look": 71,
+   "approve_yes": 159,
+   "approve_paid": 195
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "width": 400,
+   "height": 860
+  },
+  "rects": {
+   "approve": {
+    "x": 37,
+    "y": 868,
+    "w": 326,
+    "h": 54
+   },
+   "paid": {
+    "x": 41,
+    "y": 284,
+    "w": 318,
+    "h": 60
+   }
+  }
+ },
+ "circle": {
+  "file": "footage/circle.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 312,
+  "marks": {
+   "circle_start": 54,
+   "circle_lock0": 99,
+   "circle_lock1": 126,
+   "circle_lock2": 153,
+   "circle_locked": 192,
+   "circle_paid": 192
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "width": 1600,
+   "height": 900
+  },
+  "rects": {
+   "start": {
+    "x": 333,
+    "y": 703,
+    "w": 786,
+    "h": 54
+   },
+   "members": {
+    "x": 600,
+    "y": 510,
+    "w": 103,
+    "h": 36
+   }
+  }
+ },
+ "corridor": {
+  "file": "footage/corridor.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 327,
+  "marks": {
+   "corridor_click": 45,
+   "corridor_done": 111,
+   "corridor_arisan": 222
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "width": 1600,
+   "height": 900
+  },
+  "rects": {
+   "switch": {
+    "x": 987,
+    "y": 26,
+    "w": 120,
+    "h": 28
+   }
+  }
+ },
+ "inspector": {
+  "file": "footage/inspector.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 572,
+  "marks": {
+   "insp_open": 29,
+   "insp_scroll": 202,
+   "insp_claim": 358
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "width": 1600,
+   "height": 900
+  },
+  "rects": {
+   "panel": {
+    "x": 1024,
+    "y": 0,
+    "w": 576,
+    "h": 900
+   },
+   "claim": {
+    "x": 1044,
+    "y": 695,
+    "w": 536,
+    "h": 57
+   }
+  }
+ },
+ "landing": {
+  "file": "footage/landing.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 396,
+  "marks": {},
+  "deviceScale": 2,
+  "viewport": {
+   "width": 1600,
+   "height": 900
+  },
+  "rects": {
+   "hero": null
+  }
+ },
+ "paid": {
+  "file": "footage/paid.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 155,
+  "marks": {},
+  "deviceScale": 2,
+  "viewport": {
+   "width": 1600,
+   "height": 900
+  },
+  "rects": {
+   "line": {
+    "x": 398,
+    "y": 450,
+    "w": 175,
+    "h": 20
+   }
+  }
+ },
+ "protect": {
+  "file": "footage/protect.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 432,
+  "marks": {
+   "protect_form": 65,
+   "protect_created": 252,
+   "protect_set": 287,
+   "protect_key": 296
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "width": 1600,
+   "height": 900
+  },
+  "rects": {
+   "hero": {
+    "x": 340,
+    "y": 145,
+    "w": 772,
+    "h": 337
+   },
+   "form": {
+    "x": 391,
+    "y": 3,
+    "w": 434,
+    "h": 28
+   },
+   "stage": {
+    "x": 398,
+    "y": 397,
+    "w": 704,
+    "h": 46
+   },
+   "key": {
+    "x": 398,
+    "y": 393,
+    "w": 704,
+    "h": 50
+   }
+  }
+ },
+ "receipt": {
+  "file": "footage/receipt.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 228,
+  "marks": {
+   "receipt_verify": 118,
+   "receipt_match": 118
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "width": 1600,
+   "height": 900
+  },
+  "rects": {
+   "card": {
+    "x": 544,
+    "y": 57,
+    "w": 512,
+    "h": 1226
+   },
+   "verify": {
+    "x": 581,
+    "y": 1150,
+    "w": 438,
+    "h": 46
+   },
+   "match": {
+    "x": 597,
+    "y": 802,
+    "w": 406,
+    "h": 24
+   }
+  }
+ },
+ "refuse": {
+  "file": "footage/refuse.mp4",
+  "width": 800,
+  "height": 1720,
+  "durationFrames": 276,
+  "marks": {
+   "refuse_try": 66,
+   "refuse_no": 141
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "width": 400,
+   "height": 860
+  },
+  "rects": {
+   "take": {
+    "x": 49,
+    "y": 981,
+    "w": 302,
+    "h": 36
+   },
+   "refused": {
+    "x": 115,
+    "y": 569,
+    "w": 91,
+    "h": 32
+   }
+  }
+ },
+ "send": {
+  "file": "footage/send.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 759,
+  "marks": {
+   "send_purpose": 36,
+   "send_meter": 139,
+   "send_click": 298,
+   "send_done": 306,
+   "send_token": 656
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "width": 1600,
+   "height": 900
+  },
+  "rects": {
+   "purpose": {
+    "x": 333,
+    "y": 271,
+    "w": 149,
+    "h": 122
+   },
+   "amount": {
+    "x": 379,
+    "y": 470,
+    "w": 327,
+    "h": 59
+   },
+   "result": {
+    "x": 308,
+    "y": 113,
+    "w": 1240,
+    "h": 1494
+   }
+  }
+ },
+ "wallet": {
+  "file": "footage/wallet.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 330,
+  "marks": {
+   "wallet_connect": 66,
+   "wallet_modal": 193
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "width": 1600,
+   "height": 900
+  },
+  "rects": {
+   "modal": {
+    "x": 576,
+    "y": 108,
+    "w": 448,
+    "h": 684
+   }
+  }
+ }
+}

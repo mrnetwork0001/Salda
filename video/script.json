@@ -1,0 +1,301 @@
+{
+  "title": "Salda: send money home, release it when the job is done",
+  "model": "eleven_multilingual_v2",
+  "voices": {
+    "narrator": {
+      "name": "Michael Onoja",
+      "id": "lessJP1z7bvQVbfEDaZ9",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.8,
+        "style": 0.22,
+        "use_speaker_boost": true
+      }
+    }
+  },
+  "overrides": {
+    "open_0": {
+      "stability": 0.55,
+      "style": 0.3,
+      "speed": 0.96
+    },
+    "turn_0": {
+      "stability": 0.55,
+      "style": 0.3,
+      "speed": 0.92
+    },
+    "close_0": {
+      "stability": 0.6,
+      "style": 0.26,
+      "speed": 0.94
+    },
+    "why_0": {
+      "speed": 1.04
+    },
+    "live_0": {
+      "speed": 1.04
+    },
+    "wallet_0": {
+      "speed": 1.07
+    }
+  },
+  "timing": {
+    "max": 5250,
+    "tail": 12,
+    "endHold": {
+      "close": 100,
+      "turn": 34,
+      "open": 18,
+      "problem": 18,
+      "refuse": 24
+    },
+    "trimOrder": [
+      "live",
+      "money",
+      "circle",
+      "wallet",
+      "why",
+      "send",
+      "approve",
+      "protect",
+      "refuse",
+      "problem",
+      "open"
+    ]
+  },
+  "music": "Warm modern Afro-electronic score for a three minute product film about a payments app that helps families in Europe send money home to Nigeria, about 100 BPM, hopeful, human and confident, no vocals. 0-26s: gentle and reflective, a soft sub pulse, a kalimba figure with a West African lilt, a little unresolved, a sense of distance from home. 26-30s: a short airy riser into one clean warm hit, the reveal. 30-95s: a steady pulsing groove enters, warm bass, light shakers, soft talking-drum accents kept low under the voice, glassy plucks, forward momentum. 95-150s: builds in layers, brighter and more open, optimistic, a sense of trust. Final 14 seconds: resolves on a warm major chord with one soft final hit and a short airy tail. No vocals, no lyrics.",
+  "sfx": {
+    "tick": [
+      "Single crisp clock tick, close, dry, short",
+      0.5
+    ],
+    "whoosh": [
+      "Soft fast airy whoosh, smooth cinematic transition, no music",
+      1
+    ],
+    "swoosh_up": [
+      "Quick rising soft swoosh, bright and clean, UI transition, no music",
+      0.9
+    ],
+    "click": [
+      "Soft modern UI click, single, clean, short",
+      0.5
+    ],
+    "pop": [
+      "Soft UI pop, single, clean, short",
+      0.5
+    ],
+    "stamp": [
+      "Firm heavy rubber stamp hit on paper, single, close, dry",
+      0.6
+    ],
+    "denied": [
+      "Low firm soft digital refusal buzz, single, clean, short",
+      0.8
+    ],
+    "riser": [
+      "Tension riser, rising airy synth swell building to a peak, cinematic, no drums",
+      3
+    ],
+    "impact": [
+      "Deep clean cinematic impact with a warm sub tail, modern, single hit",
+      2
+    ],
+    "chime": [
+      "Bright clean confirmation chime, two soft ascending notes, modern, short tail",
+      1.5
+    ],
+    "coin": [
+      "A single small coin dropped on a wooden table, clean, short",
+      0.6
+    ],
+    "lock": [
+      "Small solid metal padlock clicking shut, close, clean, short",
+      0.6
+    ],
+    "scan": [
+      "Short soft digital scanning sweep, electronic, clean",
+      1.2
+    ],
+    "typing": [
+      "Fast soft keyboard typing on a laptop, close, dry, no music",
+      2
+    ]
+  },
+  "scenes": [
+    {
+      "id": "open",
+      "seconds": 9,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "You live in Milan. Your mum lives in Lagos. This month, she needs her electricity paid, and the family house needs a new roof."
+        }
+      ]
+    },
+    {
+      "id": "problem",
+      "seconds": 18,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Sending money home is expensive. On average, six and a half percent of every transfer goes in fees, and close to nine percent when it goes to Africa."
+        },
+        {
+          "voice": "narrator",
+          "text": "And money sent for a roof is spent before you ever see the work. Builders are paid on trust, and savings circles run on WhatsApp."
+        }
+      ]
+    },
+    {
+      "id": "turn",
+      "seconds": 5,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "This is Salda. Send money home, and release it when the job is done."
+        }
+      ]
+    },
+    {
+      "id": "why",
+      "seconds": 17,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Salda runs on Fiber Network, the payment channel network of Nervos CKB. Payments arrive in milliseconds, for a fraction of a cent, so four euros makes sense. And Fiber's hold invoices lock money on the way, until the right key releases it.",
+          "say": "Salda runs on Fiber Network, the payment channel network of Nervos C.K.B. Payments arrive in milliseconds, for a fraction of a cent, so four euros makes sense. And Fiber's hold invoices lock money on the way, until the right key releases it."
+        }
+      ]
+    },
+    {
+      "id": "send",
+      "seconds": 9,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Send money. Four euros for Mum's electricity. It arrives in milliseconds, with a receipt anyone can check."
+        }
+      ]
+    },
+    {
+      "id": "protect",
+      "seconds": 12.5,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Protected payments. Set aside a hundred and fifty euros for the roof's first stage. The key that pays it is made on your phone, and Salda never sees it."
+        }
+      ]
+    },
+    {
+      "id": "refuse",
+      "seconds": 10,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Chinedu, the builder, can see the money is there. If he tries to take it early, the Fiber node itself refuses. Nothing moves."
+        }
+      ]
+    },
+    {
+      "id": "approve",
+      "seconds": 13.5,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "When the work is done, your sister Amaka checks it in Lagos, and approves from a link. Chinedu is paid in a second. If no one approves in time, the money comes back to you."
+        }
+      ]
+    },
+    {
+      "id": "circle",
+      "seconds": 11,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "The family savings circle, the Ajo, pays out only when everyone is in. If someone is missing at the deadline, everyone gets their money back."
+        }
+      ]
+    },
+    {
+      "id": "wallet",
+      "seconds": 12,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Want your own keys? Open your own Fiber channel, signed in your browser, and fund it from JoyID, MetaMask, Rabby, or just your email."
+        }
+      ]
+    },
+    {
+      "id": "live",
+      "seconds": 13,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Switch corridors, and the same app sends from Kuala Lumpur to Surabaya, with the Arisan. And it's all live: five Fiber nodes on testnet, every call shown in the Inspector."
+        }
+      ]
+    },
+    {
+      "id": "traction",
+      "seconds": 10,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "We've shown Salda running on testnet to more than eighteen people, and we have users in Europe ready to start the day Fiber reaches mainnet."
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "seconds": 8.5,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Salda earns a small fee on each payment, and half a percent when a protected payment is released. Refunds are free."
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "seconds": 8,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Salda. Send money home. Release it when the job is done."
+        }
+      ]
+    }
+  ],
+  "squeeze": {
+    "refuse": [
+      [
+        "refuse_try",
+        0.6,
+        "refuse_no",
+        0.5,
+        1.4
+      ]
+    ],
+    "circle": [
+      [
+        "circle_start",
+        0.8,
+        "circle_locked",
+        0.6,
+        3.2
+      ]
+    ],
+    "corridor": [
+      [
+        "corridor_done",
+        1.5,
+        "corridor_arisan",
+        1.2,
+        1
+      ]
+    ]
+  }
+}
