@@ -1,10 +1,22 @@
 # Salda
 
+[![track](https://img.shields.io/badge/Fiber%20Network%20Product%20Hackathon-Show%20Me%20the%20Use%20Case-0f6b4f)](#for-the-judges)
+[![CI](https://github.com/mrnetwork0001/Salda/actions/workflows/ci.yml/badge.svg)](https://github.com/mrnetwork0001/Salda/actions/workflows/ci.yml)
+[![live](https://img.shields.io/badge/LIVE-5%20fnn%20nodes%20on%20CKB%20testnet-1f8a63)](https://salda.mrnetwork.tech)
+[![payments](https://img.shields.io/badge/live%20Fiber%20payments-105-1f8a63)](#measured-on-the-hosted-app)
+[![early claims](https://img.shields.io/badge/early%20claims%20refused%20by%20the%20node-11%20of%2011-e9a23b)](#measured-on-the-hosted-app)
+[![channels](https://img.shields.io/badge/channel%20funding%20on%20chain-5%20of%205-1f8a63)](#check-it-yourself-in-90-seconds)
+[![video](https://img.shields.io/badge/demo%20video-2%20min%2053%20s-c4302b)](https://www.youtube.com/watch?v=dBUXfV2xMis)
+
 **Send money home. Release it when the job is done.**
 
 Salda (from the Italian *saldare*, "to settle") is a payments app for families split across borders, built on **Nervos CKB and Fiber Network**. Someone in Milan sends €4 for Mum's electricity in Lagos and it arrives in under a second. They set aside €150 for the builder fixing the family roof, and he is paid only when they, or a sister on site, approve. And the family's savings circle (*Ajo / Esusu* in Nigeria, *Arisan* in Indonesia) pays out only when every member is in.
 
 It runs today on **real Fiber nodes on CKB testnet**, with people using it.
+
+> **What it means for a family.** You live in Milan and the family roof in Lagos needs fixing. You set aside €150 for the first stage. The builder can see the money but cannot take it: the key that releases it was made on your phone, and the Fiber node refuses anything else. Your sister checks the work on site and approves from a link; the builder is paid in about 75 ms. If nobody approves, the money comes back to you on its own.
+
+**[Demo video](https://www.youtube.com/watch?v=dBUXfV2xMis)** · **[Use it now](https://salda.mrnetwork.tech)** · [Guided tour](https://salda.mrnetwork.tech/app?tour=1) · [For judges](JUDGES.md) · [Check every number](#check-it-yourself-in-90-seconds)
 
 | | |
 |---|---|
@@ -14,6 +26,73 @@ It runs today on **real Fiber nodes on CKB testnet**, with people using it.
 | **Built for** | *Show Me the Use Case*, the Fiber Network Product Hackathon |
 
 ![Salda's landing page: send money home, release it when the job is done](docs/images/landing.png)
+
+### What only Salda does
+
+- **The builder cannot take the money early, and Salda cannot pay him on its own.** Each stage is a Fiber hold invoice made from a hash. The key that releases it is made in the sender's browser; Salda's server only ever sees its hash. When the builder presses "Try to take it now", the node is asked to release the money with a guessed key and refuses it: 11 of 11 live attempts refused, 0 accepted.
+- **Refunds need no key.** If nobody approves before the deadline, the hold is cancelled and the money returns to the sender by itself (4 stages so far).
+- **Someone you trust can approve for you.** A sister on site opens a no-login link that carries the key after the `#` and approves; the builder is paid at once (5 checker approvals so far).
+- **A savings circle that cannot half-fail.** Every member's share is a hold; the pot is paid only when all are in, otherwise everyone gets their share back (8 rounds paid out, 2 returned in full, none partial).
+- **Payments too small for any bank rail.** €4 bills and a €5-a-day stream, one Fiber payment per day: 105 live payments have cost €0.84 in network fees in all.
+- **Your own keys, if you want them.** A Fiber channel whose keys stay in your browser, through Salda's Fiber LSP, funded from a wallet you already have.
+- **Every payment is checkable by anyone.** Each receipt carries the preimage; anyone's browser can confirm SHA-256(preimage) = payment hash.
+
+### Measured on the hosted app
+
+Read from the live server's data on 18 Dec 2026 at 15:34 UTC by [`scripts/evidence/live-stats.mjs`](scripts/evidence/live-stats.mjs) (read-only); the output is [`docs/evidence/live-stats.json`](docs/evidence/live-stats.json). Live mode only: nothing from the simulator is counted.
+
+| What | Measured |
+|---|---|
+| Live Fiber payments on CKB testnet, 15–18 Dec 2026 | **105**, from 21 separate browser wallets (our own test runs included) |
+| Time to arrive on Salda's channel | **61 ms** median, 77 ms p90, 144 ms slowest, over 92 payments |
+| A send home (bills, airtime, support) | **65 ms** median, 74 ms p90, over 33 sends |
+| A protected stage, approved and paid to the builder's node (two hops, through the hub) | **77 ms** median, 82 ms slowest, over 10 releases |
+| From the sender's own wallet (keys in the browser, through the LSP, over the internet) | **12.5 s** median, over 13 payments |
+| Protected stages set aside | **20**, every one with its key made on the sender's device (20 of 20) |
+| What happened to them | 12 released on approval, 4 returned at the deadline, 3 cancelled by the sender, 1 still set aside |
+| The builder's early claims | **11 of 11 refused by the node** (`Hash mismatch`), 0 accepted, every balance unchanged (counted from the action log, which keeps each wallet's latest 60 actions) |
+| Approvals by a trusted checker | **5** |
+| Savings-circle rounds | **8 paid out**, 2 returned to every member, 0 partial |
+| Family payment requests | **5 made, 5 paid** |
+| Network fees across all 105 payments | **€0.84** (testnet CKB) |
+| Receipts re-checked from the public API by [`verify-receipts.mjs`](scripts/evidence/verify-receipts.mjs), no keys | **25 of 25** pass: SHA-256(preimage) = payment hash |
+| Channel funding transactions on the public CKB testnet, by [`verify-channels.mjs`](scripts/evidence/verify-channels.mjs) | **5 of 5** committed |
+
+### Every Fiber feature it uses
+
+| Fiber feature | What Salda does with it | Where in the code |
+|---|---|---|
+| **Instant payments**: `new_invoice` on the receiving node, `send_payment`, `get_payment` | Sends, bills, airtime and data, the daily stream, paying a family request | `payInstant` in [`payments.ts`](src/lib/payments.ts); `advanceDrips` in [`drip.ts`](src/lib/drip.ts); `payRequest` in [`requests.ts`](src/lib/requests.ts) |
+| **Hold invoices made from a hash only** (`new_invoice` with `payment_hash`, no preimage) | Each protected stage. The preimage is made in the sender's browser with Web Crypto | `lockHold` in [`payments.ts`](src/lib/payments.ts), `lockMilestone` in [`escrow.ts`](src/lib/escrow.ts), `createReleaseKey` in [`release-keys.ts`](src/components/release-keys.ts) |
+| **`settle_invoice`** with the sender's key | Approve and pay, by the sender or by the checker from a link | `releaseHold` in [`payments.ts`](src/lib/payments.ts); `releaseMilestone`, `checkerApprove` in [`escrow.ts`](src/lib/escrow.ts) |
+| **`settle_invoice` with a wrong key**, refused | The builder's "Try to take it now": the node itself says no | `attemptEarlyClaim` in [`claim-attempt.ts`](src/lib/claim-attempt.ts) |
+| **`cancel_invoice`** | Refund at the deadline or on cancel, with no key; an incomplete circle round returned to everyone | `refundHold` in [`payments.ts`](src/lib/payments.ts), `sweepExpiredMilestones` in [`escrow.ts`](src/lib/escrow.ts), `cancelRound` in [`circle.ts`](src/lib/circle.ts) |
+| **`get_invoice`** | Reads a hold back (`Received`: held, not claimable) before and after each step | [`payments.ts`](src/lib/payments.ts), [`claim-attempt.ts`](src/lib/claim-attempt.ts) |
+| **Multi-hop routing** through a hub | Protected stages pay the builder's node through Salda's hub, not over a direct channel | `builderNode` in [`gateway.ts`](src/lib/gateway.ts) |
+| **Fiber LSP** (fnn v0.11) and `fiber-lsp-sdk` | "Your own wallet": a channel opened and signed in the browser, funded from JoyID, MetaMask, UTXO Global, OKX, UniSat or Privy | `openOwnChannel`, `payFromOwn` in [`own-wallet.ts`](src/components/own-wallet.ts); `relayTenant` in [`gateway.ts`](src/lib/gateway.ts) |
+| **`list_channels`, `node_info`** | The channel balance before and after every action, and node status, in the Fiber Inspector | `readBalance`, `assetChannels` in [`gateway.ts`](src/lib/gateway.ts); node status in [`views.ts`](src/lib/views.ts) |
+| **The preimage as proof of payment** | Public receipts that verify themselves in any browser | [`src/app/r/[id]/page.tsx`](src/app/r/%5Bid%5D/page.tsx) |
+| **UDT (stablecoin) channels** | Mainnet settles in a stablecoin channel: `SALDA_ASSET=UDT` with `SALDA_UDT_TYPE_SCRIPT` | [`money.ts`](src/lib/money.ts) |
+
+Every call goes through one function, `rpc` in [`gateway.ts`](src/lib/gateway.ts), which also logs it for the Inspector, so what the Inspector shows is what the nodes were sent and answered.
+
+### Check it yourself in 90 seconds
+
+1. Open **[https://salda.mrnetwork.tech/app?tour=1](https://salda.mrnetwork.tech/app?tour=1)**: no sign-up, no wallet. Set aside €150 for the roof, press **Open vendor view** → **Try to take it now**: the node refuses and nothing moves. Then approve, and verify the receipt in your browser.
+2. Run `node scripts/evidence/verify-receipts.mjs`: it fetches 25 receipts from the public site and checks SHA-256(preimage) = payment hash for each.
+3. Run `node scripts/evidence/verify-channels.mjs`: it reads each channel's funding transaction from the public CKB testnet RPC.
+
+Both scripts need Node 18+ and nothing else: no keys, no install. [CI](.github/workflows/ci.yml) runs them every day, and builds the app on every push.
+
+### For the judges
+
+| Judged on | Where to see it |
+|---|---|
+| **A user-facing product, not infrastructure** | A consumer app for diaspora families: [the hosted app](https://salda.mrnetwork.tech), [the screenshots](#what-salda-does), the [video](https://www.youtube.com/watch?v=dBUXfV2xMis). The builder, the checker and Mum each get a no-login page of their own |
+| **UX and user friendliness** | No sign-up, plain words on every main screen ("set aside", "approve and pay", "proof of payment"); Fiber details only in the Inspector and on receipts; a [guided tour](https://salda.mrnetwork.tech/app?tour=1) |
+| **Real Fiber integration** | Five live `fnn` nodes, [every Fiber feature it uses](#every-fiber-feature-it-uses) with the code that uses it, [105 live payments measured](#measured-on-the-hosted-app), the early claim refused by the node 11 of 11 times |
+| **Market viability** | [The problem](#the-problem), [traction](#traction) (18+ people shown it on testnet; users in Europe waiting for Salda on mainnet), [business model and path to mainnet](#business-model-and-path-to-mainnet), [docs/SUBMISSION_GTM.md](docs/SUBMISSION_GTM.md) |
+| **Functional demo, hosted UI and video** | [https://salda.mrnetwork.tech](https://salda.mrnetwork.tech), the [video](https://www.youtube.com/watch?v=dBUXfV2xMis), [JUDGES.md](JUDGES.md) (a two-minute path, and exactly what is real and what is testnet) |
 
 ---
 
@@ -209,6 +288,10 @@ src/lib/payments.ts, escrow.ts, circle.ts, drip.ts, requests.ts   The products
 src/lib/deliveries.ts, providers/   Airtime, data, electricity and bank payouts
 src/lib/lsp.ts, own-sends.ts  Fiber LSP: registration, test CKB, own-wallet sends
 scripts/fiber/                Open channels and smoke-test live nodes
+scripts/evidence/             live-stats.mjs (the Measured table), verify-receipts.mjs, verify-channels.mjs
+docs/evidence/                Their output
+docs/images/                  The screenshots in this README
+.github/workflows/ci.yml      Build on every push; the live checks every day
 ```
 
 ## Docs
