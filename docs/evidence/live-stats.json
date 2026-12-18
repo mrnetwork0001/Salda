@@ -1,0 +1,335 @@
+{
+  "mode": "live",
+  "readAt": "2026-12-18T15:34:15.812Z",
+  "firstPayment": "2026-12-15T16:47:23.968Z",
+  "lastPayment": "2026-12-18T10:14:00.943Z",
+  "guestWalletsWithPayments": 21,
+  "payments": {
+    "total": 105,
+    "fromOwnWallet": 13,
+    "byKind": {
+      "send": 44,
+      "dailyStream": 25,
+      "protectedStageReleased": 10,
+      "circle": 24
+    },
+    "byCorridor": {
+      "eu-ng": 100,
+      "my-id": 5
+    },
+    "approvedByChecker": 5,
+    "answeredFamilyRequest": 5,
+    "networkFeesEur": 0.84
+  },
+  "latency": {
+    "sendOnSaldasChannel": {
+      "count": 33,
+      "medianMs": 65,
+      "p90Ms": 74,
+      "fastestMs": 22,
+      "slowestMs": 92
+    },
+    "protectedReleaseOnSaldasChannel": {
+      "count": 10,
+      "medianMs": 77,
+      "p90Ms": 81,
+      "fastestMs": 22,
+      "slowestMs": 82
+    },
+    "fromOwnWallet": {
+      "count": 13,
+      "medianMs": 12507,
+      "p90Ms": 21865,
+      "fastestMs": 23,
+      "slowestMs": 22322
+    },
+    "allOnSaldasChannel": {
+      "count": 92,
+      "medianMs": 61,
+      "p90Ms": 77,
+      "fastestMs": 10,
+      "slowestMs": 144
+    }
+  },
+  "protectedStages": {
+    "setAside": 20,
+    "keyMadeOnSendersDevice": 20,
+    "released": 12,
+    "refunded": 7,
+    "refundedAtDeadline": 4,
+    "cancelledBySender": 3
+  },
+  "earlyClaims": {
+    "refused": 11,
+    "accepted": 0,
+    "note": "From the action log, which keeps each world's latest 60 actions: a floor."
+  },
+  "circleRounds": {
+    "paidOut": 8,
+    "refunded": 2
+  },
+  "familyRequests": {
+    "made": 5,
+    "paid": 5
+  },
+  "deliveries": [
+    {
+      "provider": "VTpass",
+      "kind": "electricity",
+      "testMode": true,
+      "total": 14,
+      "byStatus": {
+        "delivered": 9,
+        "failed": 4,
+        "not_connected": 1
+      }
+    },
+    {
+      "provider": "Xendit",
+      "kind": "bank",
+      "testMode": true,
+      "total": 2,
+      "byStatus": {
+        "not_connected": 2
+      }
+    },
+    {
+      "provider": "Flutterwave",
+      "kind": "bank",
+      "testMode": true,
+      "total": 3,
+      "byStatus": {
+        "not_connected": 3
+      }
+    },
+    {
+      "provider": "Flutterwave",
+      "kind": "bank",
+      "testMode": false,
+      "total": 1,
+      "byStatus": {
+        "not_connected": 1
+      }
+    },
+    {
+      "provider": "none",
+      "kind": "electricity",
+      "testMode": true,
+      "total": 1,
+      "byStatus": {
+        "not_connected": 1
+      }
+    },
+    {
+      "provider": "VTpass",
+      "kind": "airtime",
+      "testMode": true,
+      "total": 1,
+      "byStatus": {
+        "delivered": 1
+      }
+    }
+  ],
+  "sampleReceipts": [
+    {
+      "id": "26983e84cc5b",
+      "kind": "direct",
+      "ownWallet": false,
+      "paymentHash": "0x0f1f2196593211fb329db9a0c238fd7415c13bfbeafd4fa8c2498adb4afa43f6",
+      "latencyMs": 53,
+      "settledAt": "2026-12-18T10:14:00.943Z"
+    },
+    {
+      "id": "b316d80d3fd0",
+      "kind": "direct",
+      "ownWallet": false,
+      "paymentHash": "0x5c0f79deff9a05e5c0b8819940afcf1c8593677aae44ca7eb52a0e18867cef93",
+      "latencyMs": 72,
+      "settledAt": "2026-12-17T05:37:48.662Z"
+    },
+    {
+      "id": "4f55c88d89fe",
+      "kind": "direct",
+      "ownWallet": false,
+      "paymentHash": "0xea35ae07bbb6471bf27d017ec85ad25e8b52d1ed95a4dc3e24194fbb34e3ae44",
+      "latencyMs": 61,
+      "settledAt": "2026-12-17T05:34:44.641Z"
+    },
+    {
+      "id": "3010327c8d74",
+      "kind": "direct",
+      "ownWallet": false,
+      "paymentHash": "0x8aed95af356cbe02b42fe9c8aaa99d71bc1203e1af7f5d4549034443daad086d",
+      "latencyMs": 30,
+      "settledAt": "2026-12-17T05:34:07.959Z"
+    },
+    {
+      "id": "b8bf78226080",
+      "kind": "direct",
+      "ownWallet": false,
+      "paymentHash": "0xf7e64ef31bdcae2eaa744a0951373a38f4ae68fce6e6f9f0f739eb93fcc64e78",
+      "latencyMs": 74,
+      "settledAt": "2026-12-17T05:33:31.277Z"
+    },
+    {
+      "id": "c7758451d418",
+      "kind": "direct",
+      "ownWallet": false,
+      "paymentHash": "0xccf68e59b7882584d759abc26c2beaecee9a6c6cf4315d96b583e785a0ff7c96",
+      "latencyMs": 64,
+      "settledAt": "2026-12-17T05:33:24.716Z"
+    },
+    {
+      "id": "3ec2cbe9b0e8",
+      "kind": "milestone",
+      "ownWallet": false,
+      "paymentHash": "0xbf68eb26f61d095abacbf53bbea1574215384a4e4e5f2503f5762411ff91605b",
+      "latencyMs": 77,
+      "settledAt": "2026-12-17T05:33:02.789Z"
+    },
+    {
+      "id": "5c439efb6d84",
+      "kind": "drip",
+      "ownWallet": false,
+      "paymentHash": "0x209c6241c3f6260f519aafa48ed7cc7c3ba2107a54afe0ae3236c5128d0b1aee",
+      "latencyMs": 75,
+      "settledAt": "2026-12-17T05:32:19.668Z"
+    },
+    {
+      "id": "469c9fa5a34b",
+      "kind": "drip",
+      "ownWallet": false,
+      "paymentHash": "0x3a3415d9fe580649902950d973eebfb0a8eedd98f6b87f544d877e681da72cb6",
+      "latencyMs": 65,
+      "settledAt": "2026-12-17T05:32:17.657Z"
+    },
+    {
+      "id": "dc9d2e785140",
+      "kind": "drip",
+      "ownWallet": false,
+      "paymentHash": "0x29131ac1a514d533ae53f3072327f879c61fd3c95ad0cbe0bac1f43c8bbb0875",
+      "latencyMs": 66,
+      "settledAt": "2026-12-17T05:32:15.656Z"
+    },
+    {
+      "id": "9b01926ba129",
+      "kind": "drip",
+      "ownWallet": false,
+      "paymentHash": "0x94cbcc20b2f1659057bafb6037502f410463432bbd6fafebe884e107ce524dd1",
+      "latencyMs": 66,
+      "settledAt": "2026-12-17T05:32:13.650Z"
+    },
+    {
+      "id": "95113769ca40",
+      "kind": "drip",
+      "ownWallet": false,
+      "paymentHash": "0x4a352f79d046cdabc8a71107ecfdfeea70b62f437a47f03a1ac1af2087e6e3af",
+      "latencyMs": 89,
+      "settledAt": "2026-12-17T05:32:11.688Z"
+    },
+    {
+      "id": "60112b08b3d6",
+      "kind": "drip",
+      "ownWallet": false,
+      "paymentHash": "0x9acf64eecdae6092e7517efed9bea220b4fa6c983ab31af4f9c6fc17a61be20b",
+      "latencyMs": 65,
+      "settledAt": "2026-12-17T05:32:09.643Z"
+    },
+    {
+      "id": "a30c925a9425",
+      "kind": "drip",
+      "ownWallet": false,
+      "paymentHash": "0xf68d0e21fd8f85c0ac98ffc02bb59f5aa120fa5a4bf0e8e6200373068727739a",
+      "latencyMs": 67,
+      "settledAt": "2026-12-17T05:32:07.646Z"
+    },
+    {
+      "id": "a388c09821c1",
+      "kind": "drip",
+      "ownWallet": false,
+      "paymentHash": "0x30603c71b9f8dd6230e7750a0eb1b64fd86b407af718a6b63e6bd771d74dad8b",
+      "latencyMs": 77,
+      "settledAt": "2026-12-17T05:32:05.661Z"
+    },
+    {
+      "id": "0f84803cd944",
+      "kind": "drip",
+      "ownWallet": false,
+      "paymentHash": "0x96d10133c28814956d37f663bf472790f42faa36b4b44fd52b8396e8b63484b6",
+      "latencyMs": 36,
+      "settledAt": "2026-12-17T05:32:03.618Z"
+    },
+    {
+      "id": "55d5de1dd313",
+      "kind": "direct",
+      "ownWallet": false,
+      "paymentHash": "0x141d933c9b09de13a32cfc5629b1d292fb559be1f4807bca3be79fb1eab67580",
+      "latencyMs": 92,
+      "settledAt": "2026-12-17T05:31:47.223Z"
+    },
+    {
+      "id": "5c2ffd22f044",
+      "kind": "circle",
+      "ownWallet": false,
+      "paymentHash": "0x06d1e45c0cb8337b0ddf3f1aa3557fc39b5c6b545eb85ad62d1ef33e9d22b20f",
+      "latencyMs": 42,
+      "settledAt": "2026-12-17T05:31:19.359Z"
+    },
+    {
+      "id": "2b7a4e146fae",
+      "kind": "circle",
+      "ownWallet": false,
+      "paymentHash": "0x49e39b1e3a5bf3b7c99b69462915c804e82058456f0041a38f2266dbd7a2d1d3",
+      "latencyMs": 45,
+      "settledAt": "2026-12-17T05:31:19.313Z"
+    },
+    {
+      "id": "e07c21790ff1",
+      "kind": "circle",
+      "ownWallet": false,
+      "paymentHash": "0x69498c5548a4a53d618c2f805071fa3bbb182d750b89cf0185890de3d5d9a4b4",
+      "latencyMs": 23,
+      "settledAt": "2026-12-17T05:31:19.266Z"
+    },
+    {
+      "id": "c34b552d7ceb",
+      "kind": "milestone",
+      "ownWallet": false,
+      "paymentHash": "0x40cb59e8fadc2a1fee3827578377512422d97aca0e9cd008fae18b382ca78d0f",
+      "latencyMs": 77,
+      "settledAt": "2026-12-17T05:30:26.512Z"
+    },
+    {
+      "id": "76b67b9d0657",
+      "kind": "direct",
+      "ownWallet": false,
+      "paymentHash": "0xc3e752c90e412ae1421f60bfb5a9ad58574cc8a1d9bb3227d69ff40b3297f25b",
+      "latencyMs": 74,
+      "settledAt": "2026-12-17T05:29:15.018Z"
+    },
+    {
+      "id": "520a1fd789e2",
+      "kind": "direct",
+      "ownWallet": false,
+      "paymentHash": "0xac70a4b69e333371c09f8e688307c34b701caf21606f6c82cafc49e31c5cd6cb",
+      "latencyMs": 63,
+      "settledAt": "2026-12-17T05:28:38.258Z"
+    },
+    {
+      "id": "0b8ad29650ba",
+      "kind": "direct",
+      "ownWallet": false,
+      "paymentHash": "0x1979139279601ecb0a1528bb86ec6966397a0675638d7ee77b92babbb3ed284c",
+      "latencyMs": 69,
+      "settledAt": "2026-12-17T05:28:01.083Z"
+    },
+    {
+      "id": "d27a25964c93",
+      "kind": "direct",
+      "ownWallet": false,
+      "paymentHash": "0x1e7abbe704b3b63ca310f3710dc94242b0e35865a7d516b66fcc21faf710db71",
+      "latencyMs": 74,
+      "settledAt": "2026-12-17T05:27:53.874Z"
+    }
+  ]
+}
