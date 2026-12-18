@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * *" # the live checks, once a day
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Type-check and production build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # prebuild vendors fiber-lsp-sdk into public/vendor; next build type-checks every file.
+      - run: npm run build
+        env:
+          # Privy's app id is public (it ships in the page); without it the email/Google option is hidden.
+          NEXT_PUBLIC_PRIVY_APP_ID: cmxqpksqv00br0gjvxv42a5g7
+
+  live:
+    name: Live checks (no keys)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Each channel's funding transaction is committed on the public CKB testnet.
+      - run: node scripts/evidence/verify-channels.mjs
+      # Receipts from the hosted app: SHA-256(preimage) equals the payment hash.
+      - run: node scripts/evidence/verify-receipts.mjs
